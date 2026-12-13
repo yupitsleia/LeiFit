@@ -117,6 +117,8 @@ dialog::backdrop{background:rgba(20,10,25,.5)}
 <button class="big" id="aIn" style="margin-top:14px">Sign in</button><button class="btn ghost" id="aUp" style="width:100%;margin-top:8px">Create account</button><p class="mut" id="aMsg" style="margin:10px 0 0"></p></div></div>
 <dialog id="dlg"><p id="dlgT" style="margin-top:0"></p><div class="row" style="justify-content:flex-end"><button class="btn ghost" id="dlgN">Cancel</button><button class="btn" id="dlgY" style="background:var(--acc);color:#fff">Delete</button></div></dialog>
 <script>
+window.addEventListener('error',e=>{try{const el=document.getElementById('sync');if(el)el.textContent='Error: '+e.message+' @'+(e.lineno||'')}catch(_){}});window.addEventListener('unhandledrejection',e=>{try{const el=document.getElementById('sync');if(el)el.textContent='Error: '+((e.reason&&e.reason.message)||e.reason)}catch(_){}});
+
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -549,9 +551,12 @@ async function boot(session){
 }
 (async()=>{
   if(!window.supabase||SB_URL.startsWith('__')){$('sync').textContent='Saved on this device only';return}
-  sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
-  const {data}=await sb.auth.getSession();
-  if(data&&data.session)boot(data.session);else showAuth();
+  try{
+  sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,lock:async(n,t,fn)=>await fn()}});
+  const r=await Promise.race([sb.auth.getSession(),new Promise(res=>setTimeout(()=>res({timeout:true}),8000))]);
+  const ses=r&&r.data&&r.data.session;
+  if(ses)boot(ses);else showAuth(r&&r.timeout?'Taking too long to connect. Try signing in.':'');
+  }catch(e){$('sync').textContent='Error: '+(e&&e.message||e);showAuth('Error: '+(e&&e.message||e))}
 })();
 }
 </script>
