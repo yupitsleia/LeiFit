@@ -12,3 +12,7 @@ create policy "own rows" on public.docs
   for all to authenticated
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- Data API access (needed when "auto-grant new tables" is off)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
