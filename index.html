@@ -86,6 +86,10 @@ nav button[aria-current=true]{color:var(--acc)}
 .dots i.g{background:var(--acc)}.dots i.c{background:#9b7bff}
 .bar{height:14px;background:var(--line);border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.fbar{margin:10px 0 0}.fbar .row{font-size:14px;margin-bottom:4px}.fbar b{font-variant-numeric:tabular-nums}
+.fadd{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px auto;gap:6px}.fadd input{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font:inherit;min-width:0;color:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;color:inherit;min-height:36px;cursor:pointer}
+.fitem{display:grid;grid-template-columns:minmax(0,1fr) auto 36px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
 svg.ch{width:100%;height:190px;display:block}
 .hist{border-top:1px solid var(--line);padding:12px 0}
 .hist:first-child{border-top:0}
@@ -143,14 +147,14 @@ const TPL={
 const DEFAULT_SCHED={1:'LA',2:'UA',3:'C',4:'LB',5:'UB',6:'C',0:''};
 
 let db=null,uid=null,base=null,mcp=null;
-let periods=[],sessions=[],bodies=[],settings={sched:{...DEFAULT_SCHED},tpl:{}};
+let foods={},periods=[],sessions=[],bodies=[],settings={sched:{...DEFAULT_SCHED},tpl:{}};
 const POS=['front','side','back'];const MEAS=[['waist','Waist'],['hip','Hips'],['thigh','Thigh'],['arm','Arm']];let meas='waist';let selDate=null,editB=null,pend={},photoCache={},cmpA=null,cmpB=null,cmpP='front';
 let active=null,tab='today',pickTpl=null,lift=null,loaded=false;
 try{const a=localStorage.getItem('wt-active');if(a)active=JSON.parse(a)}catch(e){}
-try{const c=JSON.parse(localStorage.getItem('wt-cache')||'null');if(c){sessions=c.s||[];bodies=c.b||[];periods=c.p||[];if(c.set)settings=c.set}}catch(e){}
+try{const c=JSON.parse(localStorage.getItem('wt-cache')||'null');if(c){sessions=c.s||[];bodies=c.b||[];periods=c.p||[];foods=c.f||{};if(c.set)settings=c.set}}catch(e){}
 
 function flash(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(flash.t);flash.t=setTimeout(()=>$('toast').hidden=true,3500)}
-function cacheLocal(){try{localStorage.setItem('wt-cache',JSON.stringify({s:sessions,b:bodies,p:periods,set:settings}))}catch(e){}}
+function cacheLocal(){try{localStorage.setItem('wt-cache',JSON.stringify({s:sessions,b:bodies,p:periods,f:foods,set:settings}))}catch(e){}}
 function exList(k){return settings.tpl[k]||[]}
 const tn=k=>(settings.names&&settings.names[k])||TPL[k].name;
 const GYM=['UA','LA','UB','LB'];let ed=null,edOpen=false;
@@ -166,6 +170,22 @@ async function saveSession(s){sessions=[s,...sessions.filter(x=>x.id!==s.id)].so
   if(base)try{await base.collection('sessions').doc(s.id).set(JSON.parse(JSON.stringify(s)))}catch(e){flash('Saved on this phone only, could not reach the cloud')}}
 async function saveBody(b){bodies=[b,...bodies.filter(x=>x.id!==b.id)].sort((a,c)=>c.date.localeCompare(a.date));cacheLocal();
   if(base)try{await base.collection('body').doc(b.id).set(JSON.parse(JSON.stringify(b)))}catch(e){flash('Saved on this phone only')}}
+function bwNow(){return num((bodies.find(b=>num(b.w))||{}).w)||40}
+function fTarget(){const f=settings.food||{};return {kcal:num(f.kcal)||1900,p:num(f.p)||Math.round(bwNow()*1.8)}}
+function fDay(ds){const d=foods[ds];const it=d&&d.items||[];return {items:it,kcal:it.reduce((a,x)=>a+num(x.kcal),0),p:it.reduce((a,x)=>a+num(x.p),0)}}
+async function saveFood(ds){cacheLocal();if(base)try{const d=foods[ds];if(d&&d.items.length)await base.collection('food').doc(ds).set(JSON.parse(JSON.stringify(d)));else await base.collection('food').doc(ds).delete()}catch(e){flash('Saved on this phone only, could not reach the cloud')}}
+function recentFoods(){const seen=new Set(),out=[];Object.keys(foods).sort().reverse().forEach(ds=>(foods[ds].items||[]).slice().reverse().forEach(x=>{const k=(x.n||'').toLowerCase();if(x.n&&!seen.has(k)&&out.length<8){seen.add(k);out.push(x)}}));return out}
+function vFood(ds,isPast){const t=fTarget(),d=fDay(ds),pc=v=>Math.min(100,Math.round(v*100));
+  let h=`<section class="card" id="food"><div class="row" style="justify-content:space-between"><h2 style="font-size:20px">${isPast?'Food on '+DOW[pd(ds).getDay()]+' '+dm(ds):'Food today'}</h2><span class="tag">${d.items.length} item${d.items.length===1?'':'s'}</span></div>
+  <div class="fbar"><div class="row" style="justify-content:space-between"><span>Calories</span><b>${Math.round(d.kcal)} / ${t.kcal} kcal</b></div><div class="bar"><i style="width:${pc(d.kcal/t.kcal)}%"></i></div></div>
+  <div class="fbar"><div class="row" style="justify-content:space-between"><span>Protein</span><b>${Math.round(d.p)} / ${t.p} g</b></div><div class="bar"><i style="width:${pc(d.p/t.p)}%;background:#8f6bd8"></i></div></div>
+  <p class="mut" style="margin:6px 0 10px">${d.p>=t.p&&d.kcal>=t.kcal*0.9?'Both targets hit. That is how the scale moves up.':d.p>=t.p?'Protein done. Top up calories with rice, oats, milk, nuts or banana.':d.items.length?'Still '+Math.max(0,Math.round(t.p-d.p))+' g protein and '+Math.max(0,Math.round(t.kcal-d.kcal))+' kcal to go.':'These are minimums for gaining, not limits.'}</p>
+  <form id="foodF" class="fadd"><input id="fN" placeholder="Food (optional)" aria-label="Food" list="fNames" autocomplete="off"><input id="fK" inputmode="numeric" placeholder="kcal" aria-label="Calories"><input id="fP" inputmode="decimal" placeholder="prot g" aria-label="Protein grams"><button class="btn" style="background:var(--acc);color:#fff">Add</button></form>
+  <datalist id="fNames">${recentFoods().map(x=>`<option value="${esc(x.n)}">`).join('')}</datalist>`;
+  const rf=recentFoods();if(rf.length)h+=`<p class="mut" style="margin:10px 0 6px">Tap to add again</p><div class="chips">${rf.map((x,i)=>`<button class="chip" data-fre="${i}">${esc(x.n)} <span class="mut">${num(x.kcal)||0} · ${num(x.p)||0}g</span></button>`).join('')}</div>`;
+  if(d.items.length)h+=`<div style="margin-top:10px">${d.items.map(x=>`<div class="fitem"><span>${esc(x.n||'Food')}</span><span class="mut">${num(x.kcal)} kcal · ${num(x.p)} g</span><button class="x" data-fdel="${esc(x.id)}" aria-label="Remove">✕</button></div>`).join('')}</div>`;
+  h+=`<details style="margin-top:10px"><summary class="mut" style="cursor:pointer">Daily targets</summary><div class="grid2" style="margin-top:8px"><label class="field">Calories (kcal)<input id="tK" inputmode="numeric" value="${t.kcal}"></label><label class="field">Protein (g)<input id="tP" inputmode="numeric" value="${t.p}"></label></div><p class="mut" style="margin:6px 0 0">Start at 1900 kcal and ${Math.round(bwNow()*1.8)} g (1.8 g per kg). If your weight has not gone up after 3–4 weeks, add 150 kcal.</p><button class="btn" id="tSave" style="margin-top:8px">Save targets</button></details></section>`;
+  return h}
 async function saveSettings(){cacheLocal();if(base)try{await base.set(JSON.parse(JSON.stringify(settings)))}catch(e){}}
 let actT=null;
 function saveActive(){try{active?localStorage.setItem('wt-active',JSON.stringify(active)):localStorage.removeItem('wt-active')}catch(e){}
@@ -237,7 +257,7 @@ function renderHeader(){
   $('hT').textContent=t;$('hS').textContent=sub;
   const bw=num((bodies.find(b=>num(b.w))||{}).w)||40,gym=k&&k!=='C';
   const water=Math.round(bw*35/100)/10+(gym||k==='C'?0.5:0);
-  $('hC').innerHTML=`<span>Water <b>${water.toFixed(1)} L</b></span><span>Protein <b>${Math.round(bw*1.6/5)*5}–${Math.round(bw*2/5)*5} g</b></span>`+(gym?'<span>Eat carbs 1–2 h before training</span>':'')+(ci?ci.on?`<span>Period <b>day ${ci.day}</b></span>`:ci.late?`<span>Period <b>late</b></span>`:`<span>Cycle day <b>${ci.day}</b> · next ~${dm(ci.next)}</span>`:'');
+  $('hC').innerHTML=`<span>Water <b>${water.toFixed(1)} L</b></span>${(()=>{const fd=fDay(td),ft=fTarget();return fd.items.length?`<span>Protein <b>${Math.round(fd.p)}/${ft.p} g</b></span><span>Calories <b>${Math.round(fd.kcal)}/${ft.kcal}</b></span>`:`<span>Protein <b>${ft.p} g</b></span>`})()}`+(gym?'<span>Eat carbs 1–2 h before training</span>':'')+(ci?ci.on?`<span>Period <b>day ${ci.day}</b></span>`:ci.late?`<span>Period <b>late</b></span>`:`<span>Cycle day <b>${ci.day}</b> · next ~${dm(ci.next)}</span>`:'');
 }
 function vToday(){
   const now=new Date(),mon=monday(now),w=weekStats(mon),today=ymd(now);
@@ -252,6 +272,7 @@ function vToday(){
   h+=`<div class="pick">${Object.keys(TPL).map(t=>`<button data-pick="${t}" aria-pressed="${t===k}">${tn(t)}</button>`).join('')}</div>`;
   h+=k?`<button class="big" data-start="${k}" style="margin-top:14px">${isPast?'Log '+tn(k)+' for '+DOW[sdD.getDay()]+' '+dm(sd):'Start '+tn(k)}</button>`:'';
   h+=`</section>`;
+  h+=vFood(sd,isPast);
   const due=bodyDue();if(due)h=`<div class="note">${due} <button class="btn" data-tab="body" style="min-height:36px;margin-left:6px">Check in</button></div>`+h;
   if(!ed){const kk=GYM.includes(k)?k:'UA';ed={k:kk,name:tn(kk),list:JSON.parse(JSON.stringify(exList(kk)))}}
   h+=`<details class="card" id="myW"${edOpen?' open':''}><summary style="font-weight:600;cursor:pointer;min-height:28px">My workouts</summary><p class="mut">Your own exercises for each gym day. Start sessions prefill from here.</p>
@@ -283,6 +304,7 @@ function vSession(){
       <div class="row"><button class="btn ghost" data-addset="${i}" style="min-height:36px">+ Set</button>${e.sets.length>1?`<button class="btn ghost" data-rmset="${i}" style="min-height:36px">− Set</button>`:''}</div></div>`).join('')+
     `<form id="addEx" class="row" style="margin-top:14px"><input id="newEx" list="exNames" placeholder="Add exercise" aria-label="Exercise name" style="flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px"><button class="btn">Add</button></form><datalist id="exNames">${allNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></section>`;
   }
+  if(!a.cardio){const x=a.extra||{};h+=`<section class="card"><h3 style="margin-top:0">Extra cardio <span class="mut" style="font-weight:400">(optional)</span></h3><div class="pick">${['Incline walk','Bike','Stairs','Walk','Run'].map(k=>`<button data-xk="${k}" aria-pressed="${x.kind===k}">${k}</button>`).join('')}</div><label class="field" style="margin-top:12px">Minutes<input inputmode="numeric" id="xMin" value="${esc(x.min||'')}" placeholder="e.g. 15"></label><p class="mut" style="margin:6px 0 0">Shows on the session. It does not count as one of your 2 cardio days.</p></section>`}
   h+=`<section class="card"><label class="field">Note<textarea id="aNote" rows="2" placeholder="Energy, sleep, anything that hurt">${esc(a.note)}</textarea></label></section>`;
   h+=a.edit?`<button class="big" id="saveEdit">Save changes</button><div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost" id="cancelEdit">Cancel editing</button></div>`:`<button class="big" id="finish">Finish and save</button><div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost" id="discard">Discard session</button></div>`;
   return h;
@@ -291,6 +313,7 @@ function allNames(){const s=new Set();Object.values(settings.tpl||{}).forEach(l=
 async function finish(){
   const a=active;(a.ex||[]).forEach(e=>{e.n=String(e.n).trim()||'Exercise';if(a.past)e.sets.forEach(z=>{if(num(z.r))z.done=true})});a.end=Date.now();a.min=a.cardio?num(a.cardio.min)||num(a.min)||Math.round((a.end-a.start)/60000):a.past?num(a.min):Math.round((a.end-a.start)/60000);delete a.past;
   if(!a.cardio&&!a.ex.some(e=>e.sets.some(z=>z.done))){flash('Tick at least one set first');return}
+  if(a.extra&&!num(a.extra.min))delete a.extra;
   if(!a.cardio){settings.tpl[a.tpl]=a.ex.map(e=>({n:e.n,s:e.sets.length,r:e.r||'8-12',each:!!e.each}));saveSettings()}
   const s=JSON.parse(JSON.stringify(a));active=null;saveActive();stopRest();tab='history';
   await saveSession(s);render();
@@ -300,7 +323,7 @@ async function finish(){
 }
 async function saveEdit(){
   const a=active;(a.ex||[]).forEach(e=>e.n=String(e.n).trim()||'Exercise');if(!a.cardio&&!a.ex.some(e=>e.sets.some(z=>z.done))){flash('Tick at least one set first');return}
-  if(a.cardio&&num(a.cardio.min))a.min=num(a.cardio.min);
+  if(a.cardio&&num(a.cardio.min))a.min=num(a.cardio.min);if(a.extra&&!num(a.extra.min))delete a.extra;
   const s=JSON.parse(JSON.stringify(a));delete s.edit;active=null;saveActive();stopRest();tab='history';
   await saveSession(s);render();
   if(s.notion||mcp){const ok=await pushSession(s);if(ok)await saveSession(s);flash(ok&&/^https:/.test(s.notion||'')?'Changes saved and updated in Notion':ok?'Changes saved':'Saved in the app, Notion not updated')}else flash('Changes saved');
@@ -310,7 +333,7 @@ function vHistory(){
   if(!sessions.length)return `<section class="card"><h2 style="font-size:20px">No sessions yet</h2><p class="mut">Your first workout will show up here after you tap Finish.</p></section>`;
   return `<section class="card">`+sessions.slice(0,60).map(s=>{
     const d=s.cardio?[(s.cardio.kind||'Cardio'),s.min?s.min+' min':'',s.cardio.km?s.cardio.km+' km':''].filter(Boolean).join(' · '):(s.ex||[]).map(e=>{const d=e.sets.filter(z=>z.done);if(!d.length)return '';const b=d.reduce((a,z)=>num(z.w)>=num(a.w)?z:a,d[0]);return esc(e.n)+' '+(num(b.w)?num(b.w)+(e.each?'/side':'')+'×':'')+num(b.r)}).filter(Boolean).join(' · ');
-    return `<div class="hist"><div class="row" style="justify-content:space-between"><b>${esc(s.name)} · ${DOW[pd(s.date).getDay()]} ${dm(s.date)}</b><span class="mut">${s.min||0} min</span></div><p>${s.cardio?esc(d):d}</p>${(()=>{const u=(s.ex||[]).filter(e=>!e.sets.some(z=>z.done)&&e.sets.some(z=>num(z.r))).map(e=>esc(e.n));return u.length?`<p style="color:var(--acc)">Not counted (no set ticked): ${u.join(', ')}. Tap Edit and tick ✓.</p>`:''})()}${s.note?`<p>“${esc(s.note)}”</p>`:''}<div class="row" style="margin-top:6px">${s.notion?'<span class="tag">In Notion</span>':''}<button class="btn ghost" data-edit="${esc(s.id)}" style="min-height:36px">Edit</button><button class="btn ghost" data-del="${esc(s.id)}" style="min-height:36px">Delete</button></div></div>`}).join('')+`</section>`;
+    return `<div class="hist"><div class="row" style="justify-content:space-between"><b>${esc(s.name)} · ${DOW[pd(s.date).getDay()]} ${dm(s.date)}</b><span class="mut">${s.min||0} min</span></div><p>${s.cardio?esc(d):d}</p>${s.extra&&num(s.extra.min)?`<p>+ ${num(s.extra.min)} min ${esc((s.extra.kind||'cardio').toLowerCase())}</p>`:''}${(()=>{const u=(s.ex||[]).filter(e=>!e.sets.some(z=>z.done)&&e.sets.some(z=>num(z.r))).map(e=>esc(e.n));return u.length?`<p style="color:var(--acc)">Not counted (no set ticked): ${u.join(', ')}. Tap Edit and tick ✓.</p>`:''})()}${s.note?`<p>“${esc(s.note)}”</p>`:''}<div class="row" style="margin-top:6px">${s.notion?'<span class="tag">In Notion</span>':''}<button class="btn ghost" data-edit="${esc(s.id)}" style="min-height:36px">Edit</button><button class="btn ghost" data-del="${esc(s.id)}" style="min-height:36px">Delete</button></div></div>`}).join('')+`</section>`;
 }
 function vProgress(){
   const mon=monday(new Date());const first=sessions.length?monday(pd(sessions.reduce((a,x)=>x.date<a?x.date:a,sessions[0].date))):mon;
@@ -322,6 +345,8 @@ function vProgress(){
   if(!lift||!names.includes(lift))lift=['Squat','Hip thrust','Romanian deadlift','Lat pulldown'].find(n=>names.includes(n))||names[0]||null;
   let h=`<section class="card"><div class="stat"><div><b>${streak()}</b><span>week streak at 4+2</span></div><div><b>${rate}%</b><span>of planned sessions, last 4 weeks</span></div><div><b>${sessions.length}</b><span>sessions total</span></div></div></section>`;
   h+=`<section class="card"><h2 style="font-size:20px">Weekly sessions</h2><p class="mut" style="margin:4px 0 10px">Pink is gym, purple is cardio. Goal is 4 and 2. This week in pink, upcoming weeks faded.</p>${wks.map((m,i)=>`<div class="wk"${i>curI?' style="opacity:.55"':''}><span${i===curI?' style="color:var(--acc);font-weight:700"':''}>${wl(m)}</span><div class="dots">${[...Array(Math.max(4,ws[i].g))].map((_,j)=>`<i class="${j<ws[i].g?'g':''}"></i>`).join('')}<span style="width:6px"></span>${[...Array(Math.max(2,ws[i].c))].map((_,j)=>`<i class="${j<ws[i].c?'c':''}"></i>`).join('')}</div><span>${ws[i].g>=4&&ws[i].c>=2?'✓':''}</span></div>`).join('')}</section>`;
+  {const ft=fTarget(),days=[...Array(7)].map((_,i)=>ymd(addD(new Date(),-i))).map(fDay).filter(d=>d.items.length);
+   h+=`<section class="card"><h2 style="font-size:20px">Food, last 7 days</h2>${days.length?`<div class="stat"><div><b>${Math.round(days.reduce((a,d)=>a+d.kcal,0)/days.length)}</b><span>avg kcal per logged day (target ${ft.kcal})</span></div><div><b>${Math.round(days.reduce((a,d)=>a+d.p,0)/days.length)} g</b><span>avg protein (target ${ft.p} g)</span></div><div><b>${days.filter(d=>d.p>=ft.p).length}/${days.length}</b><span>days protein hit</span></div></div><p class="mut" style="margin:8px 0 0">Averages only count days you logged food.</p>`:'<p class="mut">Log food on the Today tab and your weekly averages show up here.</p>'}</section>`}
   h+=`<section class="card"><h2 style="font-size:20px">Lift progress</h2>${names.length?`<label class="field" style="margin:10px 0">Exercise<select id="liftSel">${names.map(n=>`<option${n===lift?' selected':''}>${esc(n)}</option>`).join('')}</select></label><svg class="ch" id="liftCh" role="img" aria-label="Top weight per session"></svg><p class="mut" id="liftNote" style="margin:6px 0 0"></p>`:'<p class="mut">Log a few sessions with weights and your lift charts appear here.</p>'}</section>`;
   h+=`<section class="card"><h2 style="font-size:20px">Weekly volume</h2><p class="mut" style="margin:4px 0 10px">kg × reps of all ticked sets. Should creep up over months, not every week.</p>${wks.map((m,i)=>`<div class="wk"${i>curI?' style="opacity:.55"':''}><span${i===curI?' style="color:var(--acc);font-weight:700"':''}>${wl(m)}</span><div class="bar"><i style="width:${ws[i].v/maxV*100}%"></i></div><span>${ws[i].v>=1000?(ws[i].v/1000).toFixed(1)+'t':Math.round(ws[i].v)}</span></div>`).join('')}</section>`;
   return h;
@@ -431,6 +456,7 @@ document.addEventListener('click',async e=>{
   const rs=e.target.closest('[data-rmset]');if(rs){active.ex[+rs.dataset.rmset].sets.pop();saveActive();render();return}
   const ea=e.target.closest('[data-each]');if(ea){const x=active.ex[+ea.dataset.each];x.each=!x.each;saveActive();render();return}
   const rx=e.target.closest('[data-rmex]');if(rx){active.ex.splice(+rx.dataset.rmex,1);saveActive();render();return}
+  const xk=e.target.closest('[data-xk]');if(xk){active.extra=active.extra||{min:''};active.extra.kind=active.extra.kind===xk.dataset.xk?'':xk.dataset.xk;saveActive();render();return}
   const ck=e.target.closest('[data-ck]');if(ck){active.cardio.kind=ck.dataset.ck;saveActive();render();return}
   if(e.target.id==='finish'){finish();return}
   if(e.target.id==='saveEdit'){saveEdit();return}
@@ -439,6 +465,9 @@ document.addEventListener('click',async e=>{
   handleOther(e);
 });
 async function handleOther(e){
+  const fr=e.target.closest('[data-fre]');if(fr){const x=recentFoods()[+fr.dataset.fre];if(!x)return;const ds=selDate||ymd(new Date());foods[ds]=foods[ds]||{date:ds,items:[]};foods[ds].items.push({id:'f'+Date.now(),n:x.n,kcal:num(x.kcal),p:num(x.p)});render();saveFood(ds);flash('Added '+x.n);return}
+  const fd=e.target.closest('[data-fdel]');if(fd){const ds=selDate||ymd(new Date());if(!foods[ds])return;foods[ds].items=foods[ds].items.filter(x=>x.id!==fd.dataset.fdel);render();saveFood(ds);return}
+  if(e.target.id==='tSave'){const k=num($('tK').value),pp=num($('tP').value);if(k<800||k>5000||pp<20||pp>300){flash('Those targets look off, check the numbers');return}settings.food={kcal:Math.round(k),p:Math.round(pp)};saveSettings();render();flash('Targets saved');return}
   const rs=e.target.closest('[data-resync]');if(rs){const s=sessions.find(x=>x.id===rs.dataset.resync);if(!s)return;rs.disabled=true;rs.textContent='Sending…';if(await pushSession(s)){await saveSession(s);flash('Sent to Notion')}else flash(mcp?'Notion did not accept it, try again later':'Notion is not connected on this device');render();return}
   const ed=e.target.closest('[data-edit]');if(ed){const s=sessions.find(x=>x.id===ed.dataset.edit);if(!s)return;active=Object.assign(JSON.parse(JSON.stringify(s)),{edit:true});if(active.cardio&&!active.cardio.min&&active.min)active.cardio.min=String(active.min);saveActive();tab='today';render();window.scrollTo(0,0);return}
   const be=e.target.closest('[data-bedit]');if(be){editB=be.dataset.bedit;pend={};render();window.scrollTo(0,0);return}
@@ -455,6 +484,7 @@ async function handleOther(e){
 }
 document.addEventListener('input',e=>{
   const t=e.target;
+  if(t.id==='fN'){const m=recentFoods().find(x=>x.n.toLowerCase()===t.value.trim().toLowerCase());if(m){$('fK').value=num(m.kcal)||'';$('fP').value=num(m.p)||''}return}
   if(t.dataset.te&&ed){const [i,f]=t.dataset.te.split('.');ed.list[+i][f]=t.value;return}
   if(t.id==='edName'&&ed){ed.name=t.value;return}
   if(!active)return;
@@ -462,6 +492,7 @@ document.addEventListener('input',e=>{
   else if(t.dataset.r){const [i,j]=t.dataset.r.split('.').map(Number);active.ex[i].sets[j].r=t.value;saveActive()}
   else if(t.dataset.cf){active.cardio[t.dataset.cf]=t.value;saveActive()}
   else if(t.dataset.exn){active.ex[+t.dataset.exn].n=t.value;saveActive()}
+  else if(t.id==='xMin'){active.extra=active.extra||{kind:''};active.extra.min=t.value;saveActive()}
   else if(t.id==='aNote'){active.note=t.value;saveActive()}
   else if(t.id==='eMin'){active.min=num(t.value);saveActive()}
   else if(t.id==='aDate'&&t.value){active.date=t.value;saveActive()}
@@ -476,6 +507,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('submit',async e=>{
   e.preventDefault();
+  if(e.target.id==='foodF'){const n=$('fN').value.trim(),k=num($('fK').value),pp=num($('fP').value);if(!k&&!pp){flash('Add calories or protein');return}const ds=selDate||ymd(new Date());foods[ds]=foods[ds]||{date:ds,items:[]};foods[ds].items.push({id:'f'+Date.now(),n,kcal:k,p:pp});render();saveFood(ds);const f=$('fN');if(f&&!active)f.focus();return}
   if(e.target.id==='addEx'){const n=$('newEx').value.trim();if(!n||!active)return;const l=lastOf(n),prev=l?l.e.sets.filter(z=>z.done):[];active.ex.push({n,s:3,r:'8-12',sets:[0,1,2].map(i=>{const p=prev[i]||prev[prev.length-1];return {w:p?p.w:'',r:p?p.r:'',done:false}})});saveActive();render();return}
   if(e.target.id==='bodyF'){const f=new FormData(e.target),old=editB?bodies.find(x=>x.id===editB):null,b=old?{...old}:{id:'b'+Date.now()};['date','w','waist','hip','thigh','arm','note'].forEach(k=>b[k]=String(f.get(k)||'').trim());const ps=Object.keys(pend);b.photos=[...new Set([...(old&&old.photos||[]),...ps])];
     if(!b.w&&!b.waist&&!b.photos.length){flash('Add weight, waist or a photo');return}
@@ -490,9 +522,9 @@ render();
 /* ---------- backup ---------- */
 function dlFile(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 $('bkJson').hidden=false;$('bkCsv').hidden=false;
-$('bkJson').onclick=()=>dlFile('leifit-backup-'+ymd(new Date())+'.json',JSON.stringify({app:'LeiFit',exported:new Date().toISOString(),settings,sessions,bodies,periods},null,1),'application/json');
+$('bkJson').onclick=()=>dlFile('leifit-backup-'+ymd(new Date())+'.json',JSON.stringify({app:'LeiFit',exported:new Date().toISOString(),settings,sessions,bodies,periods,foods},null,1),'application/json');
 $('bkCsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[['date','workout','exercise','set','kg','per_side','reps','done','minutes','note']];
-  sessions.slice().reverse().forEach(x=>{if(x.cardio)rows.push([x.date,x.name,x.cardio.kind||'Cardio','','','','','yes',x.min||'',x.note||'']);else(x.ex||[]).forEach(e=>e.sets.forEach((z,i)=>rows.push([x.date,x.name,e.n,i+1,z.w,e.each?'yes':'',z.r,z.done?'yes':'',x.min||'',x.note||''])))});
+  sessions.slice().reverse().forEach(x=>{if(x.cardio)rows.push([x.date,x.name,x.cardio.kind||'Cardio','','','','','yes',x.min||'',x.note||'']);else{(x.ex||[]).forEach(e=>e.sets.forEach((z,i)=>rows.push([x.date,x.name,e.n,i+1,z.w,e.each?'yes':'',z.r,z.done?'yes':'',x.min||'',x.note||''])));if(x.extra&&num(x.extra.min))rows.push([x.date,x.name,'Extra cardio: '+(x.extra.kind||'cardio'),'','','','','yes',x.extra.min,''])}});
   dlFile('leifit-sets-'+ymd(new Date())+'.csv','﻿'+rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')};
 
 /* ---------- supabase store ---------- */
@@ -520,10 +552,11 @@ $('aPw').addEventListener('keydown',e=>{if(e.key==='Enter')doAuth(false)});
 $('impF').onchange=async e=>{const f=e.target.files[0];if(!f||!base)return;let d;try{d=JSON.parse(await f.text())}catch(err){flash('That file is not a LeiFit backup');return}
   if(!d||d.app!=='LeiFit'){flash('That file is not a LeiFit backup');return}
   $('sync').textContent='Importing…';let n=0;
-  try{if(d.settings){settings={sched:{...DEFAULT_SCHED,...(d.settings.sched||{})},tpl:{...(d.settings.tpl||{})},names:{...(d.settings.names||{})}};await base.set(settings)}
+  try{if(d.settings){settings={...d.settings,sched:{...DEFAULT_SCHED,...(d.settings.sched||{})},tpl:{...(d.settings.tpl||{})},names:{...(d.settings.names||{})}};await base.set(settings)}
     for(const x of d.sessions||[]){if(x&&x.id&&x.date){await base.collection('sessions').doc(x.id).set(x);n++}}
     for(const x of d.bodies||[]){if(x&&x.id&&x.date){await base.collection('body').doc(x.id).set(x);n++}}
     for(const x of d.periods||[]){if(x&&x.id&&x.start){await base.collection('periods').doc(x.id).set(x);n++}}
+    for(const x of Object.values(d.foods||{})){if(x&&x.date&&x.items){await base.collection('food').doc(x.date).set(x);foods[x.date]=x;n++}}
     const ids=new Set((d.sessions||[]).map(x=>x.id));sessions=[...(d.sessions||[]),...sessions.filter(x=>!ids.has(x.id))].sort((a,b)=>b.date.localeCompare(a.date)||b.start-a.start);
     const bi=new Set((d.bodies||[]).map(x=>x.id));bodies=[...(d.bodies||[]),...bodies.filter(x=>!bi.has(x.id))].sort((a,c)=>c.date.localeCompare(a.date));
     const pi=new Set((d.periods||[]).map(x=>x.id));periods=[...(d.periods||[]),...periods.filter(x=>!pi.has(x.id))];
@@ -536,9 +569,10 @@ async function boot(session){
   const timer=setTimeout(()=>{if(!loaded)$('sync').textContent='Cloud slow, showing saved copy'},10000);
   try{
       base=db.doc('data/users/'+uid+'/profile');
-      const [ps,ss,bs,as,pp]=await Promise.all([base.get(),base.collection('sessions').get(),base.collection('body').get(),db.doc('data/users/'+uid+'/active').get(),base.collection('periods').get()]);
+      const [ps,ss,bs,as,pp,fs]=await Promise.all([base.get(),base.collection('sessions').get(),base.collection('body').get(),db.doc('data/users/'+uid+'/active').get(),base.collection('periods').get(),base.collection('food').get().catch(()=>({docs:[]}))]);
+      fs.docs.forEach(x=>{const d=x.data();if(d&&d.date)foods[d.date]=d});
       {const cp=pp.docs.map(x=>x.data()),pids=new Set(cp.map(x=>x.id));periods=[...cp,...periods.filter(x=>!pids.has(x.id))]}
-      if(ps.exists){const x=ps.data();settings={sched:{...DEFAULT_SCHED,...(x.sched||{})},tpl:{...(x.tpl||{})},names:{...(x.names||{})}}}
+      if(ps.exists){const x=ps.data();settings={...x,sched:{...DEFAULT_SCHED,...(x.sched||{})},tpl:{...(x.tpl||{})},names:{...(x.names||{})}}}
       const cloudS=ss.docs.map(x=>x.data());const ids=new Set(cloudS.map(s=>s.id));
       const localOnly=sessions.filter(s=>!ids.has(s.id));
       sessions=[...cloudS,...localOnly].sort((a,b)=>b.date.localeCompare(a.date)||b.start-a.start);
