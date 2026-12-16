@@ -456,7 +456,7 @@ PLAN.areas = function () {
   return h;
 };
 // Only the app palette: Cloudy Sky, Rose Mist, Butter Cream, Espresso (done colour, light tint for missed days)
-var HCOL = { Sky: ['#BAD6FD', '#E6EFFC'], Rose: ['#F5BAD5', '#FBE7F0'], Butter: ['#F7E594', '#FCF6DA'], Espresso: ['#3E2723', '#E9E1DC'] };
+var HCOL = { Sky: ['var(--habit-sky)', 'var(--habit-sky-off)'], Rose: ['var(--habit-rose)', 'var(--habit-rose-off)'], Butter: ['var(--habit-butter)', 'var(--habit-butter-off)'], Espresso: ['var(--habit-espresso)', 'var(--habit-espresso-off)'] };
 var HCOLS = ['Sky', 'Rose', 'Butter', 'Espresso'];
 L.HCOLS = HCOLS;
 function habitColor(x, i) { return HCOL[x.color] || HCOL[HCOLS[i % HCOLS.length]]; }
@@ -649,9 +649,9 @@ function financeOverview() {
   var ci = Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a]; }).map(function (c) { return { label: c, v: cats[c], v2: bud[c] != null ? bud[c] : null, color: bud[c] != null && cats[c] > bud[c] ? 'var(--merlot)' : null }; });
   h += '<div class="cols2"><section class="card"><div class="ch"><h3>Spending by category</h3></div>' + (ci.length ? L.barChart(ci, { fmt: L.money }) : '<p class="mut sm">No expenses this month.</p>') + '</section>';
   var inc = {}; m.incRows.forEach(function (x) { inc[x.cat || 'Other Income'] = (inc[x.cat || 'Other Income'] || 0) + L.toVnd(x.amount, x.cur); });
-  h += '<section class="card"><div class="ch"><h3>Fixed vs variable</h3></div>' + (m.exp ? L.barChart([{ label: 'Fixed', v: fixed }, { label: 'Variable', v: m.exp - fixed, color: 'var(--sky)' }], { fmt: L.money }) : '<p class="mut sm">—</p>') + '<h4 class="gh">Income sources</h4>' + (Object.keys(inc).length ? L.barChart(Object.keys(inc).map(function (k) { return { label: k, v: inc[k], color: 'var(--sage)' }; }), { fmt: L.money }) : '<p class="mut sm">No income logged this month.</p>') + '</section></div>';
+  h += '<section class="card"><div class="ch"><h3>Fixed vs variable</h3></div>' + (m.exp ? L.barChart([{ label: 'Fixed', v: fixed }, { label: 'Variable', v: m.exp - fixed, color: 'var(--chart-3)' }], { fmt: L.money }) : '<p class="mut sm">—</p>') + '<h4 class="gh">Income sources</h4>' + (Object.keys(inc).length ? L.barChart(Object.keys(inc).map(function (k) { return { label: k, v: inc[k], color: 'var(--chart-1)' }; }), { fmt: L.money }) : '<p class="mut sm">No income logged this month.</p>') + '</section></div>';
   var groups = []; for (var i = 5; i >= 0; i--) { var d = new Date(+mk.slice(0, 4), +mk.slice(5) - 1 - i, 1), k = L.monthKey(L.ymd(d)), t = monthTotals(k); groups.push({ label: L.MON[d.getMonth()], vals: [t.inc, t.exp] }); }
-  h += '<section class="card"><div class="ch"><h3>Cash flow · last 6 months</h3></div>' + L.colChart(groups, [{ name: 'Income', color: 'var(--sage)' }, { name: 'Expenses', color: 'var(--rose)' }], L.money) + '</section>';
+  h += '<section class="card"><div class="ch"><h3>Cash flow · last 6 months</h3></div>' + L.colChart(groups, [{ name: 'Income', color: 'var(--chart-1)' }, { name: 'Expenses', color: 'var(--chart-2)' }], L.money) + '</section>';
   var recent = m.expRows.concat(m.incRows).sort(function (a, b) { return String(b.date).localeCompare(a.date); }).slice(0, 10);
   h += '<section class="card"><div class="ch"><h3>Recent transactions</h3><a class="more" href="#/finance/expense">All →</a></div>' + (recent.length ? '<div class="mini">' + recent.map(function (x) { var isInc = m.incRows.indexOf(x) >= 0; return L.miniRow(isInc ? 'income' : 'expense', x); }).join('') + '</div>' : '<p class="mut sm">Nothing yet. Use + Quick capture to log as you go.</p>') + '</section>';
   return h;
@@ -673,7 +673,7 @@ SCREENS.side = function (tab) {
     var months = {}; L.all('srev').forEach(function (r) { months[r.month] = months[r.month] || [0, 0]; months[r.month][0] += L.num(r.revenue); months[r.month][1] += L.num(r.costs); });
     var mk = Object.keys(months).sort().slice(-8);
     if (mk.length) {
-      h += '<section class="card"><div class="ch"><h3>Monthly revenue vs costs</h3></div>' + L.colChart(mk.map(function (k) { return { label: L.fmonth(k).slice(0, 3), vals: months[k] }; }), [{ name: 'Revenue', color: 'var(--sage)' }, { name: 'Costs', color: 'var(--rose)' }], L.money);
+      h += '<section class="card"><div class="ch"><h3>Monthly revenue vs costs</h3></div>' + L.colChart(mk.map(function (k) { return { label: L.fmonth(k).slice(0, 3), vals: months[k] }; }), [{ name: 'Revenue', color: 'var(--chart-1)' }, { name: 'Costs', color: 'var(--chart-2)' }], L.money);
       var g = mk.length > 1 && months[mk[mk.length - 2]][0] ? Math.round(100 * (months[mk[mk.length - 1]][0] - months[mk[mk.length - 2]][0]) / months[mk[mk.length - 2]][0]) : null;
       if (g != null) h += '<p class="sm mt">Revenue growth last month: <b class="' + (g >= 0 ? 'pos' : 'neg') + '">' + (g >= 0 ? '+' : '') + g + '%</b></p>';
       h += '</section>';

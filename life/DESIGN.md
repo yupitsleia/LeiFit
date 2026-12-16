@@ -1,0 +1,46 @@
+# Leia's Journey 2027 · Design system
+
+All colours live in **`tokens.css`**. `app.css` and the JavaScript only refer to tokens with `var(--name)`; they contain no colour codes of their own. To restyle the app, change a value in `tokens.css`. To see every swatch, open **`design-system.html`** (it reads `tokens.css` live).
+
+After changing `tokens.css`, raise the `?v=` number on its `<link>` in `index.html` and in `sw.js`, and bump the cache name in `sw.js`, so phones load the new file.
+
+## Rules
+
+- Use only the brand palette and its tints. Reference images give a style or layout, never colours.
+- Espresso is the only dark colour. Merlot red and the lighter banner brown were tried and dropped.
+- Text on any pastel is Espresso; text on Espresso is Butter cream or Paper.
+- Progress (year bar, ring): Rose Mist for time lived, Rose tint for time to come.
+
+## Brand palette
+
+| Token | Hex | Used for |
+|---|---|---|
+| `--espresso` | #3E2723 | Text, sidebar, buttons, ticks |
+| `--rosemist` | #F5BAD5 | Year progress, month priorities, habit colour |
+| `--petal` | #F4C9D6 | Active nav item, quick capture button, focus ring |
+| `--cloudysky` | #BAD6FD | Habit colour, month segments, charts |
+| `--buttercream` | #F7E594 | Habit colour, text on Espresso |
+| `--ivoryhearth` | #F5F0E6 | Page background |
+| `--paperwhite` | #FFFDF8 | Cards, inputs |
+
+## Tints
+
+`--espresso-2` #5A3D35 (secondary text), `--espresso-tint` #E9E1DC, `--rose-tint` #FCEDF3, `--rose-tint-2` #FBE7F0, `--petal-tint` #FBE7EE, `--petal-line` #F2C6D4, `--sky-tint` #E6EFFC, `--sky-tint-2` #E3EEFC, `--sky-line` #CDDFF8, `--butter-tint` #FDF6D3, `--butter-tint-2` #FCF6DA, `--butter-line` #F0E2A0, `--butter-line-2` #EFDC8A, `--butter-text` #7A6212, `--butter-text-2` #6B5410.
+
+## Neutrals, accent, status
+
+`--muted` #8C7A70 (hints), `--hairline` #E7DCCD (borders), `--hairline-2` #D8C9B5 (input borders), `--accent` #B0546F (links), `--accent-soft` #E39AB1 (focus border, stars), `--danger` #A3485F (overdue, negative money), `--danger-line` #E4B7C4, `--success` #3F7A46 (positive money), `--soon` #A6650F (due soon).
+
+## Legacy, not in the brand palette
+
+Still used by older screens: `--sage` #9FBF9A, `--sage-tint`, `--sage-line`, `--sage-text` (done chips, ticked habits on Today, income in charts), `--lilac` #D9C8EC and `--peach` #F5C3A3 (Life area colour options), `--crystal` #A6C9E0 (photo placeholder), `--sky-deep` #8FB6EE (reviewed month segment), `--sky-text` #2C5A8C (sky chip text). These are the next to replace with brand colours.
+
+## Roles
+
+Components point at roles, and roles point at palette colours: `--progress-fill`, `--progress-track`, `--habit-sky|rose|butter|espresso` with an `-off` tint for missed days, `--chart-1..3`.
+
+## Type
+
+- `--head` Plus Jakarta Sans 700–800: headings, big numbers (letter-spacing about -0.02 to -0.035em)
+- `--sans` DM Sans 400–700: body, labels, buttons
+- `--script` Pinyon Script: only the word "Leia's" in the brand
