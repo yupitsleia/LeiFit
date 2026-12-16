@@ -2,7 +2,7 @@
 :root{
   --esp:#3E2723; --esp2:#5a3d35; --ink:#3E2723; --mut:#8c7a70; --line:#e7dccd; --line2:#d8c9b5;
   --ivory:#F5F0E6; --paper:#FFFDF8; --pink:#F4C9D6; --pink2:#fbe7ee; --rose:#e39ab1; --sky:#BAD6FD; --sky2:#e3eefc; --crystal:#A6C9E0;
-  --merlot:#a3485f; --wine:#3E2723; --rosemist:#F5BAD5; --cloudy:#BAD6FD; --pfill:#A6D2ED; --ptrack:#D9F0FF; --butter:#F7E594; --butter2:#fdf6d3; --sage:#9fbf9a; --sage2:#e5efe2; --lilac:#d9c8ec;
+  --merlot:#a3485f; --wine:#3E2723; --rosemist:#F5BAD5; --cloudy:#BAD6FD; --pfill:var(--cloudy); --ptrack:#E6EFFC; --butter:#F7E594; --butter2:#fdf6d3; --sage:#9fbf9a; --sage2:#e5efe2; --lilac:#d9c8ec;
   --acc:#b0546f; --r:14px; --sh:0 1px 2px rgba(62,39,35,.06),0 6px 18px rgba(62,39,35,.05);
   --head:'Plus Jakarta Sans','DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; --script:'Pinyon Script','Snell Roundhand',cursive;
   --sans:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
@@ -430,6 +430,6 @@ svg.line .tgt{stroke:var(--esp);stroke-dasharray:4 4;stroke-width:1}
 .hm:not(:disabled):hover{transform:scale(1.15)}
 .hm:focus-visible{outline:2px solid var(--esp);outline-offset:2px}
 .hkey{display:flex;align-items:center;gap:6px;margin:12px 0 0;flex-wrap:wrap}
-.hkey .hm{display:inline-block;width:12px;height:12px;border-radius:3px;cursor:default;--hc:#9cc3f5;--ht:#e3eefd;margin-left:8px}.hkey .hm:first-child{margin-left:0}
+.hkey .hm{display:inline-block;width:12px;height:12px;border-radius:3px;cursor:default;--hc:#BAD6FD;--ht:#E6EFFC;margin-left:8px}.hkey .hm:first-child{margin-left:0}
 @media (max-width:760px){.hmonths,.hmgrid{grid-template-columns:repeat(var(--hw),16px);column-gap:3px}.hmgrid{grid-template-rows:repeat(7,16px);row-gap:3px}.hm{width:16px;height:16px}.hcard{padding:12px 12px 14px}}
 @media (prefers-reduced-motion:reduce){.hm{transition:none}.hm:not(:disabled):hover{transform:none}}

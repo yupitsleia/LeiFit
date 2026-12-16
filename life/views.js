@@ -439,8 +439,9 @@ PLAN.areas = function () {
   }).join('') + '<button class="card area add" data-act="new" data-c="areas">+ Add area</button></div>';
   return h;
 };
-var HCOL = { Sky: ['#9cc3f5', '#e3eefd'], Rose: ['#eea3c5', '#fbe3ee'], Butter: ['#e9cf5c', '#fbf3cc'], Sage: ['#93bb8d', '#e4efe2'], Lilac: ['#bea4e2', '#eee6f8'] };
-var HCOLS = ['Sky', 'Rose', 'Butter', 'Sage', 'Lilac'];
+// Only the app palette: Cloudy Sky, Rose Mist, Butter Cream, Espresso (done colour, light tint for missed days)
+var HCOL = { Sky: ['#BAD6FD', '#E6EFFC'], Rose: ['#F5BAD5', '#FBE7F0'], Butter: ['#F7E594', '#FCF6DA'], Espresso: ['#3E2723', '#E9E1DC'] };
+var HCOLS = ['Sky', 'Rose', 'Butter', 'Espresso'];
 L.HCOLS = HCOLS;
 function habitColor(x, i) { return HCOL[x.color] || HCOL[HCOLS[i % HCOLS.length]]; }
 L.acts.hday = function (el) {
