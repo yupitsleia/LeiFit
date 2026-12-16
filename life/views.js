@@ -88,7 +88,7 @@ L.render = function () {
   }
   var fn = SCREENS[r.m.id];
   try { h += fn ? fn(r.tab, r.arg) : ''; } catch (e) { h += '<div class="card err">Something broke on this screen: ' + esc(e.message) + '</div>'; console.error(e); }
-  var main = $('main'); main.innerHTML = h; L.loadImgs(main);
+  var main = $('main'); main.innerHTML = h; L.loadImgs(main); fitAll(main);
   if (L.after) { var a = L.after; L.after = null; a(); }
 };
 
@@ -257,6 +257,10 @@ WID.yearstats = function () {
     statCard('Goals achieved', gs.length ? done + ' of ' + gs.length : '0', gs.length ? 100 * done / gs.length : 0, gs.length ? (open ? open + ' still in progress' : 'Every goal done. Wow.') : 'Your wins land here', '#/plan/goals', 'twine') +
     '</section>';
 };
+function fitText(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
+function fitAll(root) { var ts = root.querySelectorAll('textarea.mtx'); for (var i = 0; i < ts.length; i++) fitText(ts[i]); }
+document.addEventListener('input', function (e) { if (e.target.classList && e.target.classList.contains('mtx')) fitText(e.target); });
+window.addEventListener('resize', function () { var m = $('main'); if (m) fitAll(m); });
 var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 WID.monthtop = function () {
   var mk = L.monthKey(), id = 'M-' + mk, w = weekTop(id), items = (w.items || []).slice(0, 3), tones = ['trose', 'trose', 'trose'];
@@ -265,7 +269,7 @@ WID.monthtop = function () {
   for (var i = 0; i < 3; i++) {
     var it = items[i] || { t: '' };
     h += '<li class="mt ' + tones[i] + (it.done ? ' done' : '') + '"><span class="mtn" aria-hidden="true">' + (i + 1) + '</span>' +
-      '<textarea class="t3 mtx" rows="2" data-w="' + id + '" data-i="' + i + '" placeholder="Priority ' + (i + 1) + '" aria-label="' + MONTHS[+mk.slice(5, 7) - 1] + ' priority ' + (i + 1) + '">' + esc(it.t) + '</textarea>' +
+      '<textarea class="t3 mtx" rows="1" data-w="' + id + '" data-i="' + i + '" placeholder="Priority ' + (i + 1) + '" aria-label="' + MONTHS[+mk.slice(5, 7) - 1] + ' priority ' + (i + 1) + '">' + esc(it.t) + '</textarea>' +
       '<label class="mtck"><input type="checkbox" data-act="t3tick" data-w="' + id + '" data-i="' + i + '"' + (it.done ? ' checked' : '') + (it.t ? '' : ' disabled') + '><span>' + (it.done ? 'Done' : 'Mark done') + '</span></label></li>';
   }
   return h + '</ol></section>';
