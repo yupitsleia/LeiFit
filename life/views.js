@@ -234,7 +234,7 @@ WID.nextmove = function () {
   var h = '<section class="card nextmv w2"><h3 class="nmh">Next move</h3>';
   if (x) {
     var g = x.goal ? L.get('goals', x.goal) : x.project ? L.get('goals', (L.get('projects', x.project) || {}).goal) : null;
-    h += '<h2>' + esc(x.name) + '</h2><p class="sm">' + (x.area ? L.chip(L.refName('areas', x.area), 'bad') + ' ' : '') + (g ? 'For: ' + esc(g.name) : x.project ? 'Project: ' + esc(L.refName('projects', x.project)) : '') + (x.est ? ' · ' + x.est + ' min' : '') + ' · ' + L.dueHtml(x.due || L.today(), false) + '</p>';
+    h += '<h2>' + esc(x.name) + '</h2><p class="sm">' + (x.area ? L.chip(L.refName('areas', x.area)) + ' ' : '') + (g ? 'For: ' + esc(g.name) : x.project ? 'Project: ' + esc(L.refName('projects', x.project)) : '') + (x.est ? ' · ' + x.est + ' min' : '') + ' · ' + L.dueHtml(x.due || L.today(), false) + '</p>';
     h += '<div class="row wrap"><button class="btn" data-act="mvdone" data-id="' + esc(x.id) + '">Mark done</button><button class="btn ghost" data-act="mvlater" data-id="' + esc(x.id) + '">Later</button><button class="btn ghost" data-act="open" data-c="tasks" data-id="' + esc(x.id) + '">Open</button></div><p class="sm mut mt">One move at a time. Tick it and every bar moves.</p>';
   } else if (top) {
     h += '<h2>' + esc(top.t) + '</h2><p class="sm">From this week\'s Top 3. Nothing urgent is due, so this is the best use of your time.</p><div class="row"><button class="btn" data-act="new" data-c="tasks" data-preset=\'' + esc(JSON.stringify({ name: top.t, due: L.today(), pri: 'High' })) + '\'>Plan it for today</button></div>';
