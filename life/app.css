@@ -49,7 +49,7 @@ input[type=checkbox]:disabled{opacity:.4}
 #side nav{display:flex;flex-direction:column;gap:2px;flex:1}
 #side nav a{color:rgba(var(--ivory-rgb),.82);padding:8px 10px;border-radius:10px;display:flex;gap:10px;align-items:center;font-size:14px;text-decoration:none}
 #side nav a i{font-style:normal;width:18px;text-align:center;opacity:.8}
-#side nav a:hover{background:rgba(var(--ivory-rgb),.08)}
+#side nav a:hover{background:var(--nav-hover);color:var(--cloudysky);text-decoration:none}#side nav a.on:hover{background:var(--nav-active);color:var(--nav-active-text)}
 #side nav a.on{background:var(--nav-active);color:var(--nav-active-text);font-weight:700}
 .sidefoot{padding-top:12px}.sidefoot .btn{width:100%}
 .mainwrap{flex:1;min-width:0;display:flex;flex-direction:column}

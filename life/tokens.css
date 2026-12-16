@@ -48,11 +48,12 @@
 
   /* ---- 6. Roles (what components use) -------------------------------- */
   /* Calm by default: surfaces are ivory/paper, structure is espresso.
-     Colour is reserved: Rose Mist = time/progress, Cloudy Sky = banner, focus,
-     hover; Butter = soft tints only (highlights, warnings). Habits use all. */
+     Colour is reserved: Rose Mist = time/progress, Cloudy Sky = banner, sidebar
+     menu (selected + hover), focus, hover; Butter = soft tints only (highlights, warnings). Habits use all. */
   --link:var(--espresso);            /* links, "Open →", today outline */
-  --nav-active:rgba(var(--ivory-rgb),.14); /* selected sidebar item */
-  --nav-active-text:var(--ivoryhearth);
+  --nav-active:var(--cloudysky);    /* selected sidebar item */
+  --nav-active-text:var(--espresso);
+  --nav-hover:rgba(186,214,253,.16); /* sidebar item under the mouse (Cloudy Sky, see-through) */
   --nav-active-dark:var(--ivoryhearth); /* selected icon in phone bottom bar */
   --cta:var(--ivoryhearth);          /* Quick capture button (on espresso) */
   --focus:var(--cloudysky);          /* focus ring on inputs */

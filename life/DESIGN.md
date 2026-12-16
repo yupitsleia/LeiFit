@@ -11,9 +11,9 @@ Calm by default: almost everything is Ivory, Paper and Espresso. Colour is kept 
 | Colour | Job | Where |
 |---|---|---|
 | Espresso | Structure and links | Text, sidebar, buttons, links (underlined), today outline, small progress bars |
-| Ivory / Paper | Surfaces | Page, cards, month priorities, selected sidebar item, Quick capture |
+| Ivory / Paper | Surfaces | Page, cards, month priorities, Quick capture |
 | Rose Mist | Time and progress | Year bar + ring, high-priority chips, Rose habit |
-| Cloudy Sky | Banner, focus, hover | Banner, focus ring, hovered rows, month segments, life area edge |
+| Cloudy Sky | Banner, menu, focus, hover | Banner, selected + hovered sidebar item, focus ring, hovered rows, month segments, life area edge |
 | Butter cream | Soft tints only | Highlights, warnings, deadline events, Butter habit |
 
 ## Rules
