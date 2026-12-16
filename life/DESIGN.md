@@ -7,6 +7,7 @@ After changing `tokens.css`, raise the `?v=` number on its `<link>` in `index.ht
 ## Rules
 
 - Use only the brand palette and its tints. Reference images give a style or layout, never colours.
+- One pink only: Rose Mist (Petal Reverie was dropped as too close).
 - Espresso is the only dark colour. Merlot red and the lighter banner brown were tried and dropped.
 - Text on any pastel is Espresso; text on Espresso is Butter cream or Paper.
 - Progress (year bar, ring): Rose Mist for time lived, Rose tint for time to come.
@@ -16,8 +17,7 @@ After changing `tokens.css`, raise the `?v=` number on its `<link>` in `index.ht
 | Token | Hex | Used for |
 |---|---|---|
 | `--espresso` | #3E2723 | Text, sidebar, buttons, ticks |
-| `--rosemist` | #F5BAD5 | Year progress, month priorities, habit colour |
-| `--petal` | #F4C9D6 | Active nav item, quick capture button, focus ring |
+| `--rosemist` | #F5BAD5 | Year progress, month priorities, habit colour, active nav, quick capture, focus ring |
 | `--cloudysky` | #BAD6FD | Habit colour, month segments, charts |
 | `--buttercream` | #F7E594 | Habit colour, text on Espresso |
 | `--ivoryhearth` | #F5F0E6 | Page background |
@@ -25,7 +25,7 @@ After changing `tokens.css`, raise the `?v=` number on its `<link>` in `index.ht
 
 ## Tints
 
-`--espresso-2` #5A3D35 (secondary text), `--espresso-tint` #E9E1DC, `--rose-tint` #FCEDF3, `--rose-tint-2` #FBE7F0, `--petal-tint` #FBE7EE, `--petal-line` #F2C6D4, `--sky-tint` #E6EFFC, `--sky-tint-2` #E3EEFC, `--sky-line` #CDDFF8, `--butter-tint` #FDF6D3, `--butter-tint-2` #FCF6DA, `--butter-line` #F0E2A0, `--butter-line-2` #EFDC8A, `--butter-text` #7A6212, `--butter-text-2` #6B5410.
+`--espresso-2` #5A3D35 (secondary text), `--espresso-tint` #E9E1DC, `--rose-tint` #FCEDF3, `--rose-tint-2` #FBE7F0, `--rose-line` #F2C6D4, `--sky-tint` #E6EFFC, `--sky-tint-2` #E3EEFC, `--sky-line` #CDDFF8, `--butter-tint` #FDF6D3, `--butter-tint-2` #FCF6DA, `--butter-line` #F0E2A0, `--butter-line-2` #EFDC8A, `--butter-text` #7A6212, `--butter-text-2` #6B5410.
 
 ## Neutrals, accent, status
 

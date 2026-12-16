@@ -6,8 +6,7 @@
 :root{
   /* ---- 1. Brand palette (from Leia's moodboard) ---------------------- */
   --espresso:#3E2723;      /* Deep Espresso: text, sidebar, buttons, ticks */
-  --rosemist:#F5BAD5;      /* Rose Mist: progress, month priorities, stat card */
-  --petal:#F4C9D6;         /* Petal Reverie: active nav, capture button, focus ring */
+  --rosemist:#F5BAD5;      /* Rose Mist: progress, month priorities, active nav, capture button, focus ring */
   --cloudysky:#BAD6FD;     /* Cloudy Sky: stat card, habit colour, month segments */
   --buttercream:#F7E594;   /* Butter cream: stat card, habit colour, text on espresso */
   --ivoryhearth:#F5F0E6;   /* Ivory Hearth: page background */
@@ -19,9 +18,8 @@
   --espresso-2:#5a3d35;    /* secondary text */
   --espresso-tint:#E9E1DC; /* missed day, espresso habit */
   --rose-tint:#FCEDF3;     /* progress track (time not yet lived) */
-  --rose-tint-2:#FBE7F0;   /* missed day, rose habit */
-  --petal-tint:#fbe7ee;    /* hover rows, calendar events, warm chips */
-  --petal-line:#f2c6d4;    /* warm chip border */
+  --rose-tint-2:#FBE7F0;   /* missed day (rose habit), hover rows, calendar events, warm chips */
+  --rose-line:#f2c6d4;     /* warm chip border */
   --sky-tint:#E6EFFC;      /* missed day, sky habit */
   --sky-tint-2:#e3eefc;    /* notes, photo placeholders, calendar */
   --sky-line:#cddff8;      /* sky chip border */
@@ -68,7 +66,7 @@
   --esp:var(--espresso); --esp2:var(--espresso-2); --ink:var(--espresso); --wine:var(--espresso);
   --mut:var(--muted); --line:var(--hairline); --line2:var(--hairline-2);
   --ivory:var(--ivoryhearth); --paper:var(--paperwhite);
-  --pink:var(--petal); --pink2:var(--petal-tint); --rose:var(--accent-soft);
+  --pink:var(--rosemist); --pink2:var(--rose-tint-2); --rose:var(--accent-soft);
   --sky:var(--cloudysky); --cloudy:var(--cloudysky); --sky2:var(--sky-tint-2);
   --butter:var(--buttercream); --butter2:var(--butter-tint);
   --sage2:var(--sage-tint); --merlot:var(--danger); --acc:var(--accent);

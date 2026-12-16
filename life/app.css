@@ -151,7 +151,7 @@ input[type=checkbox]:disabled{opacity:.4}
 /* chips */
 .chip{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:1px 9px;background:var(--ivory);color:var(--esp2);border:1px solid var(--line);white-space:nowrap}
 .chip.ok{background:var(--sage2);border-color:var(--sage-line);color:var(--sage-text)}.chip.sky{background:var(--sky2);border-color:var(--sky-line);color:var(--sky-text)}
-.chip.warm{background:var(--pink2);border-color:var(--petal-line);color:var(--acc)}.chip.bad{background:var(--merlot);color:var(--white);border-color:var(--merlot)}
+.chip.warm{background:var(--pink2);border-color:var(--rose-line);color:var(--acc)}.chip.bad{background:var(--merlot);color:var(--white);border-color:var(--merlot)}
 .chip.butter{background:var(--butter2);border-color:var(--butter-line);color:var(--butter-text)}.chip.mut{opacity:.6}
 .due{font-size:12px;color:var(--mut)}.due.soon{color:var(--soon);font-weight:600}.due.late{color:var(--merlot);font-weight:700}
 
