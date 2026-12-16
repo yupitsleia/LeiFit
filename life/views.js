@@ -64,7 +64,10 @@ function dedupeAreas() {
   ids.forEach(function (id) { L.del('areas', id, true); });
   return ids.length;
 }
-L.afterPull = function () { seed(); dedupeAreas(); };
+L.afterPull = function () {
+  seed(); dedupeAreas();
+  if (!L.settings().ysOffV1) { var wo = widgetOrder(); wo.forEach(function (w) { if (w.k === 'yearstats') w.on = false; }); L.saveSettings({ widgets: wo, ysOffV1: true }); }
+};
 
 L.render = function () {
   if (!readyOnce) return;
@@ -196,7 +199,7 @@ function upcomingHtml(list, max) {
 var SCREENS = {};
 
 /* ===== Dashboard ===== */
-var WIDGETS = [['yearstats', 'Year stats'], ['nextmove', 'Your next move'], ['closest', 'Closest to finish + this month'], ['priorities', 'Today\'s priorities'], ['habits', 'Today\'s habits'], ['top3', 'This week\'s Top 3'], ['review', 'Review nudge'], ['goals', 'Active goals'], ['projects', 'Project overview'], ['finance', 'Finance snapshot'], ['progress', 'Personal progress'], ['upcoming', 'Upcoming'], ['inbox', 'Inbox']];
+var WIDGETS = [['yearstats', 'Year stats'], ['monthtop', 'This month\'s priorities'], ['nextmove', 'Your next move'], ['closest', 'Closest to finish + this month'], ['priorities', 'Today\'s priorities'], ['habits', 'Today\'s habits'], ['top3', 'This week\'s Top 3'], ['review', 'Review nudge'], ['goals', 'Active goals'], ['projects', 'Project overview'], ['finance', 'Finance snapshot'], ['progress', 'Personal progress'], ['upcoming', 'Upcoming'], ['inbox', 'Inbox']];
 L.WIDGETS = WIDGETS;
 function widgetOrder() { var s = L.settings().widgets; var all = WIDGETS.map(function (w) { return w[0]; }); if (!s) return all.map(function (k) { return { k: k, on: true }; }); var seen = {}; var out = s.filter(function (x) { if (all.indexOf(x.k) < 0 || seen[x.k]) return false; seen[x.k] = 1; return true; }); all.forEach(function (k, i) { if (!seen[k]) out.splice(Math.min(i, out.length), 0, { k: k, on: true }); }); return out; }
 L.widgetOrder = widgetOrder;
@@ -253,6 +256,19 @@ WID.yearstats = function () {
     statCard('Moves done', moves, wkP, wkDone + ' this week' + (wkOpen ? ' · ' + wkOpen + ' to go' : ''), '#/plan/tasks', 'tbutter', 'Moves done in ' + y + ': ' + moves + '. ' + wkDone + ' this week') +
     statCard('Goals achieved', gs.length ? done + ' of ' + gs.length : '0', gs.length ? 100 * done / gs.length : 0, gs.length ? (open ? open + ' still in progress' : 'Every goal done. Wow.') : 'Your wins land here', '#/plan/goals', 'twine') +
     '</section>';
+};
+var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+WID.monthtop = function () {
+  var mk = L.monthKey(), id = 'M-' + mk, w = weekTop(id), items = (w.items || []).slice(0, 3), tones = ['trose', 'tsky', 'tbutter'];
+  var done = items.filter(function (x) { return x && x.t && x.done; }).length, set = items.filter(function (x) { return x && x.t; }).length;
+  var h = '<section class="mtop w3"><div class="mtoph"><h3>' + MONTHS[+mk.slice(5, 7) - 1] + ' priorities</h3><span class="mut sm">' + (set ? done + ' of ' + set + ' done' : 'Pick up to 3 things that matter most this month') + '</span></div><ol class="mtgrid">';
+  for (var i = 0; i < 3; i++) {
+    var it = items[i] || { t: '' };
+    h += '<li class="mt ' + tones[i] + (it.done ? ' done' : '') + '"><span class="mtn" aria-hidden="true">' + (i + 1) + '</span>' +
+      '<textarea class="t3 mtx" rows="2" data-w="' + id + '" data-i="' + i + '" placeholder="Priority ' + (i + 1) + '" aria-label="' + MONTHS[+mk.slice(5, 7) - 1] + ' priority ' + (i + 1) + '">' + esc(it.t) + '</textarea>' +
+      '<label class="mtck"><input type="checkbox" data-act="t3tick" data-w="' + id + '" data-i="' + i + '"' + (it.done ? ' checked' : '') + (it.t ? '' : ' disabled') + '><span>' + (it.done ? 'Done' : 'Mark done') + '</span></label></li>';
+  }
+  return h + '</ol></section>';
 };
 function nextMove() {
   var t = L.today(), ot = openTasks().filter(function (x) { return !x.snooze || x.snooze <= t; });
