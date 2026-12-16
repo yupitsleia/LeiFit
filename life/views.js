@@ -259,7 +259,7 @@ WID.yearstats = function () {
 };
 var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 WID.monthtop = function () {
-  var mk = L.monthKey(), id = 'M-' + mk, w = weekTop(id), items = (w.items || []).slice(0, 3), tones = ['trose', 'tsky', 'tbutter'];
+  var mk = L.monthKey(), id = 'M-' + mk, w = weekTop(id), items = (w.items || []).slice(0, 3), tones = ['trose', 'trose', 'trose'];
   var done = items.filter(function (x) { return x && x.t && x.done; }).length, set = items.filter(function (x) { return x && x.t; }).length;
   var h = '<section class="mtop w3"><div class="mtoph"><h3>' + MONTHS[+mk.slice(5, 7) - 1] + ' priorities</h3><span class="mut sm">' + (set ? done + ' of ' + set + ' done' : 'Pick up to 3 things that matter most this month') + '</span></div><ol class="mtgrid">';
   for (var i = 0; i < 3; i++) {
