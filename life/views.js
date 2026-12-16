@@ -184,7 +184,7 @@ SCREENS.dash = function () {
   var dateTxt = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()] + ' ' + d.getDate() + ' ' + L.MON[d.getMonth()];
   var pre = y < 2027, left = Math.round((new Date(2027, 0, 1) - new Date(y, d.getMonth(), d.getDate())) / 864e5);
   var yearGoalsSet = L.all('goals').filter(function (g) { return g.horizon === 'Year'; }).length;
-  var h = '<section class="yhero"><div class="ytape" aria-hidden="true"></div><div class="ybody"><div class="ytxt">';
+  var h = '<section class="yhero"><div class="yban" role="img" aria-label="Leia\'s journey 2027"></div><div class="ybody"><div class="ytxt">';
   h += '<p class="ydate">' + greet + ', Leia. ' + dateTxt + '.</p>';
   h += pre ? '<h1>2027 starts in ' + left + ' day' + (left === 1 ? '' : 's') + '.</h1>' : '<h1>This is your ' + y + '.</h1>';
   var months = 'JFMAMJJASOND'.split(''), track = '<div class="ytrack" role="img" aria-label="' + pct + '% of ' + y + ' has passed"><div class="yfill" style="width:' + pct + '%"></div></div><div class="ymonths" aria-hidden="true">' + months.map(function (m, i) { return '<span class="' + (i === d.getMonth() ? 'on' : '') + '">' + m + '</span>'; }).join('') + '</div>';
@@ -197,7 +197,8 @@ SCREENS.dash = function () {
   return h;
 };
 function yStamp(p, y) {
-  return '<div class="ystamp" aria-hidden="true"><div class="ysin"><b>' + p + '<i>%</i></b><span>of ' + y + '<br>lived</span></div></div>';
+  var r = 54, c = 2 * Math.PI * r;
+  return '<div class="yring" role="img" aria-label="' + p + '% of ' + y + ' lived"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="' + r + '" fill="none" stroke="var(--rosemist)" stroke-width="13"/><circle cx="66" cy="66" r="' + r + '" fill="none" stroke="var(--wine)" stroke-width="13" stroke-linecap="round" stroke-dasharray="' + (c * p / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 66 66)"/></svg><div><b>' + p + '<i>%</i></b><span>of ' + y + ' lived</span></div></div>';
 }
 var WID = {};
 function yearGoals() { var y = String(new Date().getFullYear() < 2027 ? 2027 : new Date().getFullYear()); return L.all('goals').filter(function (g) { return g.status !== 'Dropped' && (!g.target || g.target.slice(0, 4) <= y) && (!g.target || g.target.slice(0, 4) >= String(new Date().getFullYear())); }); }
@@ -215,10 +216,10 @@ WID.yearstats = function () {
   var st = habitStreak(), jd = L.all('journal').filter(function (j) { return String(j.date).slice(0, 4) === y; }).length;
   var mt = monthTotals(L.monthKey()), sav = L.all('savings').filter(function (s) { return s.status !== 'Done'; }), sp = sav.length ? Math.round(L.sum(sav, function (s) { return L.prog('savings', s) || 0; }) / sav.length) : null;
   return '<section class="srow w3">' +
-    statCard('Your goals', avg + '%', avg, gs.length ? 'Average across ' + gs.length + ' goal' + (gs.length > 1 ? 's' : '') : 'No goals yet. Set one', '#/plan/goals', 'tpink') +
+    statCard('Your goals', avg + '%', avg, gs.length ? 'Average across ' + gs.length + ' goal' + (gs.length > 1 ? 's' : '') : 'No goals yet. Set one', '#/plan/goals', 'trose') +
     statCard('Habit streak', st + ' day' + (st === 1 ? '' : 's'), Math.min(100, st / 30 * 100), 'Every habit done, in a row', '#/plan/habits', 'tsky') +
     statCard('Moves done', moves, null, 'Tasks finished in ' + y + ' · ' + jd + ' journal days', '#/plan/tasks', 'tbutter') +
-    statCard('Goals achieved', done + ' of ' + gs.length, gs.length ? 100 * done / gs.length : 0, sp != null ? 'Savings goals ' + sp + '% there' : 'Net this month ' + L.money(mt.net), '#/plan/goals', 'tsage') +
+    statCard('Goals achieved', done + ' of ' + gs.length, gs.length ? 100 * done / gs.length : 0, sp != null ? 'Savings goals ' + sp + '% there' : 'Net this month ' + L.money(mt.net), '#/plan/goals', 'twine') +
     '</section>';
 };
 function nextMove() {
