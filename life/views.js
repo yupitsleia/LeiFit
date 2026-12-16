@@ -26,18 +26,45 @@ function route() { var h = (location.hash || '#/dash').slice(2).split('/'); var 
 var readyOnce = false;
 L.ready = function () {
   if (!readyOnce) {
-    readyOnce = true; seed();
+    readyOnce = true;
     window.addEventListener('hashchange', function () { L.render(); window.scrollTo(0, 0); });
     $('app').hidden = false;
   }
   L.render();
 };
 function seed() {
-  // Starter areas from Leia's list (names only; she fills in the rest)
+  // Starter areas from Leia's list (names only; she fills in the rest). Runs only after the cloud copy has loaded.
   if (L.all('areas').length || L.settings().seeded) return;
   ['Career / Work', 'Health', 'Finance', 'Family & Friends', 'Hobbies & Lifestyle', 'Side Hustle', 'Study & Learning', 'Knowledge', 'Travel', 'Life Admin', 'Mind & Journal'].forEach(function (n, i) { L.save('areas', { name: n, order: i + 1 }, true); });
   L.saveSettings({ seeded: true });
 }
+// Merge areas that share a name (an early bug seeded them twice): keep one, move every link over, delete the copy.
+function dedupeAreas() {
+  var keep = {}, moved = {};
+  L.all('areas').slice().sort(function (a, b) { return (a.order || 99) - (b.order || 99) || String(a.created || a.id).localeCompare(String(b.created || b.id)); }).forEach(function (a) {
+    var k = String(a.name || '').trim().toLowerCase(); if (!k) return;
+    var kp = keep[k]; if (!kp) { keep[k] = a; return; }
+    var ch = false; Object.keys(a).forEach(function (f) { if (f !== 'id' && f !== 'created' && (kp[f] == null || kp[f] === '' || kp[f] === false) && a[f] != null && a[f] !== '' && a[f] !== false) { kp[f] = a[f]; ch = true; } });
+    if (ch) L.save('areas', kp, true);
+    moved[a.id] = kp.id;
+  });
+  var ids = Object.keys(moved); if (!ids.length) return 0;
+  Object.keys(L.C).forEach(function (c) {
+    var fs = (L.C[c].fields || []).filter(function (f) { return f.r === 'areas'; }); if (!fs.length) return;
+    L.all(c).forEach(function (r) {
+      var ch = false;
+      fs.forEach(function (f) {
+        var v = r[f.k];
+        if (Array.isArray(v)) { var nv = v.map(function (x) { return moved[x] || x; }).filter(function (x, i, arr) { return arr.indexOf(x) === i; }); if (nv.join() !== v.join()) { r[f.k] = nv; ch = true; } }
+        else if (v && moved[v]) { r[f.k] = moved[v]; ch = true; }
+      });
+      if (ch) L.save(c, r, true);
+    });
+  });
+  ids.forEach(function (id) { L.del('areas', id, true); });
+  return ids.length;
+}
+L.afterPull = function () { seed(); dedupeAreas(); };
 
 L.render = function () {
   if (!readyOnce) return;

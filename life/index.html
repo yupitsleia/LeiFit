@@ -44,10 +44,10 @@
 // Show errors on screen (iPhone has no console)
 window.onerror = function (m, s, l) { var b = document.getElementById('errbox'); b.hidden = false; b.textContent = 'Error: ' + m + (l ? ' (line ' + l + ')' : ''); };
 </script>
-<script src="core.js?v=1"></script>
+<script src="core.js?v=2"></script>
 <script src="engine.js?v=1"></script>
 <script src="schema.js?v=1"></script>
-<script src="views.js?v=10"></script>
+<script src="views.js?v=11"></script>
 <script>
 (function () { 'use strict'; window.L.start(); })();
 if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }

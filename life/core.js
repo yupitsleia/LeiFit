@@ -189,7 +189,7 @@ async function boot(session) {
   loadCache(); L.ready();
   try {
     await Promise.race([pullAll(), new Promise(function (_, no) { setTimeout(function () { no(new Error('slow')); }, 15000); })]);
-    lastPull = Date.now(); await pullLeiFit(); L.ready(); flush(); status('Synced');
+    lastPull = Date.now(); await pullLeiFit(); if (L.afterPull) L.afterPull(); L.ready(); flush(); status('Synced');
   } catch (e) { status('Could not reach the cloud, showing saved copy'); }
 }
 L.signOut = async function () { try { await sb.auth.signOut(); } catch (e) { } try { localStorage.removeItem(CACHE); localStorage.removeItem(QUEUE); } catch (e) { } location.reload(); };
