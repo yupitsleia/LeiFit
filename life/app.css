@@ -2,7 +2,7 @@
 :root{
   --esp:#3E2723; --esp2:#5a3d35; --ink:#3E2723; --mut:#8c7a70; --line:#e7dccd; --line2:#d8c9b5;
   --ivory:#F5F0E6; --paper:#FFFDF8; --pink:#F4C9D6; --pink2:#fbe7ee; --rose:#e39ab1; --sky:#BAD6FD; --sky2:#e3eefc; --crystal:#A6C9E0;
-  --merlot:#a3485f; --wine:#3E2723; --rosemist:#F5BAD5; --cloudy:#BAD6FD; --butter:#F7E594; --butter2:#fdf6d3; --sage:#9fbf9a; --sage2:#e5efe2; --lilac:#d9c8ec;
+  --merlot:#a3485f; --wine:#3E2723; --rosemist:#F5BAD5; --cloudy:#BAD6FD; --pfill:#A6D2ED; --ptrack:#D9F0FF; --butter:#F7E594; --butter2:#fdf6d3; --sage:#9fbf9a; --sage2:#e5efe2; --lilac:#d9c8ec;
   --acc:#b0546f; --r:14px; --sh:0 1px 2px rgba(62,39,35,.06),0 6px 18px rgba(62,39,35,.05);
   --head:'Plus Jakarta Sans','DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; --script:'Pinyon Script','Snell Roundhand',cursive;
   --sans:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
@@ -99,8 +99,8 @@ input[type=checkbox]:disabled{opacity:.4}
 .ytxt{flex:1;min-width:0}
 .ydate{margin:0 0 6px;font-size:15px;color:var(--esp2)}
 .yhero h1{font-family:var(--head);font-weight:800;font-size:52px;letter-spacing:-.035em;line-height:1.04;color:var(--wine);text-wrap:balance}
-.ytrack{position:relative;height:14px;margin:22px 0 0;background:var(--rosemist);border-radius:99px;overflow:hidden}
-.yfill{position:absolute;left:0;top:0;bottom:0;min-width:14px;background:var(--wine);border-radius:99px}
+.ytrack{position:relative;height:14px;margin:22px 0 0;background:var(--ptrack);border-radius:99px;overflow:hidden}
+.yfill{position:absolute;left:0;top:0;bottom:0;min-width:14px;background:var(--pfill);border-radius:99px}
 .ymonths{display:grid;grid-template-columns:repeat(12,1fr);margin-top:6px;padding:0 2px;font-size:11px;font-weight:600;color:var(--mut);text-align:center}
 .ymonths .on{color:var(--wine);font-weight:800}
 .ymeta{margin:12px 0 0;font-size:14px;color:var(--esp2)}

@@ -198,7 +198,7 @@ SCREENS.dash = function () {
 };
 function yStamp(p, y) {
   var r = 54, c = 2 * Math.PI * r;
-  return '<div class="yring" role="img" aria-label="' + p + '% of ' + y + ' lived"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="' + r + '" fill="none" stroke="var(--rosemist)" stroke-width="13"/><circle cx="66" cy="66" r="' + r + '" fill="none" stroke="var(--wine)" stroke-width="13" stroke-linecap="round" stroke-dasharray="' + (c * p / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 66 66)"/></svg><div><b>' + p + '<i>%</i></b><span>of ' + y + ' lived</span></div></div>';
+  return '<div class="yring" role="img" aria-label="' + p + '% of ' + y + ' lived"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="' + r + '" fill="none" stroke="var(--ptrack)" stroke-width="13"/><circle cx="66" cy="66" r="' + r + '" fill="none" stroke="var(--pfill)" stroke-width="13" stroke-linecap="round" stroke-dasharray="' + (c * p / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 66 66)"/></svg><div><b>' + p + '<i>%</i></b><span>of ' + y + ' lived</span></div></div>';
 }
 var WID = {};
 function yearGoals() { var y = String(new Date().getFullYear() < 2027 ? 2027 : new Date().getFullYear()); return L.all('goals').filter(function (g) { return g.status !== 'Dropped' && (!g.target || g.target.slice(0, 4) <= y) && (!g.target || g.target.slice(0, 4) >= String(new Date().getFullYear())); }); }
