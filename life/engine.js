@@ -1,0 +1,312 @@
+/* Generic collection engine: forms, record pages, list / table / board / calendar / gallery views. */
+(function () {
+'use strict';
+var L = window.L, esc = L.esc;
+L.C = {};          // collection specs, filled by schema.js
+L.acts = {};       // click actions (event delegation)
+L.vs = {};         // view state per view key
+
+/* ---------- field rendering ---------- */
+function titleOf(c, rec) { var s = L.C[c]; if (!rec) return ''; return rec[s.title || 'name'] || (s.titleFn ? s.titleFn(rec) : '') || 'Untitled'; }
+L.titleOf = titleOf;
+L.refName = function (c, id) { var r = L.get(c, id); return r ? titleOf(c, r) : ''; };
+
+L.prog = function (c, rec) { var s = L.C[c]; if (s && s.prog) { var p = s.prog(rec); if (p != null && isFinite(p)) return L.clamp(Math.round(p), 0, 100); } return null; };
+
+function fmtVal(f, v, rec) {
+  if (v == null || v === '' || (Array.isArray(v) && !v.length)) return '';
+  switch (f.t) {
+    case 'money': return L.money(v, rec && rec[f.cur || 'cur'] || 'VND');
+    case 'date': return L.fdate(v);
+    case 'check': return v ? '✓' : '';
+    case 'rating': return '<span class="stars">' + '★'.repeat(+v) + '<i>' + '★'.repeat(5 - v) + '</i></span>';
+    case 'pct': return L.bar(v) + ' ' + Math.round(v) + '%';
+    case 'ref': return esc(L.refName(f.r, v));
+    case 'refs': return (v || []).map(function (id) { return esc(L.refName(f.r, id)); }).filter(Boolean).join(', ');
+    case 'multi': case 'tags': return (v || []).map(function (x) { return L.chip(x); }).join(' ');
+    case 'select': return L.chip(v, L.tone(v));
+    case 'url': return '<a href="' + esc(v) + '" target="_blank" rel="noopener" class="lnk" data-stop>Open ↗</a>';
+    case 'image': return '<img data-img="' + esc(v) + '" class="thumb" alt="">';
+    case 'checklist': var d = (v || []).filter(function (x) { return x.done; }).length; return d + '/' + (v || []).length;
+    case 'long': return esc(String(v).slice(0, 140)) + (String(v).length > 140 ? '…' : '');
+    case 'num': return esc((+v).toLocaleString('en-US'));
+    default: return esc(v);
+  }
+}
+L.fmtVal = fmtVal;
+
+/* ---------- form ---------- */
+function inputFor(f, v, rec) {
+  var id = 'f_' + f.k, ph = f.ph ? ' placeholder="' + esc(f.ph) + '"' : '', req = f.req ? ' required' : '';
+  switch (f.t) {
+    case 'long': return '<textarea id="' + id + '" rows="' + (f.rows || 4) + '"' + ph + '>' + esc(v || '') + '</textarea>';
+    case 'num': case 'pct': return '<input id="' + id + '" type="number" inputmode="decimal" step="any" value="' + esc(v == null ? '' : v) + '"' + ph + '>';
+    case 'money': return '<input id="' + id + '" inputmode="decimal" value="' + esc(v == null || v === '' ? '' : (+v).toLocaleString('en-US')) + '" data-money' + ph + '>';
+    case 'date': return '<input id="' + id + '" type="date" value="' + esc(v || '') + '">';
+    case 'time': return '<input id="' + id + '" type="time" value="' + esc(v || '') + '">';
+    case 'url': return '<input id="' + id + '" type="url" inputmode="url" value="' + esc(v || '') + '" placeholder="https://…">';
+    case 'check': return '<label class="tick"><input id="' + id + '" type="checkbox"' + (v ? ' checked' : '') + '><span>' + esc(f.cl || 'Yes') + '</span></label>';
+    case 'rating': return '<div class="rate" id="' + id + '" data-v="' + (v || 0) + '">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-n="' + n + '" class="' + (n <= (v || 0) ? 'on' : '') + '">★</button>'; }).join('') + '</div>';
+    case 'select':
+      var opts = typeof f.o === 'function' ? f.o() : f.o;
+      return '<select id="' + id + '"><option value="">—</option>' + opts.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + (v && opts.indexOf(v) < 0 ? '<option selected>' + esc(v) + '</option>' : '') + '</select>';
+    case 'multi':
+      var mo = typeof f.o === 'function' ? f.o() : f.o; v = v || [];
+      return '<div class="pills" id="' + id + '">' + mo.map(function (o) { return '<label><input type="checkbox" value="' + esc(o) + '"' + (v.indexOf(o) >= 0 ? ' checked' : '') + '><span>' + esc(o) + '</span></label>'; }).join('') + '</div>';
+    case 'tags': return '<input id="' + id + '" value="' + esc((v || []).join(', ')) + '" placeholder="comma, separated">';
+    case 'ref':
+      var items = L.all(f.r).filter(function (r) { return !f.rf || f.rf(r, rec) || r.id === v; }).sort(function (a, b) { return titleOf(f.r, a).localeCompare(titleOf(f.r, b)); });
+      return '<select id="' + id + '"><option value="">—</option>' + items.map(function (r) { return '<option value="' + esc(r.id) + '"' + (r.id === v ? ' selected' : '') + '>' + esc(titleOf(f.r, r)) + '</option>'; }).join('') + '</select>';
+    case 'refs':
+      v = v || []; var its = L.all(f.r).filter(function (r) { return r.id !== rec.id; });
+      if (!its.length) return '<p class="mut sm">Nothing to link yet.</p>';
+      return '<div class="pills" id="' + id + '">' + its.map(function (r) { return '<label><input type="checkbox" value="' + esc(r.id) + '"' + (v.indexOf(r.id) >= 0 ? ' checked' : '') + '><span>' + esc(titleOf(f.r, r)) + '</span></label>'; }).join('') + '</div>';
+    case 'image':
+      return '<div class="imgin" id="' + id + '" data-v="' + esc(v || '') + '">' + (v ? '<img data-img="' + esc(v) + '" alt="">' : '') + '<label class="btn ghost sm">' + (v ? 'Change' : 'Add image') + '<input type="file" accept="image/*" hidden></label>' + (v ? ' <button type="button" class="btn ghost sm" data-rm>Remove</button>' : '') + '<input type="url" placeholder="…or paste an image link" value="' + esc(v && v.indexOf('img:') ? v : '') + '"></div>';
+    case 'checklist':
+      v = v || [];
+      return '<div class="clist" id="' + id + '">' + v.map(function (x) { return clRow(x); }).join('') + '<button type="button" class="btn ghost sm" data-add>+ Add item</button></div>';
+    default: return '<input id="' + id + '" value="' + esc(v == null ? '' : v) + '"' + ph + req + '>';
+  }
+}
+function clRow(x) { return '<div class="clr"><input type="checkbox"' + (x.done ? ' checked' : '') + '><input value="' + esc(x.t || '') + '" placeholder="Step"><button type="button" class="x" title="Remove">×</button></div>'; }
+
+function readInput(f, el) {
+  if (!el) return undefined;
+  switch (f.t) {
+    case 'num': case 'pct': return el.value === '' ? '' : +el.value;
+    case 'money': return el.value === '' ? '' : L.num(el.value);
+    case 'check': return el.checked;
+    case 'rating': return +el.getAttribute('data-v') || 0;
+    case 'multi': case 'refs': return Array.prototype.map.call(el.querySelectorAll('input:checked'), function (x) { return x.value; });
+    case 'tags': return el.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+    case 'image': return el.getAttribute('data-v') || '';
+    case 'checklist': return Array.prototype.map.call(el.querySelectorAll('.clr'), function (r) { var i = r.querySelectorAll('input'); return { t: i[1].value.trim(), done: i[0].checked }; }).filter(function (x) { return x.t; });
+    default: return el.value.trim();
+  }
+}
+function bindInputs(root) {
+  root.querySelectorAll('.rate').forEach(function (r) {
+    r.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var n = +b.dataset.n; if (+r.dataset.v === n) n = 0; r.dataset.v = n; r.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', +x.dataset.n <= n); }); });
+  });
+  root.querySelectorAll('[data-money]').forEach(function (i) {
+    i.addEventListener('blur', function () { if (i.value !== '') i.value = L.num(i.value).toLocaleString('en-US'); });
+  });
+  root.querySelectorAll('.imgin').forEach(function (box) {
+    var file = box.querySelector('input[type=file]'), url = box.querySelector('input[type=url]'), rm = box.querySelector('[data-rm]');
+    var setV = function (v) { box.dataset.v = v; var im = box.querySelector('img'); if (!v) { if (im) im.remove(); return; } if (!im) { im = document.createElement('img'); box.insertBefore(im, box.firstChild); } im.src = L.imgSrc(v) || v; };
+    file.onchange = function () { var fl = file.files[0]; if (!fl) return; L.shrink(fl, 1000, 0.72).then(function (d) { setV(L.saveImg(d)); }).catch(function () { L.flash('Could not read that image'); }); };
+    url.onchange = function () { if (url.value.trim()) setV(url.value.trim()); };
+    if (rm) rm.onclick = function () { setV(''); url.value = ''; };
+  });
+  root.querySelectorAll('.clist').forEach(function (cl) {
+    cl.addEventListener('click', function (e) {
+      if (e.target.matches('[data-add]')) { var d = document.createElement('div'); d.innerHTML = clRow({}); cl.insertBefore(d.firstChild, e.target); cl.querySelector('.clr:last-of-type input:not([type])') && cl.querySelectorAll('.clr')[cl.querySelectorAll('.clr').length - 1].querySelectorAll('input')[1].focus(); }
+      if (e.target.matches('.x')) e.target.closest('.clr').remove();
+    });
+  });
+}
+L.bindInputs = bindInputs;
+
+function visibleFields(spec, rec) { return spec.fields.filter(function (f) { return !f.hide && (!f.when || f.when(rec)); }); }
+
+L.form = function (c, rec, preset, onSaved) {
+  var spec = L.C[c]; var isNew = !rec || !rec.id;
+  rec = rec ? JSON.parse(JSON.stringify(rec)) : {};
+  if (isNew) { spec.fields.forEach(function (f) { if (f.def != null && rec[f.k] == null) rec[f.k] = typeof f.def === 'function' ? f.def() : f.def; }); Object.assign(rec, preset || {}); }
+  var fs = visibleFields(spec, rec);
+  var h = '<h2>' + (isNew ? 'New ' + esc(spec.one) : esc(titleOf(c, rec))) + '</h2>' + (spec.formNote ? '<p class="note">' + spec.formNote + '</p>' : '') + '<form class="frm" autocomplete="off">';
+  fs.forEach(function (f) {
+    h += '<label class="fld' + (f.w || ['long', 'multi', 'refs', 'image', 'checklist'].indexOf(f.t) >= 0 ? ' wide' : '') + '"><span>' + esc(f.l) + (f.req ? ' *' : '') + (f.help ? ' <small>' + esc(f.help) + '</small>' : '') + '</span>' + inputFor(f, rec[f.k], rec) + '</label>';
+  });
+  h += '</form><div class="row end mt">' + (isNew ? '' : '<button class="btn ghost danger" data-del>Delete</button><span class="grow"></span>') + '<button class="btn ghost" data-cancel>Cancel</button><button class="btn" data-ok>' + (isNew ? 'Add' : 'Save') + '</button></div>';
+  if (!isNew) h += L.linkedHtml(c, rec);
+  var m = L.modal(h, { wide: fs.length > 6 });
+  bindInputs(m.el);
+  var first = m.el.querySelector('input:not([type=checkbox]):not([type=file]),textarea'); if (first && isNew && window.innerWidth > 700) first.focus();
+  m.el.querySelector('[data-cancel]').onclick = m.close;
+  var del = m.el.querySelector('[data-del]');
+  if (del) del.onclick = function () { L.confirm('Delete "' + titleOf(c, rec) + '"?', function () { m.close(); L.del(c, rec.id); if (spec.onDelete) spec.onDelete(rec); L.flash('Deleted'); }); };
+  m.el.querySelector('[data-ok]').onclick = function () {
+    var miss = null;
+    spec.fields.forEach(function (f) { var el = m.el.querySelector('#f_' + f.k); if (!el) return; var v = readInput(f, el); rec[f.k] = v; if (f.req && (v === '' || v == null)) miss = f.l; });
+    if (miss) { L.flash(miss + ' is required'); return; }
+    if (spec.beforeSave) spec.beforeSave(rec, isNew);
+    var saved = L.save(c, rec);
+    if (spec.afterSave) spec.afterSave(saved, isNew);
+    m.close(); L.flash(isNew ? 'Added' : 'Saved'); if (onSaved) onSaved(saved);
+  };
+  return m;
+};
+
+/* records in other collections that point to this one */
+L.backrefs = function (c, id) {
+  var out = [];
+  Object.keys(L.C).forEach(function (oc) {
+    L.C[oc].fields.forEach(function (f) {
+      if ((f.t === 'ref' || f.t === 'refs') && f.r === c && !f.noBack) {
+        var rows = L.all(oc).filter(function (r) { return f.t === 'ref' ? r[f.k] === id : (r[f.k] || []).indexOf(id) >= 0; });
+        out.push({ c: oc, f: f, rows: rows });
+      }
+    });
+  });
+  return out;
+};
+L.linkedHtml = function (c, rec) {
+  var spec = L.C[c]; var groups = L.backrefs(c, rec.id).filter(function (g) { return g.rows.length || (spec.links || []).indexOf(g.c) >= 0; });
+  if (!groups.length) return '';
+  return '<div class="linked">' + groups.map(function (g) {
+    var os = L.C[g.c], pre = {}; pre[g.f.k] = g.f.t === 'ref' ? rec.id : [rec.id];
+    return '<section><div class="row"><h4>' + esc(os.label) + (g.f.l !== spec.one ? ' <small class="mut">(' + esc(g.f.l) + ')</small>' : '') + '</h4><span class="grow"></span><button class="btn ghost sm" data-act="new" data-c="' + g.c + '" data-preset="' + esc(JSON.stringify(pre)) + '">+ Add</button></div>' +
+      (g.rows.length ? '<div class="mini">' + g.rows.map(function (r) { return miniRow(g.c, r); }).join('') + '</div>' : '<p class="mut sm">None yet.</p>') + '</section>';
+  }).join('') + '</div>';
+};
+function miniRow(c, r) {
+  var s = L.C[c], p = L.prog(c, r), sub = s.sub ? s.sub(r) : '';
+  var chk = s.check ? '<input type="checkbox" class="ck" data-act="tick" data-c="' + c + '" data-id="' + esc(r.id) + '"' + (s.check.is(r) ? ' checked' : '') + '>' : '';
+  return '<div class="mrow' + (s.check && s.check.is(r) ? ' done' : '') + '">' + chk + '<a data-act="open" data-c="' + c + '" data-id="' + esc(r.id) + '">' + esc(titleOf(c, r)) + '</a><span class="grow"></span>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + (p != null ? '<span class="mp">' + L.bar(p) + '</span>' : '') + '</div>';
+}
+L.miniRow = miniRow;
+
+/* ---------- collection view ---------- */
+L.collView = function (key, c, opts) {
+  opts = opts || {}; var spec = L.C[c];
+  var st = L.vs[key] = L.vs[key] || { q: '', f: {}, view: opts.view || (spec.views || ['list'])[0], sort: '' };
+  var views = opts.views || spec.views || ['list'];
+  if (views.indexOf(st.view) < 0) st.view = views[0];
+  var filters = (opts.filters || spec.filters || []).map(function (k) { return spec.fields.filter(function (f) { return f.k === k; })[0]; }).filter(Boolean);
+  var h = '<div class="cv" id="cv-' + key + '"><div class="tools">';
+  h += '<input class="search" type="search" placeholder="Search ' + esc(spec.label.toLowerCase()) + '…" value="' + esc(st.q) + '" data-search="' + key + '">';
+  filters.forEach(function (f) {
+    var opts2 = f.t === 'ref' ? L.all(f.r).map(function (r) { return [r.id, titleOf(f.r, r)]; }) : (typeof f.o === 'function' ? f.o() : f.o || []).map(function (o) { return [o, o]; });
+    if (f.t === 'tags') { var all = {}; L.all(c).forEach(function (r) { (r[f.k] || []).forEach(function (t) { all[t] = 1; }); }); opts2 = Object.keys(all).sort().map(function (o) { return [o, o]; }); }
+    h += '<select data-filter="' + key + '" data-k="' + f.k + '"><option value="">' + esc(f.l) + ': all</option>' + opts2.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (st.f[f.k] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+  });
+  if (views.length > 1) h += '<div class="seg">' + views.map(function (v) { return '<button data-act="view" data-k="' + key + '" data-v="' + v + '" class="' + (st.view === v ? 'on' : '') + '">' + ({ list: 'List', table: 'Table', board: 'Board', calendar: 'Calendar', gallery: 'Gallery' })[v] + '</button>'; }).join('') + '</div>';
+  h += '<span class="grow"></span>' + (opts.noAdd ? '' : '<button class="btn" data-act="new" data-c="' + c + '" data-preset="' + esc(JSON.stringify(opts.preset || {})) + '">+ ' + esc(opts.addLabel || 'New ' + spec.one.toLowerCase()) + '</button>');
+  h += '</div><div class="cvb" id="cvb-' + key + '">' + L.collBody(key, c, opts) + '</div></div>';
+  L._cvOpts = L._cvOpts || {}; L._cvOpts[key] = { c: c, opts: opts };
+  return h;
+};
+L.filterRows = function (key, c, opts) {
+  var spec = L.C[c], st = L.vs[key];
+  var rows = L.all(c);
+  if (opts.where) rows = rows.filter(opts.where);
+  Object.keys(st.f).forEach(function (k) {
+    var v = st.f[k]; if (!v) return; var f = spec.fields.filter(function (x) { return x.k === k; })[0];
+    rows = rows.filter(function (r) { var rv = r[k]; return Array.isArray(rv) ? rv.indexOf(v) >= 0 : rv === v; });
+  });
+  if (st.q) {
+    var q = st.q.toLowerCase();
+    rows = rows.filter(function (r) { return JSON.stringify(r).toLowerCase().indexOf(q) >= 0; });
+  }
+  var sort = opts.sort || spec.sort;
+  if (sort) rows.sort(sort); else rows.sort(function (a, b) { return String(b.created || '').localeCompare(String(a.created || '')); });
+  return rows;
+};
+L.collBody = function (key, c, opts) {
+  var spec = L.C[c], st = L.vs[key], rows = L.filterRows(key, c, opts);
+  if (st.view === 'calendar') return L.calView(key, c, rows, opts);
+  if (!rows.length) return L.empty(st.q || Object.keys(st.f).some(function (k) { return st.f[k]; }) ? 'Nothing matches' : (opts.emptyTitle || spec.empty || 'Nothing here yet'), opts.emptySub || spec.emptySub);
+  if (st.view === 'table') return tableView(c, rows, opts);
+  if (st.view === 'board') return boardView(c, rows, opts);
+  if (st.view === 'gallery') return galleryView(c, rows);
+  return listView(c, rows, opts);
+};
+L.refreshView = function (key) { var o = L._cvOpts && L._cvOpts[key]; var b = document.getElementById('cvb-' + key); if (o && b) { b.innerHTML = L.collBody(key, o.c, o.opts); L.loadImgs(b); } };
+
+function cardHtml(c, r, opts) {
+  var spec = L.C[c], p = L.prog(c, r), sub = spec.sub ? spec.sub(r) : '';
+  var img = spec.img && r[spec.img] ? '<img data-img="' + esc(r[spec.img]) + '" class="cimg" alt="">' : '';
+  var chk = spec.check ? '<input type="checkbox" class="ck" data-act="tick" data-c="' + c + '" data-id="' + esc(r.id) + '"' + (spec.check.is(r) ? ' checked' : '') + ' aria-label="Done">' : '';
+  return '<div class="card rec' + (spec.check && spec.check.is(r) ? ' done' : '') + '" data-act="open" data-c="' + c + '" data-id="' + esc(r.id) + '">' + chk + img + '<div class="rb"><b>' + esc(titleOf(c, r)) + '</b>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + (p != null ? '<div class="pr">' + L.bar(p) + '<small>' + p + '%</small></div>' : '') + '</div></div>';
+}
+L.cardHtml = cardHtml;
+function listView(c, rows, opts) {
+  var spec = L.C[c];
+  if (opts.groupBy) {
+    var f = spec.fields.filter(function (x) { return x.k === opts.groupBy; })[0];
+    var order = f && f.o ? (typeof f.o === 'function' ? f.o() : f.o) : [];
+    var groups = {}; rows.forEach(function (r) { var g = r[opts.groupBy] || '—'; (groups[g] = groups[g] || []).push(r); });
+    var keys = order.filter(function (o) { return groups[o]; }).concat(Object.keys(groups).filter(function (g) { return order.indexOf(g) < 0; }));
+    return keys.map(function (g) { return '<h4 class="gh">' + esc(g) + ' <small>' + groups[g].length + '</small></h4><div class="list">' + groups[g].map(function (r) { return cardHtml(c, r, opts); }).join('') + '</div>'; }).join('');
+  }
+  return '<div class="list">' + rows.map(function (r) { return cardHtml(c, r, opts); }).join('') + '</div>';
+}
+function tableView(c, rows, opts) {
+  var spec = L.C[c]; var cols = (opts.cols || spec.cols || spec.fields.slice(0, 6).map(function (f) { return f.k; })).map(function (k) { return spec.fields.filter(function (f) { return f.k === k; })[0] || { k: k, l: k }; });
+  var h = '<div class="tblwrap"><table class="tbl"><thead><tr>' + cols.map(function (f) { return '<th>' + esc(f.l) + '</th>'; }).join('') + (spec.prog ? '<th>Progress</th>' : '') + '</tr></thead><tbody>';
+  rows.forEach(function (r) {
+    h += '<tr data-act="open" data-c="' + c + '" data-id="' + esc(r.id) + '">' + cols.map(function (f, i) { var v = f.calc ? f.calc(r) : fmtVal(f, r[f.k], r); return '<td' + (i ? '' : ' class="t1"') + ' data-l="' + esc(f.l) + '">' + (i === 0 ? esc(titleOf(c, r)) : v) + '</td>'; }).join('') + (spec.prog ? '<td data-l="Progress">' + (L.prog(c, r) != null ? L.bar(L.prog(c, r)) + ' ' + L.prog(c, r) + '%' : '') + '</td>' : '') + '</tr>';
+  });
+  return h + '</tbody></table></div>';
+}
+function boardView(c, rows, opts) {
+  var spec = L.C[c], gk = opts.group || spec.group; var f = spec.fields.filter(function (x) { return x.k === gk; })[0];
+  var cols = (typeof f.o === 'function' ? f.o() : f.o).slice(); if (opts.boardCols) cols = opts.boardCols;
+  var h = '<div class="board">';
+  cols.forEach(function (col) {
+    var rs = rows.filter(function (r) { return (r[gk] || cols[0]) === col; });
+    if (opts.hideEmptyCols && !rs.length) return;
+    h += '<div class="bcol" data-drop="' + esc(col) + '" data-c="' + c + '" data-k="' + gk + '"><h4>' + esc(col) + ' <small>' + rs.length + '</small></h4>' + rs.map(function (r) { return cardHtml(c, r, opts).replace('class="card rec', 'draggable="true" class="card rec'); }).join('') + '<button class="addc" data-act="new" data-c="' + c + '" data-preset="' + esc(JSON.stringify(Object.assign({}, opts.preset || {}, (function () { var o = {}; o[gk] = col; return o; })()))) + '">+</button></div>';
+  });
+  return h + '</div>';
+}
+function galleryView(c, rows) {
+  var spec = L.C[c];
+  return '<div class="gallery">' + rows.map(function (r) {
+    var im = spec.img && r[spec.img];
+    return '<div class="gcard" data-act="open" data-c="' + c + '" data-id="' + esc(r.id) + '">' + (im ? '<img data-img="' + esc(im) + '" alt="">' : '<div class="gph">' + esc(titleOf(c, r).slice(0, 1)) + '</div>') + '<b>' + esc(titleOf(c, r)) + '</b>' + (spec.sub ? '<div class="sub">' + spec.sub(r) + '</div>' : '') + '</div>';
+  }).join('') + '</div>';
+}
+
+/* month calendar for any collection with a date field */
+L.calView = function (key, c, rows, opts) {
+  var spec = L.C[c], st = L.vs[key]; st.month = st.month || L.monthKey();
+  var df = opts.date || spec.date;
+  var items = {}; rows.forEach(function (r) { var d = r[df]; if (d) (items[d] = items[d] || []).push({ c: c, r: r }); });
+  return L.monthGrid(st.month, function (d) { return (items[d] || []).map(function (x) { return '<a class="ev ' + (spec.check && spec.check.is(x.r) ? 'done' : '') + '" data-act="open" data-c="' + x.c + '" data-id="' + esc(x.r.id) + '">' + esc(titleOf(x.c, x.r)) + '</a>'; }).join(''); }, key);
+};
+L.monthGrid = function (mk, cellFn, key) {
+  var p = mk.split('-'), first = new Date(+p[0], +p[1] - 1, 1), start = (first.getDay() + 6) % 7, days = new Date(+p[0], +p[1], 0).getDate();
+  var h = '<div class="calhead"><button class="btn ghost sm" data-act="mon" data-k="' + key + '" data-d="-1">‹</button><b>' + L.fmonth(mk) + '</b><button class="btn ghost sm" data-act="mon" data-k="' + key + '" data-d="1">›</button></div><div class="mcal">' + L.DOW.map(function (d) { return '<i>' + d + '</i>'; }).join('');
+  for (var i = 0; i < start; i++) h += '<div class="cd blank"></div>';
+  var t = L.today();
+  for (var dd = 1; dd <= days; dd++) { var ds = mk + '-' + (dd < 10 ? '0' : '') + dd; h += '<div class="cd' + (ds === t ? ' today' : '') + '"><span class="dn">' + dd + '</span>' + cellFn(ds) + '</div>'; }
+  return h + '</div>';
+};
+
+/* ---------- delegated events ---------- */
+L.acts.open = function (el) { var c = el.dataset.c, r = L.get(c, el.dataset.id); if (!r) return; if (L.C[c].open) L.C[c].open(r); else L.form(c, r); };
+L.acts['new'] = function (el) { var pre = {}; try { pre = JSON.parse(el.dataset.preset || '{}'); } catch (e) { } if (L.C[el.dataset.c].create) L.C[el.dataset.c].create(pre); else L.form(el.dataset.c, null, pre); };
+L.acts.view = function (el) { L.vs[el.dataset.k].view = el.dataset.v; L.render(); };
+L.acts.mon = function (el) { var st = L.vs[el.dataset.k] = L.vs[el.dataset.k] || {}; var mk = st.month || L.monthKey(); var p = mk.split('-'); var d = new Date(+p[0], +p[1] - 1 + (+el.dataset.d), 1); st.month = d.getFullYear() + '-' + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1); L.render(); };
+L.acts.tick = function (el, e) { e.stopPropagation(); var c = el.dataset.c, r = L.get(c, el.dataset.id); if (!r) return; L.C[c].check.set(r, el.checked); };
+L.acts.go = function (el) { location.hash = el.dataset.h; };
+
+document.addEventListener('click', function (e) {
+  if (e.target.closest('[data-stop]')) return;
+  var el = e.target.closest('[data-act]'); if (!el) return;
+  var a = L.acts[el.dataset.act]; if (!a) return;
+  if (el.tagName !== 'INPUT') e.preventDefault();
+  a(el, e);
+});
+document.addEventListener('input', function (e) {
+  var k = e.target.dataset && e.target.dataset.search; if (!k) return;
+  L.vs[k].q = e.target.value; L.refreshView(k);
+});
+document.addEventListener('change', function (e) {
+  var k = e.target.dataset && e.target.dataset.filter; if (!k) return;
+  L.vs[k].f[e.target.dataset.k] = e.target.value; L.refreshView(k);
+});
+/* board drag and drop (desktop) */
+var dragId = null, dragC = null;
+document.addEventListener('dragstart', function (e) { var c = e.target.closest && e.target.closest('.rec'); if (!c) return; dragId = c.dataset.id; dragC = c.dataset.c; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', dragId); } catch (x) { } });
+document.addEventListener('dragover', function (e) { var col = e.target.closest && e.target.closest('[data-drop]'); if (col && dragId) { e.preventDefault(); col.classList.add('over'); } });
+document.addEventListener('dragleave', function (e) { var col = e.target.closest && e.target.closest('[data-drop]'); if (col) col.classList.remove('over'); });
+document.addEventListener('drop', function (e) {
+  var col = e.target.closest && e.target.closest('[data-drop]'); if (!col || !dragId) return; e.preventDefault();
+  var r = L.get(dragC, dragId); if (r) { r[col.dataset.k] = col.dataset.drop; var spec = L.C[dragC]; if (spec.beforeSave) spec.beforeSave(r, false); L.save(dragC, r); if (spec.afterSave) spec.afterSave(r, false); }
+  dragId = null;
+});
+})();

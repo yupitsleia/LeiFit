@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Life OS</title>
+<meta name="theme-color" content="#3E2723">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Life OS">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Serif+Display&family=Pinyon+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=1">
+<script src="../supabase.js"></script>
+</head>
+<body>
+<div id="errbox" hidden></div>
+<div id="auth" class="authwrap" hidden>
+  <div class="authcard">
+    <img src="banner.jpg" alt="Leia's journey 2027" class="authban">
+    <h1>Life OS</h1>
+    <p class="mut">Sign in with your LeiFit account.</p>
+    <input id="aEm" type="email" autocomplete="email" placeholder="Email">
+    <input id="aPw" type="password" autocomplete="current-password" placeholder="Password">
+    <div class="row"><button class="btn" id="aIn">Sign in</button><button class="btn ghost" id="aUp">Create account</button></div>
+    <p id="aMsg" class="sm"></p>
+  </div>
+</div>
+<div id="app" hidden>
+  <aside id="side"></aside>
+  <div class="mainwrap">
+    <main id="main"></main>
+    <footer class="foot"><span id="sync">Loading…</span></footer>
+  </div>
+  <nav id="bnav"></nav>
+</div>
+<div id="flash"></div>
+<script>
+// Show errors on screen (iPhone has no console)
+window.onerror = function (m, s, l) { var b = document.getElementById('errbox'); b.hidden = false; b.textContent = 'Error: ' + m + (l ? ' (line ' + l + ')' : ''); };
+</script>
+<script src="core.js?v=1"></script>
+<script src="engine.js?v=1"></script>
+<script src="schema.js?v=1"></script>
+<script src="views.js?v=1"></script>
+<script>
+(function () { 'use strict'; window.L.start(); })();
+if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
+</script>
+</body>
+</html>

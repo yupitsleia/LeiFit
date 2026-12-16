@@ -1,0 +1,688 @@
+/* Screens: navigation, dashboard, planner, review, and the 10 life modules. */
+(function () {
+'use strict';
+var L = window.L, C = L.C, esc = L.esc, $ = L.$;
+
+var MODS = [
+  { id: 'dash', name: 'Dashboard', ic: '⌂' },
+  { id: 'plan', name: 'Planner', ic: '▦', tabs: [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['tasks', 'Tasks'], ['goals', 'Goals & projects'], ['areas', 'Life areas'], ['habits', 'Habits'], ['review', 'Review'], ['inbox', 'Inbox']] },
+  { id: 'career', name: 'Career', ic: '✎', tabs: [['portfolio', 'Portfolio'], ['freelance', 'Freelance'], ['clients', 'Clients'], ['docs', 'Documents'], ['dkb', 'Design knowledge']] },
+  { id: 'finance', name: 'Finance', ic: '₫', tabs: [['overview', 'Overview'], ['expense', 'Expenses'], ['income', 'Income'], ['budgets', 'Budgets'], ['savings', 'Savings'], ['debts', 'Debts']] },
+  { id: 'side', name: 'Side Hustle', ic: '◈', tabs: [['streams', 'Income streams'], ['perf', 'Performance'], ['ideas', 'Ideas & research']] },
+  { id: 'health', name: 'Health', ic: '♡' },
+  { id: 'kb', name: 'Knowledge Hub', ic: '❖' },
+  { id: 'admin', name: 'Life Admin', ic: '⌘', tabs: [['upcoming', 'Upcoming'], ['subs', 'Subscriptions'], ['adocs', 'Documents'], ['dates', 'Important dates'], ['pinfo', 'Personal info']] },
+  { id: 'hobby', name: 'Hobbies & Lifestyle', ic: '✿', tabs: [['reading', 'Reading'], ['events', 'Workshops & events'], ['hobbies', 'Hobbies']] },
+  { id: 'study', name: 'Study & Learning', ic: '✐' },
+  { id: 'travel', name: 'Travel', ic: '✈', tabs: [['trips', 'Trips'], ['wish', 'Wishlist']] },
+  { id: 'journal', name: 'Journal', ic: '❧', tabs: [['write', 'Today'], ['archive', 'Archive'], ['reflect', 'Reflections']] },
+  { id: 'settings', name: 'Settings', ic: '⚙' }
+];
+L.MODS = MODS;
+
+function route() { var h = (location.hash || '#/dash').slice(2).split('/'); var m = MODS.filter(function (x) { return x.id === h[0]; })[0] || MODS[0]; var tab = m.tabs ? (m.tabs.filter(function (t) { return t[0] === h[1]; })[0] || m.tabs[0])[0] : ''; return { m: m, tab: tab, arg: h[2] }; }
+
+/* ---------------- shell ---------------- */
+var readyOnce = false;
+L.ready = function () {
+  if (!readyOnce) {
+    readyOnce = true; seed();
+    window.addEventListener('hashchange', function () { L.render(); window.scrollTo(0, 0); });
+    $('app').hidden = false;
+  }
+  L.render();
+};
+function seed() {
+  // Starter areas from Leia's list (names only; she fills in the rest)
+  if (L.all('areas').length || L.settings().seeded) return;
+  ['Career / Work', 'Health', 'Finance', 'Family & Friends', 'Hobbies & Lifestyle', 'Side Hustle', 'Study & Learning', 'Knowledge', 'Travel', 'Life Admin', 'Mind & Journal'].forEach(function (n, i) { L.save('areas', { name: n, order: i + 1 }, true); });
+  L.saveSettings({ seeded: true });
+}
+
+L.render = function () {
+  if (!readyOnce) return;
+  var r = route();
+  // sidebar
+  $('side').innerHTML = '<div class="brand"><span class="script">Leia\'s</span><b>Life OS</b><small>journey 2027</small></div><nav>' + MODS.map(function (m) { return '<a href="#/' + m.id + '" class="' + (m === r.m ? 'on' : '') + '"><i>' + m.ic + '</i>' + esc(m.name) + '</a>'; }).join('') + '</nav><div class="sidefoot"><button class="btn cap" data-act="capture">+ Quick capture</button></div>';
+  // bottom nav (phone)
+  var bn = [['dash', 'Home', '⌂'], ['plan', 'Planner', '▦'], ['__cap', '', '+'], ['journal', 'Journal', '❧'], ['__more', 'More', '☰']];
+  $('bnav').innerHTML = bn.map(function (b) {
+    if (b[0] === '__cap') return '<button class="bcap" data-act="capture" aria-label="Quick capture">+</button>';
+    if (b[0] === '__more') return '<button data-act="more" class="' + (['dash', 'plan', 'journal'].indexOf(r.m.id) < 0 ? 'on' : '') + '"><i>' + b[2] + '</i>' + b[1] + '</button>';
+    return '<a href="#/' + b[0] + '" class="' + (r.m.id === b[0] ? 'on' : '') + '"><i>' + b[2] + '</i>' + b[1] + '</a>';
+  }).join('');
+  var h = '';
+  if (r.m.id !== 'dash') {
+    h += '<header class="phead"><h1>' + esc(r.m.name) + '</h1></header>';
+    if (r.m.tabs) h += '<div class="tabs">' + r.m.tabs.map(function (t) { return '<a href="#/' + r.m.id + '/' + t[0] + '" class="' + (t[0] === r.tab ? 'on' : '') + '">' + esc(t[1]) + '</a>'; }).join('') + '</div>';
+  }
+  var fn = SCREENS[r.m.id];
+  try { h += fn ? fn(r.tab, r.arg) : ''; } catch (e) { h += '<div class="card err">Something broke on this screen: ' + esc(e.message) + '</div>'; console.error(e); }
+  var main = $('main'); main.innerHTML = h; L.loadImgs(main);
+  if (L.after) { var a = L.after; L.after = null; a(); }
+};
+
+L.acts.more = function () {
+  var m = L.modal('<h2>All areas</h2><div class="moregrid">' + MODS.map(function (x) { return '<a href="#/' + x.id + '" data-close><i>' + x.ic + '</i>' + esc(x.name) + '</a>'; }).join('') + '</div>');
+  m.el.querySelectorAll('[data-close]').forEach(function (a) { a.addEventListener('click', function () { m.close(); }); });
+};
+
+/* ---------------- quick capture ---------------- */
+L.acts.capture = function () {
+  var types = [['task', 'Task'], ['expense', 'Expense'], ['idea', 'Idea'], ['note', 'Note'], ['journal', 'Journal'], ['income', 'Income'], ['event', 'Event']];
+  var m = L.modal('<h2>Quick capture</h2><div class="seg wrap" id="qcT">' + types.map(function (t, i) { return '<button data-t="' + t[0] + '" class="' + (i ? '' : 'on') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="qcB" class="mt"></div>');
+  var body = m.el.querySelector('#qcB');
+  var show = function (t) {
+    m.el.querySelectorAll('#qcT button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); });
+    var areas = L.all('areas').sort(C.areas.sort).map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>'; }).join('');
+    var h = '';
+    if (t === 'task') h = '<input id="q1" placeholder="What needs doing?"><div class="grid2"><input id="q2" type="date" value="' + L.today() + '"><select id="q3"><option>Medium</option><option>High</option><option>Urgent</option><option>Low</option></select></div><select id="q4"><option value="">Area —</option>' + areas + '</select>';
+    if (t === 'expense' || t === 'income') h = '<input id="q1" inputmode="numeric" placeholder="Amount (₫)" data-money><input id="q2" placeholder="' + (t === 'expense' ? 'What for?' : 'From what?') + '"><select id="q3">' + (t === 'expense' ? L.EXP : L.INC).map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select><input id="q4" type="date" value="' + L.today() + '">';
+    if (t === 'idea') h = '<input id="q1" placeholder="Idea / thing worth keeping"><textarea id="q2" rows="3" placeholder="Notes (optional)"></textarea><input id="q3" type="url" placeholder="Link (optional)">';
+    if (t === 'note') h = '<textarea id="q1" rows="4" placeholder="Anything on your mind…"></textarea>';
+    if (t === 'event') h = '<input id="q1" placeholder="Event"><div class="grid2"><input id="q2" type="date" value="' + L.today() + '"><input id="q3" type="time"></div><input id="q4" placeholder="Location (optional)">';
+    if (t === 'journal') { m.close(); L.openJournal(L.today()); return; }
+    body.innerHTML = '<div class="qc">' + h + '</div><div class="row end mt"><button class="btn" id="qOk">Save</button></div>';
+    L.bindInputs(body);
+    var f = body.querySelector('input,textarea'); if (f && window.innerWidth > 700) f.focus();
+    var v = function (id) { var el = body.querySelector('#' + id); return el ? el.value.trim() : ''; };
+    var go = function () {
+      if (t === 'task') { if (!v('q1')) return; L.save('tasks', { name: v('q1'), due: v('q2'), pri: v('q3'), area: v('q4'), status: 'To Do', repeat: 'None' }); }
+      if (t === 'expense') { if (!L.num(v('q1'))) return L.flash('Enter an amount'); L.save('expense', { amount: L.num(v('q1')), name: v('q2') || v('q3'), cat: v('q3'), date: v('q4'), cur: 'VND', type: 'Variable' }); }
+      if (t === 'income') { if (!L.num(v('q1'))) return L.flash('Enter an amount'); L.save('income', { amount: L.num(v('q1')), name: v('q2') || v('q3'), cat: v('q3'), date: v('q4'), cur: 'VND' }); }
+      if (t === 'idea') { if (!v('q1')) return; L.save('kb', { title: v('q1'), notes: v('q2'), link: v('q3'), cat: 'Inbox', added: L.today() }); }
+      if (t === 'note') { if (!v('q1')) return; L.save('notes', { text: v('q1') }); }
+      if (t === 'event') { if (!v('q1')) return; L.save('events', { name: v('q1'), date: v('q2'), time: v('q3'), place: v('q4') }); }
+      m.close(); L.flash('Saved');
+    };
+    body.querySelector('#qOk').onclick = go;
+    body.querySelectorAll('input').forEach(function (i) { i.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); }); });
+  };
+  m.el.querySelector('#qcT').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) show(b.dataset.t); });
+  show('task');
+};
+
+/* ---------------- shared data helpers ---------------- */
+var openTasks = function () { return L.all('tasks').filter(function (t) { return t.status !== 'Done' && t.status !== 'Cancelled'; }); };
+var habitsFor = function (d) { var w = L.DOW[(L.parse(d).getDay() + 6) % 7]; return L.all('habits').filter(function (h) { return h.active !== false && (h.days || []).indexOf(w) >= 0; }).sort(C.habits.sort); };
+var hlog = function (d) { return L.get('habitlog', d) || { id: d, done: {} }; };
+L.acts.habit = function (el, e) { e.stopPropagation(); var d = el.dataset.d, l = hlog(d); l.done = l.done || {}; if (el.checked) l.done[el.dataset.id] = true; else delete l.done[el.dataset.id]; L.save('habitlog', l); };
+function habitPct(from, to) {
+  var tot = 0, done = 0; for (var d = from; d <= to; d = L.addDays(d, 1)) { var hs = habitsFor(d), lg = hlog(d).done || {}; tot += hs.length; hs.forEach(function (h) { if (lg[h.id]) done++; }); }
+  return tot ? Math.round(100 * done / tot) : null;
+}
+function monthTotals(mk) {
+  var inc = L.all('income').filter(function (x) { return String(x.date).slice(0, 7) === mk; }), exp = L.all('expense').filter(function (x) { return String(x.date).slice(0, 7) === mk; });
+  var i = L.sum(inc, function (x) { return L.toVnd(x.amount, x.cur); }), e = L.sum(exp, function (x) { return L.toVnd(x.amount, x.cur); });
+  return { inc: i, exp: e, net: i - e, incRows: inc, expRows: exp };
+}
+L.monthTotals = monthTotals;
+function weekTop(mon) { return L.get('weekly', mon) || { id: mon, items: [] }; }
+
+function taskRow(t) { return L.miniRow('tasks', t); }
+function habitsHtml(d) {
+  var hs = habitsFor(d), lg = hlog(d).done || {};
+  if (!hs.length) return '<p class="mut sm">No habits for this day. <a href="#/plan/habits">Set up your habits</a></p>';
+  return '<div class="habits">' + hs.map(function (h) { return '<label class="hab' + (lg[h.id] ? ' on' : '') + '"><input type="checkbox" data-act="habit" data-d="' + d + '" data-id="' + esc(h.id) + '"' + (lg[h.id] ? ' checked' : '') + '><span>' + esc(h.name) + '</span></label>'; }).join('') + '</div>';
+}
+function top3Html(mon, editable) {
+  var w = weekTop(mon), items = (w.items || []).slice(0, 3);
+  var h = '<ol class="top3">';
+  for (var i = 0; i < 3; i++) {
+    var it = items[i] || { t: '' };
+    h += '<li class="' + (it.done ? 'done' : '') + '"><input type="checkbox" data-act="t3tick" data-w="' + mon + '" data-i="' + i + '"' + (it.done ? ' checked' : '') + (it.t ? '' : ' disabled') + '><input class="t3" data-w="' + mon + '" data-i="' + i + '" value="' + esc(it.t) + '" placeholder="Priority ' + (i + 1) + '"></li>';
+  }
+  return h + '</ol>';
+}
+L.acts.t3tick = function (el, e) { e.stopPropagation(); var w = weekTop(el.dataset.w); w.items = w.items || []; var it = w.items[+el.dataset.i] || { t: '' }; it.done = el.checked; w.items[+el.dataset.i] = it; L.save('weekly', w); };
+document.addEventListener('change', function (e) {
+  if (!e.target.classList || !e.target.classList.contains('t3')) return;
+  var w = weekTop(e.target.dataset.w); w.items = w.items || []; var i = +e.target.dataset.i; while (w.items.length <= i) w.items.push({ t: '' });
+  w.items[i].t = e.target.value.trim(); L.save('weekly', w, true); var cb = e.target.parentNode.querySelector('input[type=checkbox]'); if (cb) cb.disabled = !w.items[i].t; L.flash('Saved');
+});
+
+function upcoming(days) {
+  var t = L.today(), end = L.addDays(t, days), out = [];
+  var add = function (d, label, kind, c, id) { if (d && d >= t && d <= end) out.push({ d: d, label: label, kind: kind, c: c, id: id }); };
+  openTasks().forEach(function (x) { if (x.pri === 'High' || x.pri === 'Urgent') add(x.due, x.name, 'Task', 'tasks', x.id); });
+  L.all('events').forEach(function (x) { add(x.date, x.name, 'Event', 'events', x.id); });
+  L.all('projects').forEach(function (x) { if (x.status !== 'Done') add(x.deadline, x.name, 'Project deadline', 'projects', x.id); });
+  L.all('goals').forEach(function (x) { if (x.status === 'Active') add(x.target, x.name, 'Goal target', 'goals', x.id); });
+  L.all('fprojects').forEach(function (x) { if (['Completed', 'Final Payment', 'Archived'].indexOf(x.stage) < 0) { add(x.deadline, x.name, 'Client deadline', 'fprojects', x.id); add(x.follow, 'Follow up: ' + x.name, 'Follow-up', 'fprojects', x.id); } });
+  L.all('pprojects').forEach(function (x) { if (x.status !== 'Completed') add(x.deadline, x.name, 'Portfolio', 'pprojects', x.id); });
+  L.all('subs').forEach(function (x) { if (x.status !== 'Cancelled') add(x.renew, x.name + ' · ' + L.money(x.amount, x.cur), 'Renewal', 'subs', x.id); });
+  L.all('adocs').forEach(function (x) { add(x.expiry, x.name + ' expires', 'Document', 'adocs', x.id); var w = x.expiry ? L.addDays(x.expiry, -60) : ''; if (w && w <= end && w >= t) add(w, x.name + ' expires in 60 days', 'Document', 'adocs', x.id); });
+  L.all('dates').forEach(function (x) { add(L.nextDate(x), x.name, x.kind || 'Date', 'dates', x.id); });
+  L.all('hevents').forEach(function (x) { if (x.status === 'Planned' || x.status === 'Wishlist') add(x.date, x.name, 'Workshop / event', 'hevents', x.id); });
+  L.all('trips').forEach(function (x) { if (x.status !== 'Cancelled' && x.status !== 'Completed') add(x.start, x.name, 'Trip', 'trips', x.id); });
+  L.all('courses').forEach(function (x) { if (x.status !== 'Completed') { add(x.start, x.name + ' starts', 'Course', 'courses', x.id); add(x.target, x.name + ' target', 'Course', 'courses', x.id); } });
+  L.all('debts').forEach(function (x) { if (x.dueDay && L.num(x.original) > C.debts.paid(x)) { var d = t.slice(0, 8) + (x.dueDay < 10 ? '0' : '') + x.dueDay; if (d < t) { var n = L.parse(d); n.setMonth(n.getMonth() + 1); d = L.ymd(n); } add(d, x.name + ' payment', 'Debt', 'debts', x.id); } });
+  return out.sort(function (a, b) { return a.d.localeCompare(b.d); });
+}
+L.upcoming = upcoming;
+function upcomingHtml(list, max) {
+  if (!list.length) return '<p class="mut sm">Nothing coming up.</p>';
+  return '<div class="upc">' + list.slice(0, max || 50).map(function (x) { return '<a class="up" data-act="open" data-c="' + x.c + '" data-id="' + esc(x.id) + '"><span class="ud"><b>' + L.parse(x.d).getDate() + '</b>' + L.MON[L.parse(x.d).getMonth()] + '</span><span class="grow"><b>' + esc(x.label) + '</b><small>' + esc(x.kind) + ' · ' + L.rel(x.d) + '</small></span></a>'; }).join('') + '</div>';
+}
+
+/* ---------------- screens ---------------- */
+var SCREENS = {};
+
+/* ===== Dashboard ===== */
+var WIDGETS = [['priorities', 'Today\'s priorities'], ['habits', 'Today\'s habits'], ['top3', 'This week\'s Top 3'], ['review', 'Review nudge'], ['goals', 'Active goals'], ['projects', 'Project overview'], ['finance', 'Finance snapshot'], ['progress', 'Personal progress'], ['upcoming', 'Upcoming'], ['inbox', 'Inbox']];
+L.WIDGETS = WIDGETS;
+function widgetOrder() { var s = L.settings().widgets; var all = WIDGETS.map(function (w) { return w[0]; }); if (!s) return all.map(function (k) { return { k: k, on: true }; }); var seen = {}; var out = s.filter(function (x) { if (all.indexOf(x.k) < 0 || seen[x.k]) return false; seen[x.k] = 1; return true; }); all.forEach(function (k) { if (!seen[k]) out.push({ k: k, on: true }); }); return out; }
+L.widgetOrder = widgetOrder;
+
+SCREENS.dash = function () {
+  var t = L.today(), d = new Date(), hr = d.getHours();
+  var greet = hr < 11 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  var h = '<section class="hero"><div class="heroban"></div><div class="herobody"><div class="herotxt"><p class="date">' + ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()] + ', ' + L.MON[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear() + '</p><h1><span class="script">' + greet + ',</span> Leia</h1>';
+  var focus = L.all('areas').filter(function (a) { return a.focus; });
+  h += '<p class="focus">' + (focus.length ? 'This quarter: ' + focus.map(function (a) { return '<b>' + esc(a.name) + '</b>'; }).join(' · ') : '<a href="#/plan/areas">Pick up to 3 focus areas for this quarter →</a>') + '</p></div><button class="btn cap hide-m" data-act="capture">+ Quick capture</button></div></section>';
+  h += '<div class="dash">';
+  widgetOrder().forEach(function (w) { if (w.on && WID[w.k]) { var x = WID[w.k](); if (x) h += x; } });
+  h += '</div><p class="center mt"><a href="#/settings" class="mut sm">Customize dashboard</a></p>';
+  return h;
+};
+var WID = {};
+WID.priorities = function () {
+  var t = L.today(), ot = openTasks();
+  var over = ot.filter(function (x) { return x.due && x.due < t; }), today = ot.filter(function (x) { return x.due === t; }), urgent = ot.filter(function (x) { return !x.due && (x.pri === 'Urgent' || x.pri === 'High'); });
+  var ev = L.all('events').filter(function (x) { return x.date === t; }).sort(C.events.sort);
+  var doneToday = L.all('tasks').filter(function (x) { return x.status === 'Done' && x.doneAt === t; }).length;
+  var list = over.concat(today).concat(urgent).sort(C.tasks.sort);
+  var h = '<section class="card w2"><div class="ch"><h3>Today\'s priorities</h3><span class="mut sm">' + doneToday + ' done today</span><a href="#/plan/today" class="more">Open day →</a></div>';
+  if (ev.length) h += '<div class="evs">' + ev.map(function (e) { return '<a class="evt" data-act="open" data-c="events" data-id="' + esc(e.id) + '">' + (e.time ? '<b>' + e.time + '</b> ' : '') + esc(e.name) + '</a>'; }).join('') + '</div>';
+  h += list.length ? '<div class="mini">' + list.slice(0, 8).map(taskRow).join('') + '</div>' + (list.length > 8 ? '<p class="mut sm">+' + (list.length - 8) + ' more</p>' : '') : '<p class="mut sm">Nothing due today. Pull something from your Top 3 or <a href="#" data-act="new" data-c="tasks" data-preset=\'{"due":"' + t + '"}\'>add a task</a>.</p>';
+  if (over.length) h += '<p class="warn sm">' + over.length + ' overdue. Reschedule or drop them, do not let them pile up.</p>';
+  return h + '</section>';
+};
+WID.habits = function () { return '<section class="card"><div class="ch"><h3>Habits</h3><a href="#/plan/habits" class="more">Edit</a></div>' + habitsHtml(L.today()) + '</section>'; };
+WID.top3 = function () { var mon = L.monday(); return '<section class="card"><div class="ch"><h3>Week Top 3</h3><span class="mut sm">' + L.dm(mon) + ' – ' + L.dm(L.addDays(mon, 6)) + '</span></div>' + top3Html(mon) + '</section>'; };
+WID.review = function () {
+  var d = new Date().getDay(), mon = L.monday(), lastMon = L.addDays(mon, -7);
+  var wkId = d === 0 ? 'W-' + mon : 'W-' + lastMon, wkFor = d === 0 ? mon : lastMon;
+  var needW = (d === 0 || d === 1 || d === 2) && !L.get('reviews', wkId);
+  var t = new Date(), lastM = new Date(t.getFullYear(), t.getMonth() - 1, 1), mk = lastM.getFullYear() + '-' + (lastM.getMonth() < 9 ? '0' : '') + (lastM.getMonth() + 1);
+  var needM = t.getDate() <= 5 && !L.get('reviews', 'M-' + mk);
+  if (!needW && !needM) return '';
+  return '<section class="card nudge w2"><div class="stamp">✦</div><div><h3>Your manager wants a word</h3><p>' + (needW ? 'Weekly review for ' + L.dm(wkFor) + ' – ' + L.dm(L.addDays(wkFor, 6)) + ' is waiting. 15 minutes. ' : '') + (needM ? 'Monthly review for ' + L.fmonth(mk) + ' is waiting. ' : '') + '</p><div class="row">' + (needW ? '<a class="btn" href="#/plan/review/' + wkId + '">Do weekly review</a>' : '') + (needM ? '<a class="btn ghost" href="#/plan/review/M-' + mk + '">Monthly review</a>' : '') + '</div></div></section>';
+};
+WID.goals = function () {
+  var g = L.all('goals').filter(function (x) { return x.status === 'Active'; });
+  var h = '<section class="card"><div class="ch"><h3>Active goals</h3><a href="#/plan/goals" class="more">All →</a></div>';
+  if (!g.length) return h + '<p class="mut sm">No active goals. <a href="#" data-act="new" data-c="goals">Set one</a></p></section>';
+  return h + '<div class="goals">' + g.slice(0, 6).map(function (x) { var p = L.prog('goals', x); return '<a class="gl" data-act="open" data-c="goals" data-id="' + esc(x.id) + '">' + L.ring(p || 0, 44) + '<span><b>' + esc(x.name) + '</b><small>' + esc(x.next ? 'Next: ' + x.next : L.refName('areas', x.area)) + '</small></span></a>'; }).join('') + '</div></section>';
+};
+WID.projects = function () {
+  var act = function (c, st) { return L.all(c).filter(st); };
+  var pp = act('projects', function (x) { return x.status === 'Active'; }), port = act('pprojects', function (x) { return x.status === 'In Progress' || x.status === 'Selected'; }), fl = act('fprojects', function (x) { return ['Completed', 'Final Payment', 'Archived'].indexOf(x.stage) < 0; }), sh = act('streams', function (x) { return ['Building', 'Launching', 'Active', 'Validating', 'Researching'].indexOf(x.status) >= 0; });
+  var block = function (title, c, rows, href) { return '<div class="pblk"><h4><a href="' + href + '">' + title + '</a> <small>' + rows.length + '</small></h4>' + (rows.length ? '<div class="mini">' + rows.slice(0, 4).map(function (r) { return L.miniRow(c, r); }).join('') + '</div>' : '<p class="mut sm">None active</p>') + '</div>'; };
+  return '<section class="card w2"><div class="ch"><h3>Projects</h3></div><div class="pgrid">' + block('Life projects', 'projects', pp, '#/plan/goals') + block('Portfolio', 'pprojects', port, '#/career/portfolio') + block('Freelance', 'fprojects', fl, '#/career/freelance') + block('Side hustle', 'streams', sh, '#/side') + '</div></section>';
+};
+WID.finance = function () {
+  var mk = L.monthKey(), m = monthTotals(mk);
+  var sav = L.all('savings').filter(function (x) { return x.status !== 'Done'; }), sTot = L.sum(L.all('savings'), function (x) { return x.current; });
+  var debt = L.sum(L.all('debts'), function (x) { return Math.max(0, L.num(x.original) - C.debts.paid(x)); });
+  return '<section class="card"><div class="ch"><h3>Finance · ' + L.MON[+mk.slice(5) - 1] + '</h3><a href="#/finance" class="more">Open →</a></div><div class="stats"><div><small>Income</small><b class="pos">' + L.money(m.inc) + '</b></div><div><small>Expenses</small><b class="neg">' + L.money(m.exp) + '</b></div><div><small>Net</small><b>' + L.money(m.net) + '</b></div><div><small>Saved</small><b>' + L.money(sTot) + '</b></div>' + (debt ? '<div><small>Debt left</small><b>' + L.money(debt) + '</b></div>' : '') + '</div>' + (sav[0] ? '<div class="mt sm">' + esc(sav[0].name) + ' ' + L.bar(L.prog('savings', sav[0])) + '</div>' : '') + '</section>';
+};
+WID.progress = function () {
+  var b = L.latestBody(), g = L.get('bodygoal', 'main') || {};
+  var reading = L.all('books').filter(function (x) { return x.status === 'Reading'; }), courses = L.all('courses').filter(function (x) { return x.status === 'In Progress'; });
+  var h = '<section class="card"><div class="ch"><h3>Personal progress</h3></div>';
+  h += '<div class="pp"><a href="#/health"><small>Weight</small><b>' + (b && b.w ? b.w + ' kg' : '—') + '</b>' + (g.w ? '<small>target ' + g.w + '</small>' : '') + '</a>';
+  h += '<a href="#/journal/reflect"><small>Journal this month</small><b>' + L.all('journal').filter(function (x) { return String(x.date).slice(0, 7) === L.monthKey(); }).length + ' d</b></a></div>';
+  reading.slice(0, 2).forEach(function (x) { h += '<div class="mt sm">📖 ' + esc(x.name) + ' ' + L.bar(L.prog('books', x)) + '</div>'; });
+  courses.slice(0, 2).forEach(function (x) { h += '<div class="mt sm">✐ ' + esc(x.name) + ' ' + L.bar(L.prog('courses', x)) + '</div>'; });
+  return h + '</section>';
+};
+WID.upcoming = function () { return '<section class="card"><div class="ch"><h3>Upcoming · 14 days</h3><a href="#/admin/upcoming" class="more">All →</a></div>' + upcomingHtml(upcoming(14), 7) + '</section>'; };
+WID.inbox = function () {
+  var n = L.all('notes').sort(C.notes.sort), k = L.all('kb').filter(function (x) { return x.cat === 'Inbox'; });
+  if (!n.length && !k.length) return '';
+  return '<section class="card"><div class="ch"><h3>Inbox</h3><a href="#/plan/inbox" class="more">Sort →</a></div><p class="sm">' + n.length + ' notes · ' + k.length + ' ideas waiting to be sorted.</p>' + (n[0] ? '<p class="quote">' + esc(String(n[0].text).slice(0, 120)) + '</p>' : '') + '</section>';
+};
+
+/* ===== Planner ===== */
+SCREENS.plan = function (tab, arg) { return PLAN[tab](arg); };
+var PLAN = {};
+PLAN.today = function () {
+  var vs = L.vs.day = L.vs.day || { d: L.today() }, d = vs.d, ot = openTasks();
+  var h = '<div class="daynav"><button class="btn ghost sm" data-act="day" data-n="-1">‹</button><b>' + (d === L.today() ? 'Today · ' : '') + L.fdate(d) + '</b><button class="btn ghost sm" data-act="day" data-n="1">›</button>' + (d !== L.today() ? '<button class="btn ghost sm" data-act="day" data-n="0">Today</button>' : '') + '</div>';
+  var due = ot.filter(function (x) { return x.due === d; }).sort(C.tasks.sort), over = d === L.today() ? ot.filter(function (x) { return x.due && x.due < d; }) : [];
+  var done = L.all('tasks').filter(function (x) { return x.status === 'Done' && (x.doneAt === d); });
+  var ev = L.all('events').filter(function (x) { return x.date === d || (x.end && x.date <= d && x.end >= d); }).sort(C.events.sort);
+  h += '<div class="cols2"><div>';
+  h += '<section class="card"><div class="ch"><h3>Tasks</h3><button class="btn sm" data-act="new" data-c="tasks" data-preset=\'{"due":"' + d + '"}\'>+ Task</button></div>';
+  if (over.length) h += '<h4 class="gh warn">Overdue</h4><div class="mini">' + over.map(taskRow).join('') + '</div><p class="sm mt"><button class="btn ghost sm" data-act="rollover">Move all overdue to today</button></p>';
+  h += due.length ? '<div class="mini">' + due.map(taskRow).join('') + '</div>' : '<p class="mut sm">Nothing planned for this day.</p>';
+  if (done.length) h += '<h4 class="gh">Done</h4><div class="mini">' + done.map(taskRow).join('') + '</div>';
+  h += '</section>';
+  h += '<section class="card"><div class="ch"><h3>Schedule</h3><button class="btn ghost sm" data-act="new" data-c="events" data-preset=\'{"date":"' + d + '"}\'>+ Event</button></div>' + (ev.length ? ev.map(function (e) { return '<a class="evt" data-act="open" data-c="events" data-id="' + esc(e.id) + '">' + (e.time ? '<b>' + e.time + '</b> ' : '') + esc(e.name) + (e.place ? ' <small>· ' + esc(e.place) + '</small>' : '') + '</a>'; }).join('') : '<p class="mut sm">No events.</p>') + '</section>';
+  h += '</div><div>';
+  h += '<section class="card"><div class="ch"><h3>Habits</h3></div>' + habitsHtml(d) + '</section>';
+  h += '<section class="card"><div class="ch"><h3>Week Top 3</h3></div>' + top3Html(L.monday(d)) + '</section>';
+  var dn = (L.get('meta', 'daynotes') || { id: 'daynotes', n: {} }).n || {};
+  h += '<section class="card"><div class="ch"><h3>Quick notes</h3></div><textarea id="dayNote" rows="4" placeholder="Scratchpad for this day…">' + esc(dn[d] || '') + '</textarea></section>';
+  var j = L.all('journal').filter(function (x) { return x.date === d; })[0];
+  h += '<section class="card"><div class="ch"><h3>Journal</h3></div>' + (j ? '<p class="quote">' + esc(String(j.high || j.feel || j.title || '').slice(0, 160)) + '</p><button class="btn ghost sm" data-act="journal" data-d="' + d + '">Open entry</button>' : '<button class="btn" data-act="journal" data-d="' + d + '">Write today\'s journal</button>') + '</section>';
+  h += '</div></div>';
+  L.after = function () { var ta = $('dayNote'); if (ta) ta.addEventListener('change', function () { var m = L.get('meta', 'daynotes') || { id: 'daynotes', n: {} }; m.n = m.n || {}; if (ta.value.trim()) m.n[d] = ta.value; else delete m.n[d]; L.save('meta', m, true); L.flash('Saved'); }); };
+  return h;
+};
+L.acts.day = function (el) { var vs = L.vs.day; var n = +el.dataset.n; vs.d = n === 0 ? L.today() : L.addDays(vs.d, n); L.render(); };
+L.acts.rollover = function () { var t = L.today(); openTasks().filter(function (x) { return x.due && x.due < t; }).forEach(function (x) { x.due = t; L.save('tasks', x, true); }); L.render(); L.flash('Moved to today'); };
+L.acts.journal = function (el) { L.openJournal(el.dataset.d || L.today()); };
+L.openJournal = function (d) { var j = L.all('journal').filter(function (x) { return x.date === d; })[0]; L.form('journal', j || null, { date: d }); };
+
+PLAN.week = function () {
+  var vs = L.vs.week = L.vs.week || { mon: L.monday() }, mon = vs.mon, sun = L.addDays(mon, 6), t = L.today();
+  var h = '<div class="daynav"><button class="btn ghost sm" data-act="wk" data-n="-7">‹</button><b>' + L.dm(mon) + ' – ' + L.dm(sun) + '</b><button class="btn ghost sm" data-act="wk" data-n="7">›</button>' + (mon !== L.monday() ? '<button class="btn ghost sm" data-act="wk" data-n="0">This week</button>' : '') + '</div>';
+  var tasks = L.all('tasks').filter(function (x) { return x.due >= mon && x.due <= sun && x.status !== 'Cancelled'; });
+  var done = L.all('tasks').filter(function (x) { return x.status === 'Done' && x.doneAt >= mon && x.doneAt <= sun; }).length;
+  var hp = habitPct(mon, t < sun ? (t < mon ? mon : t) : sun);
+  var spent = L.sum(L.all('expense').filter(function (x) { return x.date >= mon && x.date <= sun; }), function (x) { return L.toVnd(x.amount, x.cur); });
+  h += '<div class="cols2 wk"><section class="card"><div class="ch"><h3>Weekly priorities</h3></div>' + top3Html(mon) + '</section><section class="card"><div class="ch"><h3>Week summary</h3><a class="more" href="#/plan/review/W-' + mon + '">Review →</a></div><div class="stats"><div><small>Tasks done</small><b>' + done + '</b></div><div><small>Planned</small><b>' + tasks.length + '</b></div><div><small>Habits</small><b>' + (hp == null ? '—' : hp + '%') + '</b></div><div><small>Spent</small><b>' + L.money(spent) + '</b></div></div></section></div>';
+  h += '<div class="week">';
+  for (var i = 0; i < 7; i++) {
+    var d = L.addDays(mon, i), dt = tasks.filter(function (x) { return x.due === d; }).sort(C.tasks.sort), ev = L.all('events').filter(function (x) { return x.date === d; }).sort(C.events.sort);
+    var hs = habitsFor(d), lg = hlog(d).done || {}, hd = hs.filter(function (x) { return lg[x.id]; }).length;
+    h += '<div class="wday' + (d === t ? ' today' : '') + '"><div class="wdh"><b>' + L.DOW[i] + '</b> ' + L.parse(d).getDate() + (hs.length ? '<small class="hdots">' + hd + '/' + hs.length + '</small>' : '') + '<button class="addc" data-act="new" data-c="tasks" data-preset=\'{"due":"' + d + '"}\'>+</button></div>';
+    h += ev.map(function (e) { return '<a class="evt sm" data-act="open" data-c="events" data-id="' + esc(e.id) + '">' + (e.time ? e.time + ' ' : '') + esc(e.name) + '</a>'; }).join('');
+    h += '<div class="mini">' + dt.map(taskRow).join('') + '</div></div>';
+  }
+  h += '</div>';
+  var dl = upcoming(30).filter(function (x) { return x.d >= mon && x.d <= sun && x.kind !== 'Task' && x.kind !== 'Event'; });
+  h += '<div class="cols2"><section class="card"><div class="ch"><h3>Deadlines this week</h3></div>' + upcomingHtml(dl) + '</section>';
+  var ap = L.all('projects').filter(function (x) { return x.status === 'Active'; });
+  h += '<section class="card"><div class="ch"><h3>Active projects</h3></div>' + (ap.length ? '<div class="mini">' + ap.map(function (r) { return L.miniRow('projects', r); }).join('') + '</div>' : '<p class="mut sm">No active projects.</p>') + '</section></div>';
+  var noDate = openTasks().filter(function (x) { return !x.due; });
+  if (noDate.length) h += '<section class="card"><div class="ch"><h3>Unscheduled tasks</h3><span class="mut sm">give them a day</span></div><div class="mini">' + noDate.sort(C.tasks.sort).map(taskRow).join('') + '</div></section>';
+  return h;
+};
+L.acts.wk = function (el) { var n = +el.dataset.n; L.vs.week.mon = n === 0 ? L.monday() : L.addDays(L.vs.week.mon, n); L.render(); };
+
+PLAN.month = function () {
+  var vs = L.vs.month = L.vs.month || { month: L.monthKey() }, mk = vs.month;
+  var items = {}; var add = function (d, html) { if (d && d.slice(0, 7) === mk) (items[d] = items[d] || []).push(html); };
+  L.all('tasks').forEach(function (x) { if (x.status !== 'Cancelled') add(x.due, '<a class="ev ' + (x.status === 'Done' ? 'done' : '') + ' p' + (x.pri || '') + '" data-act="open" data-c="tasks" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>'); });
+  L.all('events').forEach(function (x) { add(x.date, '<a class="ev evn" data-act="open" data-c="events" data-id="' + esc(x.id) + '">' + (x.time ? x.time + ' ' : '') + esc(x.name) + '</a>'); });
+  // deadlines from all modules (not limited to future)
+  [['projects', 'deadline'], ['goals', 'target'], ['fprojects', 'deadline'], ['pprojects', 'deadline'], ['adocs', 'expiry'], ['subs', 'renew'], ['hevents', 'date'], ['trips', 'start'], ['courses', 'target']].forEach(function (p) { L.all(p[0]).forEach(function (x) { add(x[p[1]], '<a class="ev dl" data-act="open" data-c="' + p[0] + '" data-id="' + esc(x.id) + '">◆ ' + esc(L.titleOf(p[0], x)) + '</a>'); }); });
+  L.all('dates').forEach(function (x) { var d = x.yearly && x.date ? mk.slice(0, 4) + x.date.slice(4) : x.date; add(d, '<a class="ev dl" data-act="open" data-c="dates" data-id="' + esc(x.id) + '">♥ ' + esc(x.name) + '</a>'); });
+  var h = '<section class="card">' + L.monthGrid(mk, function (d) { return (items[d] || []).join(''); }, 'month') + '</section>';
+  var goals = L.all('goals').filter(function (g) { return g.status === 'Active' && (g.horizon === 'Month' || (g.target && g.target.slice(0, 7) === mk)); });
+  var m = monthTotals(mk);
+  h += '<div class="cols2"><section class="card"><div class="ch"><h3>Goals for ' + L.fmonth(mk) + '</h3><button class="btn ghost sm" data-act="new" data-c="goals" data-preset=\'{"horizon":"Month","target":"' + mk + '-28"}\'>+ Goal</button></div>' + (goals.length ? '<div class="mini">' + goals.map(function (g) { return L.miniRow('goals', g); }).join('') + '</div>' : '<p class="mut sm">No goals for this month yet.</p>') + '</section>';
+  h += '<section class="card"><div class="ch"><h3>Money in ' + L.fmonth(mk) + '</h3><a class="more" href="#/finance">Finance →</a></div><div class="stats"><div><small>Income</small><b class="pos">' + L.money(m.inc) + '</b></div><div><small>Expenses</small><b class="neg">' + L.money(m.exp) + '</b></div><div><small>Net</small><b>' + L.money(m.net) + '</b></div></div><p class="mt"><a class="btn ghost sm" href="#/plan/review/M-' + mk + '">Monthly review</a></p></section></div>';
+  return h;
+};
+L._monthState = function () { return L.vs.month; };
+var oldMon = L.acts.mon; L.acts.mon = function (el) { if (el.dataset.k === 'month') L.vs.month = L.vs.month || { month: L.monthKey() }; oldMon(el); };
+
+PLAN.tasks = function () { return L.collView('tasks', 'tasks', { views: ['list', 'board', 'table', 'calendar'], filters: ['area', 'project', 'pri', 'status'], where: L.vs.tasks && L.vs.tasks.f && L.vs.tasks.f.status ? null : function (x) { return x.status !== 'Cancelled'; } }) + '<p class="mut sm mt">Tip: tasks with a repeat create the next one automatically when you tick them.</p>'; };
+PLAN.goals = function () {
+  var h = '<h3 class="sh">Goals</h3>' + L.collView('goals', 'goals', { filters: ['area', 'horizon', 'status'], where: function (g) { return (L.vs.goals && L.vs.goals.f.status) || g.status !== 'Dropped'; }, groupBy: 'horizon' });
+  h += '<h3 class="sh mt2">Projects</h3>' + L.collView('projects', 'projects', { filters: ['area', 'goal', 'kind'] });
+  return h;
+};
+PLAN.areas = function () {
+  var areas = L.all('areas').sort(C.areas.sort), nf = areas.filter(function (a) { return a.focus; }).length;
+  var h = '<p class="lead">Each area gets one sentence about who you want to be. Then pick <b>at most 3</b> to focus on this quarter. The rest just need to not fall apart.</p>';
+  if (nf > 3) h += '<p class="warn">You have ' + nf + ' focus areas. Three is the limit; more than that and nothing gets real attention.</p>';
+  h += '<div class="areas">' + areas.map(function (a) {
+    var g = L.all('goals').filter(function (x) { return x.area === a.id && x.status === 'Active'; }), ot = openTasks().filter(function (x) { return x.area === a.id; });
+    return '<div class="card area c' + (a.color || 'Pink') + (a.focus ? ' focus' : '') + '" data-act="open" data-c="areas" data-id="' + esc(a.id) + '"><div class="row"><b>' + esc(a.name) + '</b><span class="grow"></span>' + (a.focus ? L.chip('Q focus', 'warm') : '') + '</div><p class="vision">' + (a.vision ? '“' + esc(a.vision) + '”' : '<span class="mut">Tap to write who you want to be here</span>') + '</p><small class="mut">' + g.length + ' active goals · ' + ot.length + ' open tasks</small></div>';
+  }).join('') + '<button class="card area add" data-act="new" data-c="areas">+ Add area</button></div>';
+  return h;
+};
+PLAN.habits = function () {
+  var hs = L.all('habits').sort(C.habits.sort);
+  var mon = L.monday(), h = '<p class="lead">Your fixed routines. They show up in Today and the dashboard on the days you choose.</p>';
+  h += '<section class="card"><div class="ch"><h3>Habits</h3><button class="btn sm" data-act="new" data-c="habits" data-preset=\'{"order":' + (hs.length + 1) + '}\'>+ Habit</button></div>';
+  if (!hs.length) h += '<p class="mut sm">No habits yet. Add things like Workout, Deep work 5h, Study, Journal.</p>';
+  else {
+    h += '<div class="tblwrap"><table class="tbl hgrid"><thead><tr><th>Habit</th>' + L.DOW.map(function (d, i) { return '<th>' + d + '<br><small>' + L.parse(L.addDays(mon, i)).getDate() + '</small></th>'; }).join('') + '<th>4 wks</th></tr></thead><tbody>';
+    hs.forEach(function (x) {
+      var on = 0, tot = 0; for (var k = -27; k <= 0; k++) { var dd = L.addDays(L.today(), k), w = L.DOW[(L.parse(dd).getDay() + 6) % 7]; if ((x.days || []).indexOf(w) >= 0) { tot++; if ((hlog(dd).done || {})[x.id]) on++; } }
+      h += '<tr><td class="t1"><a data-act="open" data-c="habits" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>' + (x.active === false ? ' <small class="mut">paused</small>' : '') + '</td>';
+      for (var i = 0; i < 7; i++) { var d = L.addDays(mon, i), sched = (x.days || []).indexOf(L.DOW[i]) >= 0; h += '<td class="hc">' + (sched ? '<input type="checkbox" data-act="habit" data-d="' + d + '" data-id="' + esc(x.id) + '"' + ((hlog(d).done || {})[x.id] ? ' checked' : '') + (d > L.today() ? ' disabled' : '') + '>' : '<span class="mut">·</span>') + '</td>'; }
+      h += '<td>' + (tot ? Math.round(100 * on / tot) + '%' : '—') + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  return h + '</section>';
+};
+PLAN.inbox = function () {
+  var k = L.all('kb').filter(function (x) { return x.cat === 'Inbox'; });
+  var h = '<p class="lead">Everything from Quick capture lands here. Once a week: turn notes into tasks, file ideas into a category, delete the rest.</p>';
+  h += L.collView('notes', 'notes', { addLabel: 'Note' });
+  h += '<h3 class="sh mt2">Ideas to file <small class="mut">(' + k.length + ')</small></h3>' + (k.length ? '<div class="list">' + k.map(function (r) { return L.cardHtml('kb', r); }).join('') + '</div>' : '<p class="mut sm">All filed.</p>');
+  return h;
+};
+C.notes.open = function (r) {
+  var m = L.form('notes', r);
+  var row = document.createElement('div'); row.className = 'row mt'; row.innerHTML = '<button class="btn ghost sm" data-x="task">→ Make it a task</button><button class="btn ghost sm" data-x="kb">→ Move to Knowledge</button>';
+  m.el.insertBefore(row, m.el.querySelector('.row.end'));
+  row.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; m.close();
+    if (b.dataset.x === 'task') { L.save('tasks', { name: String(r.text).split('\n')[0].slice(0, 120), desc: r.text, area: r.area || '', status: 'To Do', pri: 'Medium', repeat: 'None' }, true); }
+    else L.save('kb', { title: String(r.text).split('\n')[0].slice(0, 120), notes: r.text, cat: 'Inbox', added: L.today() }, true);
+    L.del('notes', r.id); L.flash('Moved');
+  });
+};
+
+/* ===== Review (the "manager") ===== */
+PLAN.review = function (arg) {
+  if (!arg) {
+    var mon = L.monday(), d = new Date().getDay(), wk = d === 0 ? mon : L.addDays(mon, -7);
+    var mk = L.monthKey(); var prev = new Date(); prev.setDate(1); prev.setMonth(prev.getMonth() - 1); var pmk = L.monthKey(L.ymd(prev));
+    var past = L.all('reviews').sort(function (a, b) { return String(b.id).localeCompare(a.id); });
+    var h = '<p class="lead">This is the part that makes the system work. Every Sunday, 15 minutes. First days of the month, 30 minutes.</p><div class="cols2"><a class="card big-link" href="#/plan/review/W-' + wk + '"><b>Weekly review</b><span>' + L.dm(wk) + ' – ' + L.dm(L.addDays(wk, 6)) + '</span>' + (L.get('reviews', 'W-' + wk) ? L.chip('Done', 'ok') : L.chip('To do', 'warm')) + '</a><a class="card big-link" href="#/plan/review/M-' + pmk + '"><b>Monthly review</b><span>' + L.fmonth(pmk) + '</span>' + (L.get('reviews', 'M-' + pmk) ? L.chip('Done', 'ok') : L.chip('To do', 'warm')) + '</a></div>';
+    h += '<h3 class="sh mt2">Past reviews</h3>' + (past.length ? '<div class="list">' + past.map(function (r) { var w = r.id[0] === 'W'; return '<a class="card rec" href="#/plan/review/' + r.id + '"><div class="rb"><b>' + (w ? 'Week of ' + L.fdate(r.id.slice(2)) : L.fmonth(r.id.slice(2))) + '</b><div class="sub">' + esc(String(r.wins || r.win || '').slice(0, 100)) + '</div></div></a>'; }).join('') + '</div>' : '<p class="mut sm">No reviews yet.</p>');
+    return h;
+  }
+  return arg[0] === 'W' ? weeklyReview(arg.slice(2)) : monthlyReview(arg.slice(2));
+};
+function weeklyReview(mon) {
+  var id = 'W-' + mon, sun = L.addDays(mon, 6), r = L.get('reviews', id) || { id: id };
+  var inW = function (d) { return d && d >= mon && d <= sun; };
+  var done = L.all('tasks').filter(function (x) { return x.status === 'Done' && inW(x.doneAt); }), missed = L.all('tasks').filter(function (x) { return x.status !== 'Done' && x.status !== 'Cancelled' && inW(x.due) && x.due < L.today(); });
+  var top = weekTop(mon).items || [], hp = habitPct(mon, sun < L.today() ? sun : L.today());
+  var spent = L.sum(L.all('expense').filter(function (x) { return inW(x.date); }), function (x) { return L.toVnd(x.amount, x.cur); });
+  var jn = L.all('journal').filter(function (x) { return inW(x.date); }).length;
+  var h = '<p><a href="#/plan/review">← All reviews</a></p><section class="card review"><h2>Weekly review · ' + L.dm(mon) + ' – ' + L.dm(sun) + '</h2>';
+  h += '<div class="stats"><div><small>Tasks done</small><b>' + done.length + '</b></div><div><small>Slipped</small><b class="' + (missed.length ? 'neg' : '') + '">' + missed.length + '</b></div><div><small>Top 3</small><b>' + top.filter(function (x) { return x.done; }).length + '/' + top.filter(function (x) { return x.t; }).length + '</b></div><div><small>Habits</small><b>' + (hp == null ? '—' : hp + '%') + '</b></div><div><small>Spent</small><b>' + L.money(spent) + '</b></div><div><small>Journal</small><b>' + jn + '/7</b></div></div>';
+  if (missed.length) h += '<details class="mt"><summary>' + missed.length + ' tasks slipped — decide: move, drop, or do</summary><div class="mini">' + missed.map(taskRow).join('') + '</div></details>';
+  var q = function (k, label, ph, rows) { return '<label class="fld wide"><span>' + label + '</span><textarea data-rv="' + k + '" rows="' + (rows || 3) + '" placeholder="' + esc(ph || '') + '">' + esc(r[k] || '') + '</textarea></label>'; };
+  h += '<div class="frm mt">' + q('wins', '1. What went well? What am I proud of?', '') + q('miss', '2. What did not go to plan, and why?', 'Be honest, not harsh') + q('learn', '3. What did I learn?', '', 2);
+  var areas = L.all('areas').filter(function (a) { return a.check; }).sort(C.areas.sort);
+  var ac = r.areas || {};
+  h += '<div class="fld wide"><span>4. Area check-ins</span>' + (areas.length ? areas.map(function (a) { var v = ac[a.id] || {}; return '<div class="acheck"><b>' + esc(a.name) + '</b><span>' + esc(a.check) + '</span><div class="seg sm" data-ac="' + esc(a.id) + '">' + ['Yes', 'A bit', 'No'].map(function (o) { return '<button type="button" class="' + (v.a === o ? 'on' : '') + '">' + o + '</button>'; }).join('') + '</div></div>'; }).join('') : '<p class="mut sm">Add a weekly check-in question to your areas (e.g. Family: "Did I call Mom?") in <a href="#/plan/areas">Life areas</a>.</p>') + '</div>';
+  h += q('drop', '5. What will I stop or drop next week?', '', 2);
+  var nmon = L.addDays(mon, 7);
+  h += '<div class="fld wide"><span>6. Next week\'s Top 3 (' + L.dm(nmon) + ')</span>' + top3Html(nmon) + '</div>';
+  h += '<label class="fld"><span>How was the week overall?</span><div class="rate" id="rvRate" data-v="' + (r.rate || 0) + '">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-n="' + n + '" class="' + (n <= (r.rate || 0) ? 'on' : '') + '">★</button>'; }).join('') + '</div></label>';
+  h += '</div><div class="row end mt"><button class="btn" data-act="saverv" data-id="' + id + '">Save review</button></div></section>';
+  L.after = function () { bindReview(); };
+  return h;
+}
+function bindReview() {
+  var m = $('main'); L.bindInputs(m);
+  m.querySelectorAll('[data-ac]').forEach(function (s) { s.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; s.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b && !b.classList.contains('on')); }); }); });
+}
+L.acts.saverv = function (el) {
+  var id = el.dataset.id, r = L.get('reviews', id) || { id: id }, m = $('main');
+  m.querySelectorAll('[data-rv]').forEach(function (t) { r[t.dataset.rv] = t.value.trim(); });
+  var rt = $('rvRate'); if (rt) r.rate = +rt.dataset.v || 0;
+  var ac = {}; m.querySelectorAll('[data-ac]').forEach(function (s) { var on = s.querySelector('.on'); if (on) ac[s.dataset.ac] = { a: on.textContent }; }); r.areas = ac;
+  m.querySelectorAll('[data-mg]').forEach(function (s) { r.ar = r.ar || {}; r.ar[s.dataset.mg] = +s.dataset.v || 0; });
+  L.save('reviews', r); L.flash('Review saved. Nice work.');
+};
+function monthlyReview(mk) {
+  var id = 'M-' + mk, r = L.get('reviews', id) || { id: id }, mt = monthTotals(mk);
+  var inM = function (d) { return d && String(d).slice(0, 7) === mk; };
+  var done = L.all('tasks').filter(function (x) { return x.status === 'Done' && inM(x.doneAt); }).length;
+  var js = L.all('journal').filter(function (x) { return inM(x.date); }), mood = js.filter(function (x) { return x.mood; });
+  var books = L.all('books').filter(function (x) { return x.status === 'Read' && inM(x.end); });
+  var first = mk + '-01', last = L.ymd(new Date(+mk.slice(0, 4), +mk.slice(5), 0));
+  var hp = habitPct(first, last < L.today() ? last : L.today());
+  var h = '<p><a href="#/plan/review">← All reviews</a></p><section class="card review"><h2>Monthly review · ' + L.fmonth(mk) + '</h2>';
+  h += '<div class="stats"><div><small>Income</small><b class="pos">' + L.money(mt.inc) + '</b></div><div><small>Expenses</small><b class="neg">' + L.money(mt.exp) + '</b></div><div><small>Net</small><b>' + L.money(mt.net) + '</b></div><div><small>Tasks done</small><b>' + done + '</b></div><div><small>Habits</small><b>' + (hp == null ? '—' : hp + '%') + '</b></div><div><small>Journal days</small><b>' + js.length + '</b></div>' + (mood.length ? '<div><small>Avg mood</small><b>' + (L.sum(mood, function (x) { return x.mood; }) / mood.length).toFixed(1) + '/5</b></div>' : '') + (books.length ? '<div><small>Books finished</small><b>' + books.length + '</b></div>' : '') + '</div>';
+  var goals = L.all('goals').filter(function (g) { return g.status === 'Active' || (g.status === 'Done' && inM((g.updated || '').slice(0, 10))); });
+  h += '<h4 class="gh">Goal progress</h4>' + (goals.length ? '<div class="mini">' + goals.map(function (g) { return L.miniRow('goals', g); }).join('') + '</div>' : '<p class="mut sm">No active goals.</p>');
+  var q = function (k, label, rows) { return '<label class="fld wide"><span>' + label + '</span><textarea data-rv="' + k + '" rows="' + (rows || 3) + '">' + esc(r[k] || '') + '</textarea></label>'; };
+  h += '<div class="frm mt">' + q('win', '1. Biggest win this month') + q('miss', '2. What held me back?') + q('money', '3. Money: am I happy with where it went?', 2) + q('change', '4. One thing to change next month', 2);
+  var areas = L.all('areas').sort(C.areas.sort), ar = r.ar || {};
+  h += '<div class="fld wide"><span>5. Rate each area (1–5)</span><div class="arates">' + areas.map(function (a) { var v = ar[a.id] || 0; return '<div class="arate"><span>' + esc(a.name) + (a.focus ? ' ✦' : '') + '</span><div class="rate" data-mg="' + esc(a.id) + '" data-v="' + v + '">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-n="' + n + '" class="' + (n <= v ? 'on' : '') + '">●</button>'; }).join('') + '</div></div>'; }).join('') + '</div></div>';
+  h += q('next', '6. Goals for next month (then add them below)', 2) + '</div>';
+  var nm = new Date(+mk.slice(0, 4), +mk.slice(5), 1), nmk = L.monthKey(L.ymd(nm));
+  h += '<div class="row end mt"><button class="btn ghost" data-act="new" data-c="goals" data-preset=\'{"horizon":"Month","start":"' + nmk + '-01","target":"' + nmk + '-28"}\'>+ Goal for ' + L.fmonth(nmk) + '</button><button class="btn" data-act="saverv" data-id="' + id + '">Save review</button></div></section>';
+  L.after = function () { bindReview(); };
+  return h;
+}
+
+/* ===== Career ===== */
+SCREENS.career = function (tab) {
+  if (tab === 'portfolio') {
+    var ph = L.all('pphases').sort(C.pphases.sort), ps = L.all('pprojects');
+    var done = ps.filter(function (p) { return p.status === 'Completed'; }).length;
+    var h = '<div class="cols2"><section class="card"><div class="ch"><h3>Portfolio completion</h3></div><div class="row">' + L.ring(ps.length ? L.sum(ps, function (p) { return L.prog('pprojects', p); }) / ps.length : 0, 70) + '<div class="stats grow"><div><small>Projects</small><b>' + ps.length + '</b></div><div><small>Completed</small><b>' + done + '</b></div><div><small>In progress</small><b>' + ps.filter(function (p) { return p.status === 'In Progress'; }).length + '</b></div></div></div></section>';
+    h += '<section class="card"><div class="ch"><h3>Roadmap</h3><button class="btn sm" data-act="new" data-c="pphases" data-preset=\'{"order":' + (ph.length + 1) + '}\'>+ Phase</button></div>' + (ph.length ? '<div class="phases">' + ph.map(function (p, i) { var pr = L.prog('pphases', p); return '<a class="phase ' + (p.status === 'Completed' ? 'done' : p.status === 'In Progress' ? 'now' : '') + '" data-act="open" data-c="pphases" data-id="' + esc(p.id) + '"><span class="pn">' + (i + 1) + '</span><span class="grow"><b>' + esc(p.name) + '</b><small>' + (p.deadline ? L.dueHtml(p.deadline, p.status === 'Completed') : '') + '</small>' + L.bar(pr) + '</span><small>' + pr + '%</small></a>'; }).join('') + '</div>' : '<p class="mut sm">Break the portfolio into phases, e.g. 1 Preparation, 2 Redesign, 3 Case studies, 4 Publish.</p>') + '</section></div>';
+    h += '<h3 class="sh mt2">Portfolio projects</h3>' + L.collView('pport', 'pprojects', {});
+    return h;
+  }
+  if (tab === 'freelance') {
+    var fp = L.all('fprojects'), active = fp.filter(function (x) { return ['Completed', 'Final Payment', 'Archived'].indexOf(x.stage) < 0 && ['New Inquiry', 'Initial Discussion', 'Brief Received', 'Proposal Sent', 'Negotiation'].indexOf(x.stage) < 0; });
+    var contracted = L.sum(fp.filter(function (x) { return ['New Inquiry', 'Initial Discussion', 'Brief Received', 'Proposal Sent', 'Negotiation'].indexOf(x.stage) < 0; }), function (x) { return L.toVnd(x.budget, x.cur); });
+    var received = L.sum(fp, function (x) { return L.toVnd(x.paid, x.cur); });
+    var y = String(new Date().getFullYear()), incY = L.sum(L.all('income').filter(function (x) { return x.cat === 'Freelance' && String(x.date).slice(0, 4) === y; }), function (x) { return L.toVnd(x.amount, x.cur); });
+    var fol = fp.filter(function (x) { return x.follow && x.follow <= L.addDays(L.today(), 3) && x.stage !== 'Archived'; });
+    var h2 = '<section class="card"><div class="stats"><div><small>Active projects</small><b>' + active.length + '</b></div><div><small>Contracted value</small><b>' + L.money(contracted) + '</b></div><div><small>Received</small><b class="pos">' + L.money(received) + '</b></div><div><small>Outstanding</small><b class="neg">' + L.money(Math.max(0, contracted - received)) + '</b></div><div><small>Freelance income ' + y + '</small><b>' + L.money(incY) + '</b></div></div>' + (fol.length ? '<p class="warn sm mt">Follow up: ' + fol.map(function (x) { return '<a data-act="open" data-c="fprojects" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>'; }).join(', ') + '</p>' : '') + '</section>';
+    return h2 + L.collView('fpipe', 'fprojects', { boardCols: L.STAGES, hideEmptyCols: false });
+  }
+  if (tab === 'clients') return L.collView('clients', 'clients', {});
+  if (tab === 'docs') return L.collView('cdocs', 'cdocs', { groupBy: 'cat' });
+  if (tab === 'dkb') return L.collView('dkb', 'dkb', {});
+};
+
+/* ===== Finance ===== */
+SCREENS.finance = function (tab) {
+  if (tab === 'overview') return financeOverview();
+  if (tab === 'expense') return L.collView('exp', 'expense', { where: monthWhere('exp'), cols: ['name', 'date', 'cat', 'amount', 'type', 'method'] }).replace('<div class="tools">', '<div class="tools">' + monthPick('exp'));
+  if (tab === 'income') return L.collView('inc', 'income', { where: monthWhere('inc') }).replace('<div class="tools">', '<div class="tools">' + monthPick('inc'));
+  if (tab === 'budgets') {
+    var mk = L.monthKey(), m = monthTotals(mk), b = L.all('budgets');
+    var h = '<p class="lead">Set a monthly limit for the categories you want to watch. Bars show this month\'s spend against the limit.</p>';
+    h += '<section class="card"><div class="ch"><h3>' + L.fmonth(mk) + '</h3><button class="btn sm" data-act="new" data-c="budgets">+ Budget</button></div>';
+    h += b.length ? L.barChart(b.map(function (x) { var s = L.sum(m.expRows.filter(function (e) { return e.cat === x.cat; }), function (e) { return L.toVnd(e.amount, e.cur); }); return { label: x.cat, v: s, v2: x.amount, color: s > L.num(x.amount) ? 'var(--merlot)' : null, id: x.id }; }), { fmt: L.money }) + '<div class="mini mt">' + b.map(function (x) { return L.miniRow('budgets', x); }).join('') + '</div>' : '<p class="mut sm">No budgets yet.</p>';
+    return h + '</section>';
+  }
+  if (tab === 'savings') {
+    var sv = L.all('savings'); var tot = L.sum(sv, function (x) { return x.current; });
+    return '<section class="card"><div class="stats"><div><small>Total saved</small><b>' + L.money(tot) + '</b></div><div><small>Goals</small><b>' + sv.length + '</b></div><div><small>Monthly contribution</small><b>' + L.money(L.sum(sv.filter(function (x) { return x.status === 'Active'; }), function (x) { return x.monthly; })) + '</b></div></div></section>' + L.collView('sav', 'savings', {}) + '<p class="mut sm mt">Update “Saved so far” when you move money into savings.</p>';
+  }
+  if (tab === 'debts') {
+    var ds = L.all('debts'), out = L.sum(ds, function (x) { return Math.max(0, L.num(x.original) - C.debts.paid(x)); }), paid = L.sum(ds, function (x) { return C.debts.paid(x); });
+    return '<section class="card"><div class="stats"><div><small>Outstanding</small><b class="neg">' + L.money(out) + '</b></div><div><small>Repaid</small><b class="pos">' + L.money(paid) + '</b></div><div><small>Monthly repayments</small><b>' + L.money(L.sum(ds.filter(function (x) { return L.num(x.original) > C.debts.paid(x); }), function (x) { return x.monthly; })) + '</b></div></div></section>' + L.collView('debts', 'debts', {}) + '<p class="mut sm mt">Open a debt and use “+ Add” under Debt payments to log each payment. The balance updates itself.</p>';
+  }
+};
+function monthPick(k) { var st = L.vs[k] = L.vs[k] || { q: '', f: {}, view: 'list' }; st.mk = st.mk || L.monthKey(); return '<div class="mpick"><button class="btn ghost sm" data-act="fm" data-k="' + k + '" data-n="-1">‹</button><b>' + (st.mk === 'all' ? 'All time' : L.fmonth(st.mk)) + '</b><button class="btn ghost sm" data-act="fm" data-k="' + k + '" data-n="1">›</button><button class="btn ghost sm" data-act="fm" data-k="' + k + '" data-n="all">All</button></div>'; }
+function monthWhere(k) { var st = L.vs[k] = L.vs[k] || { q: '', f: {}, view: 'list' }; st.mk = st.mk || L.monthKey(); return function (x) { return st.mk === 'all' || String(x.date).slice(0, 7) === st.mk; }; }
+L.acts.fm = function (el) { var st = L.vs[el.dataset.k]; var n = el.dataset.n; if (n === 'all') st.mk = st.mk === 'all' ? L.monthKey() : 'all'; else { var mk = st.mk === 'all' ? L.monthKey() : st.mk; var d = new Date(+mk.slice(0, 4), +mk.slice(5) - 1 + (+n), 1); st.mk = L.monthKey(L.ymd(d)); } L.render(); };
+function financeOverview() {
+  var st = L.vs.fin = L.vs.fin || { mk: L.monthKey() }, mk = st.mk, m = monthTotals(mk);
+  var h = '<div class="daynav"><button class="btn ghost sm" data-act="finm" data-n="-1">‹</button><b>' + L.fmonth(mk) + '</b><button class="btn ghost sm" data-act="finm" data-n="1">›</button><span class="grow"></span><button class="btn sm" data-act="new" data-c="expense">+ Expense</button><button class="btn ghost sm" data-act="new" data-c="income">+ Income</button></div>';
+  var fixed = L.sum(m.expRows.filter(function (x) { return x.type === 'Fixed'; }), function (x) { return L.toVnd(x.amount, x.cur); });
+  var sr = m.inc ? Math.round(100 * m.net / m.inc) : null;
+  h += '<section class="card"><div class="stats big"><div><small>Income</small><b class="pos">' + L.moneyFull(m.inc) + '</b></div><div><small>Expenses</small><b class="neg">' + L.moneyFull(m.exp) + '</b></div><div><small>Net cash flow</small><b>' + L.moneyFull(m.net) + '</b></div><div><small>Savings rate</small><b>' + (sr == null ? '—' : sr + '%') + '</b></div></div></section>';
+  var cats = {}; m.expRows.forEach(function (x) { cats[x.cat || 'Other'] = (cats[x.cat || 'Other'] || 0) + L.toVnd(x.amount, x.cur); });
+  var bud = {}; L.all('budgets').forEach(function (b) { bud[b.cat] = L.num(b.amount); });
+  var ci = Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a]; }).map(function (c) { return { label: c, v: cats[c], v2: bud[c] != null ? bud[c] : null, color: bud[c] != null && cats[c] > bud[c] ? 'var(--merlot)' : null }; });
+  h += '<div class="cols2"><section class="card"><div class="ch"><h3>Spending by category</h3></div>' + (ci.length ? L.barChart(ci, { fmt: L.money }) : '<p class="mut sm">No expenses this month.</p>') + '</section>';
+  var inc = {}; m.incRows.forEach(function (x) { inc[x.cat || 'Other Income'] = (inc[x.cat || 'Other Income'] || 0) + L.toVnd(x.amount, x.cur); });
+  h += '<section class="card"><div class="ch"><h3>Fixed vs variable</h3></div>' + (m.exp ? L.barChart([{ label: 'Fixed', v: fixed }, { label: 'Variable', v: m.exp - fixed, color: 'var(--sky)' }], { fmt: L.money }) : '<p class="mut sm">—</p>') + '<h4 class="gh">Income sources</h4>' + (Object.keys(inc).length ? L.barChart(Object.keys(inc).map(function (k) { return { label: k, v: inc[k], color: 'var(--sage)' }; }), { fmt: L.money }) : '<p class="mut sm">No income logged this month.</p>') + '</section></div>';
+  var groups = []; for (var i = 5; i >= 0; i--) { var d = new Date(+mk.slice(0, 4), +mk.slice(5) - 1 - i, 1), k = L.monthKey(L.ymd(d)), t = monthTotals(k); groups.push({ label: L.MON[d.getMonth()], vals: [t.inc, t.exp] }); }
+  h += '<section class="card"><div class="ch"><h3>Cash flow · last 6 months</h3></div>' + L.colChart(groups, [{ name: 'Income', color: 'var(--sage)' }, { name: 'Expenses', color: 'var(--rose)' }], L.money) + '</section>';
+  var recent = m.expRows.concat(m.incRows).sort(function (a, b) { return String(b.date).localeCompare(a.date); }).slice(0, 10);
+  h += '<section class="card"><div class="ch"><h3>Recent transactions</h3><a class="more" href="#/finance/expense">All →</a></div>' + (recent.length ? '<div class="mini">' + recent.map(function (x) { var isInc = m.incRows.indexOf(x) >= 0; return L.miniRow(isInc ? 'income' : 'expense', x); }).join('') + '</div>' : '<p class="mut sm">Nothing yet. Use + Quick capture to log as you go.</p>') + '</section>';
+  return h;
+}
+L.acts.finm = function (el) { var st = L.vs.fin; var d = new Date(+st.mk.slice(0, 4), +st.mk.slice(5) - 1 + (+el.dataset.n), 1); st.mk = L.monthKey(L.ymd(d)); L.render(); };
+
+/* ===== Side hustle ===== */
+SCREENS.side = function (tab) {
+  if (tab === 'streams') {
+    var ss = L.all('streams'), tot = { r: 0, p: 0, c: 0 }; ss.forEach(function (s) { var x = C.streams.stats(s); tot.r += x.revenue; tot.p += x.profit; tot.c += x.cash; });
+    return '<section class="card"><div class="stats"><div><small>Streams</small><b>' + ss.length + '</b></div><div><small>Active</small><b>' + ss.filter(function (s) { return s.status === 'Active'; }).length + '</b></div><div><small>Total revenue</small><b>' + L.money(tot.r) + '</b></div><div><small>Net profit</small><b class="' + (tot.p >= 0 ? 'pos' : 'neg') + '">' + L.money(tot.p) + '</b></div><div><small>Cash received</small><b>' + L.money(tot.c) + '</b></div></div><p class="mut sm mt">Revenue = what you sold. Profit = revenue minus costs. Cash = money that actually reached you (Income records linked to the stream).</p></section>' + L.collView('streams', 'streams', {});
+  }
+  if (tab === 'perf') {
+    var ss2 = L.all('streams');
+    if (!ss2.length) return L.empty('No income streams yet', 'Add one under Income streams first.');
+    var h = '<section class="card"><div class="tblwrap"><table class="tbl"><thead><tr><th>Stream</th><th>Status</th><th>Invested</th><th>Revenue</th><th>Costs</th><th>Net profit</th><th>ROI</th><th>Sales</th><th>Cash in</th></tr></thead><tbody>';
+    ss2.forEach(function (s) { var x = C.streams.stats(s); h += '<tr data-act="open" data-c="streams" data-id="' + esc(s.id) + '"><td class="t1">' + esc(s.name) + '</td><td data-l="Status">' + L.chip(s.status, L.tone(s.status)) + '</td><td data-l="Invested">' + L.money(s.invest) + '</td><td data-l="Revenue">' + L.money(x.revenue) + '</td><td data-l="Costs">' + L.money(x.costs) + '</td><td data-l="Net profit" class="' + (x.profit >= 0 ? 'pos' : 'neg') + '">' + L.money(x.profit) + '</td><td data-l="ROI">' + (x.roi == null ? '—' : Math.round(x.roi) + '%') + '</td><td data-l="Sales">' + (x.sales || 0) + '</td><td data-l="Cash in">' + L.money(x.cash) + '</td></tr>'; });
+    h += '</tbody></table></div></section>';
+    var months = {}; L.all('srev').forEach(function (r) { months[r.month] = months[r.month] || [0, 0]; months[r.month][0] += L.num(r.revenue); months[r.month][1] += L.num(r.costs); });
+    var mk = Object.keys(months).sort().slice(-8);
+    if (mk.length) {
+      h += '<section class="card"><div class="ch"><h3>Monthly revenue vs costs</h3></div>' + L.colChart(mk.map(function (k) { return { label: L.fmonth(k).slice(0, 3), vals: months[k] }; }), [{ name: 'Revenue', color: 'var(--sage)' }, { name: 'Costs', color: 'var(--rose)' }], L.money);
+      var g = mk.length > 1 && months[mk[mk.length - 2]][0] ? Math.round(100 * (months[mk[mk.length - 1]][0] - months[mk[mk.length - 2]][0]) / months[mk[mk.length - 2]][0]) : null;
+      if (g != null) h += '<p class="sm mt">Revenue growth last month: <b class="' + (g >= 0 ? 'pos' : 'neg') + '">' + (g >= 0 ? '+' : '') + g + '%</b></p>';
+      h += '</section>';
+    }
+    return h + '<h3 class="sh mt2">Monthly entries</h3>' + L.collView('srev', 'srev', { views: ['list'] });
+  }
+  if (tab === 'ideas') return L.collView('sideas', 'sideas', {});
+};
+C.srev.views = ['list'];
+
+/* ===== Health ===== */
+L.latestBody = function () {
+  var all = L.all('measure').map(function (x) { return x; }).concat(L.leifitBody.map(function (b) { return { date: b.date, w: b.w, waist: b.waist, hip: b.hip, thigh: b.thigh, arm: b.arm, src: 'LeiFit' }; }));
+  all.sort(function (a, b) { return String(b.date).localeCompare(a.date); });
+  return all[0] || null;
+};
+SCREENS.health = function () {
+  var g = L.get('bodygoal', 'main') || { id: 'main' };
+  var mine = L.all('measure'), lf = L.leifitBody.map(function (b) { return { date: b.date, w: b.w, waist: b.waist, hip: b.hip, thigh: b.thigh, arm: b.arm, note: b.note, src: 'LeiFit' }; });
+  var all = mine.concat(lf).sort(function (a, b) { return String(a.date).localeCompare(b.date); });
+  var st = L.vs.hm = L.vs.hm || { k: 'w' };
+  var KEYS = [['w', 'Weight', 'kg'], ['waist', 'Waist', 'cm'], ['hip', 'Hips', 'cm'], ['chest', 'Chest', 'cm'], ['arm', 'Arms', 'cm'], ['thigh', 'Thighs', 'cm']];
+  var latest = {}; all.forEach(function (x) { KEYS.forEach(function (k) { if (x[k[0]] !== '' && x[k[0]] != null) latest[k[0]] = { v: +x[k[0]], d: x.date }; }); });
+  var first = {}; all.slice().reverse().forEach(function (x) { KEYS.forEach(function (k) { if (x[k[0]] !== '' && x[k[0]] != null) first[k[0]] = +x[k[0]]; }); });
+  var h = '<p class="lead">Kept simple on purpose: body goals and monthly numbers. Workouts and food stay in <a href="../" target="_blank">LeiFit</a>; its check-ins show up here automatically.</p>';
+  h += '<div class="cols2"><section class="card"><div class="ch"><h3>Body goal</h3><button class="btn ghost sm" data-act="bgoal">Edit</button></div>' + (g.goal ? '<p class="big-t">' + esc(g.goal) + '</p>' + (g.desc ? '<p class="sm">' + esc(g.desc) + '</p>' : '') + (g.target ? '<p class="mut sm">Target date ' + L.fdate(g.target) + '</p>' : '') : '<p class="mut sm">Set your current goal and target numbers.</p>') + '</section>';
+  h += '<section class="card"><div class="ch"><h3>Now vs target</h3></div><div class="tblwrap"><table class="tbl cmp"><thead><tr><th></th><th>Start</th><th>Now</th><th>Target</th><th>Change</th></tr></thead><tbody>' + KEYS.filter(function (k) { return latest[k[0]] || g[k[0]]; }).map(function (k) { var l = latest[k[0]], f = first[k[0]], ch = l && f != null ? (l.v - f) : null; return '<tr><td class="t1">' + k[1] + '</td><td data-l="Start">' + (f != null ? f : '—') + '</td><td data-l="Now"><b>' + (l ? l.v : '—') + '</b></td><td data-l="Target">' + (g[k[0]] || '—') + '</td><td data-l="Change">' + (ch == null ? '' : (ch > 0 ? '+' : '') + (+ch.toFixed(1)) + ' ' + k[2]) + '</td></tr>'; }).join('') + '</tbody></table></div></section></div>';
+  h += '<section class="card"><div class="ch"><h3>Progress</h3><div class="seg sm">' + KEYS.map(function (k) { return '<button data-act="hk" data-k="' + k[0] + '" class="' + (st.k === k[0] ? 'on' : '') + '">' + k[1] + '</button>'; }).join('') + '</div></div>' + L.lineChart(all.map(function (x) { return { x: x.date, y: x[st.k] }; }), { target: g[st.k] }) + '</section>';
+  var photos = mine.filter(function (x) { return x.photo; }).sort(function (a, b) { return String(a.date).localeCompare(b.date); });
+  if (photos.length >= 2) h += '<section class="card"><div class="ch"><h3>Before / after</h3></div><div class="ba"><figure><img data-img="' + esc(photos[0].photo) + '"><figcaption>' + L.fdate(photos[0].date) + '</figcaption></figure><figure><img data-img="' + esc(photos[photos.length - 1].photo) + '"><figcaption>' + L.fdate(photos[photos.length - 1].date) + '</figcaption></figure></div></section>';
+  h += '<h3 class="sh mt2">Monthly measurements</h3>' + L.collView('measure', 'measure', { addLabel: 'Add this month\'s numbers' });
+  if (lf.length) h += '<details class="mt"><summary class="mut">' + lf.length + ' check-ins from LeiFit (read only)</summary><div class="mini">' + lf.sort(function (a, b) { return String(b.date).localeCompare(a.date); }).map(function (x) { return '<div class="mrow"><span>' + L.fdate(x.date) + '</span><span class="grow"></span><span class="sub">' + [x.w ? x.w + ' kg' : '', x.waist ? 'waist ' + x.waist : '', x.hip ? 'hips ' + x.hip : ''].filter(Boolean).join(' · ') + '</span></div>'; }).join('') + '</div></details>';
+  return h;
+};
+L.acts.hk = function (el) { L.vs.hm.k = el.dataset.k; L.render(); };
+L.acts.bgoal = function () { L.form('bodygoal', L.get('bodygoal', 'main') || null, { id: 'main' }); };
+
+/* ===== Knowledge ===== */
+SCREENS.kb = function () {
+  var all = L.all('kb'), cats = {}; all.forEach(function (x) { cats[x.cat || 'Other Topics'] = (cats[x.cat || 'Other Topics'] || 0) + 1; });
+  var st = L.vs.kb = L.vs.kb || { q: '', f: {}, view: 'list' };
+  var h = '<div class="catpills"><button data-act="kbc" data-v="" class="' + (!st.f.cat ? 'on' : '') + '">All <small>' + all.length + '</small></button>' + C.kb.fields[1].o.map(function (c) { return cats[c] ? '<button data-act="kbc" data-v="' + esc(c) + '" class="' + (st.f.cat === c ? 'on' : '') + '">' + esc(c) + ' <small>' + cats[c] + '</small></button>' : ''; }).join('') + '</div>';
+  return h + L.collView('kb', 'kb', { filters: ['tags'] });
+};
+L.acts.kbc = function (el) { L.vs.kb.f.cat = el.dataset.v; L.render(); };
+
+/* ===== Life admin ===== */
+SCREENS.admin = function (tab) {
+  if (tab === 'upcoming') {
+    var subs = L.all('subs').filter(function (x) { return x.status !== 'Cancelled'; }), mo = L.sum(subs, function (x) { return C.subs.monthly(x); });
+    var exp = L.all('adocs').filter(function (x) { return x.expiry && x.expiry < L.addDays(L.today(), 90); });
+    var h = '<div class="cols2"><section class="card"><div class="ch"><h3>Next 60 days</h3></div>' + upcomingHtml(upcoming(60).filter(function (x) { return ['Renewal', 'Document', 'Appointment', 'Deadline', 'Birthday', 'Anniversary', 'Other', 'Date', 'Debt'].indexOf(x.kind) >= 0; })) + '</section>';
+    h += '<section class="card"><div class="ch"><h3>Subscriptions</h3></div><div class="stats"><div><small>Active</small><b>' + subs.length + '</b></div><div><small>Per month</small><b>' + L.money(mo) + '</b></div><div><small>Per year</small><b>' + L.money(mo * 12) + '</b></div></div>' + (exp.length ? '<h4 class="gh warn">Documents expiring within 90 days</h4><div class="mini">' + exp.map(function (x) { return L.miniRow('adocs', x); }).join('') + '</div>' : '') + '</section></div>';
+    return h;
+  }
+  if (tab === 'subs') return L.collView('subs', 'subs', {});
+  if (tab === 'adocs') return L.collView('adocs', 'adocs', { groupBy: 'cat' });
+  if (tab === 'dates') return L.collView('dates', 'dates', {});
+  if (tab === 'pinfo') return '<p class="warn">Do not store passwords, 2FA codes or recovery keys here. Use a password manager and paste only a link to the vault item.</p>' + L.collView('pinfo', 'pinfo', { groupBy: 'cat' });
+};
+
+/* ===== Hobbies ===== */
+SCREENS.hobby = function (tab) {
+  if (tab === 'reading') {
+    var b = L.all('books'), y = String(new Date().getFullYear()), readY = b.filter(function (x) { return x.status === 'Read' && String(x.end).slice(0, 4) === y; });
+    var cur = b.filter(function (x) { return x.status === 'Reading'; });
+    var h = '<section class="card"><div class="stats"><div><small>Reading now</small><b>' + cur.length + '</b></div><div><small>Read in ' + y + '</small><b>' + readY.length + '</b></div><div><small>Wishlist</small><b>' + b.filter(function (x) { return x.status === 'Wishlist'; }).length + '</b></div></div>';
+    h += cur.map(function (x) { return '<div class="readnow" data-act="open" data-c="books" data-id="' + esc(x.id) + '"><b>' + esc(x.name) + '</b><span class="grow">' + L.bar(L.prog('books', x)) + '</span><small>' + L.prog('books', x) + '%</small><button class="btn ghost sm" data-act="pg" data-id="' + esc(x.id) + '">Update page</button></div>'; }).join('') + '</section>';
+    return h + L.collView('books', 'books', {});
+  }
+  if (tab === 'events') return L.collView('hevents', 'hevents', {});
+  if (tab === 'hobbies') return '<p class="lead">Some things are just for fun. No KPIs required.</p>' + L.collView('hobbies', 'hobbies', {});
+};
+L.acts.pg = function (el, e) {
+  e.stopPropagation(); var b = L.get('books', el.dataset.id); if (!b) return;
+  var m = L.modal('<h3>' + esc(b.name) + '</h3><label class="fld"><span>Current page' + (b.pages ? ' (of ' + b.pages + ')' : '') + '</span><input id="pgv" type="number" inputmode="numeric" value="' + esc(b.page || '') + '"></label><div class="row end mt"><button class="btn" id="pgok">Save</button></div>');
+  var go = function () { b.page = +m.el.querySelector('#pgv').value || 0; if (b.pages && b.page >= b.pages) { b.status = 'Read'; b.end = L.today(); L.flash('Finished! Add a rating and takeaways.'); } L.save('books', b); m.close(); };
+  m.el.querySelector('#pgok').onclick = go; m.el.querySelector('#pgv').addEventListener('keydown', function (e2) { if (e2.key === 'Enter') go(); });
+};
+
+/* ===== Study ===== */
+SCREENS.study = function () {
+  var cs = L.all('courses'), ip = cs.filter(function (x) { return x.status === 'In Progress'; });
+  var h = '<p class="lead">Structured learning only: courses, classes, programs. Loose notes and ideas go to the Knowledge Hub.</p><section class="card"><div class="stats"><div><small>In progress</small><b>' + ip.length + '</b></div><div><small>Completed</small><b>' + cs.filter(function (x) { return x.status === 'Completed'; }).length + '</b></div><div><small>Upcoming</small><b>' + cs.filter(function (x) { return x.status === 'Upcoming'; }).length + '</b></div><div><small>Certificates</small><b>' + cs.filter(function (x) { return x.cert; }).length + '</b></div></div>';
+  h += ip.map(function (x) { return '<div class="readnow" data-act="open" data-c="courses" data-id="' + esc(x.id) + '"><b>' + esc(x.name) + '</b><span class="grow">' + L.bar(L.prog('courses', x)) + '</span><small>' + L.prog('courses', x) + '%</small></div>'; }).join('') + '</section>';
+  return h + L.collView('courses', 'courses', {}) + '<p class="mut sm mt">Open a course and add lessons or modules under it; ticking them moves the progress bar.</p>';
+};
+
+/* ===== Travel ===== */
+SCREENS.travel = function (tab) {
+  if (tab === 'wish') return L.collView('dest', 'dest', {});
+  var tr = L.all('trips'), next = tr.filter(function (x) { return x.start >= L.today() && x.status !== 'Cancelled'; }).sort(function (a, b) { return a.start.localeCompare(b.start); })[0];
+  var h = next ? '<section class="card nudge"><div class="stamp">✈</div><div><h3>' + esc(next.name) + '</h3><p>' + L.fdate(next.start) + ' · ' + L.rel(next.start) + (next.budget ? ' · budget ' + L.money(next.budget) : '') + '</p></div></section>' : '';
+  h += L.collView('trips', 'trips', { groupBy: 'status' });
+  return h + '<p class="mut sm mt">Open a trip to plan the itinerary day by day. Expenses linked to a trip roll up into its actual spend.</p>';
+};
+C.trips.open = function (r) {
+  var its = L.all('itin').filter(function (x) { return x.trip === r.id; }).sort(C.itin.sort), actual = C.trips.actual(r), est = L.sum(its, function (x) { return x.cost; });
+  var days = {}; its.forEach(function (x) { (days[x.date] = days[x.date] || []).push(x); });
+  var m = L.form('trips', r);
+  var box = document.createElement('div'); box.className = 'tripx';
+  box.innerHTML = '<div class="stats"><div><small>Budget</small><b>' + L.money(r.budget) + '</b></div><div><small>Itinerary cost</small><b>' + L.money(est) + '</b></div><div><small>Actually spent</small><b>' + L.money(actual) + '</b></div></div>' + (its.length ? '<h4>Itinerary</h4>' + Object.keys(days).sort().map(function (d) { return '<div class="itday"><b>' + L.fdate(d) + '</b>' + days[d].map(function (x) { return L.miniRow('itin', x); }).join('') + '</div>'; }).join('') : '');
+  m.el.insertBefore(box, m.el.querySelector('.linked'));
+};
+
+/* ===== Journal ===== */
+SCREENS.journal = function (tab) {
+  if (tab === 'write') {
+    var t = L.today(), j = L.all('journal').filter(function (x) { return x.date === t; })[0];
+    var streak = 0; for (var d = (j ? t : L.addDays(t, -1)); L.all('journal').some(function (x) { return x.date === d; }); d = L.addDays(d, -1)) streak++;
+    var h = '<section class="card jhero"><div><p class="date">' + L.fdate(t) + '</p><h2 class="script">Dear diary,</h2><p class="sm">' + (streak ? streak + '-day streak. ' : '') + 'Write as little or as much as you like. No field is required.</p></div><button class="btn" data-act="journal" data-d="' + t + '">' + (j ? 'Continue today\'s entry' : 'Start today\'s entry') + '</button></section>';
+    var prompts = ['What went well today?', 'What could have been better?', 'What did I learn?', 'What am I grateful for?', 'What is on my mind right now?', 'What do I want to improve?'];
+    h += '<section class="card"><div class="ch"><h3>Prompt of the day</h3></div><p class="quote">' + prompts[new Date().getDate() % prompts.length] + '</p></section>';
+    var recent = L.all('journal').sort(C.journal.sort).slice(0, 5);
+    if (recent.length) h += '<h3 class="sh mt2">Recent</h3><div class="list">' + recent.map(function (r) { return L.cardHtml('journal', r); }).join('') + '</div>';
+    return h;
+  }
+  if (tab === 'archive') return L.collView('jarch', 'journal', { views: ['list', 'calendar'], addLabel: 'Entry' });
+  if (tab === 'reflect') {
+    var st = L.vs.jr = L.vs.jr || { mk: L.monthKey() }, mk = st.mk;
+    var es = L.all('journal').filter(function (x) { return String(x.date).slice(0, 7) === mk; }).sort(function (a, b) { return a.date.localeCompare(b.date); });
+    var mood = es.filter(function (x) { return x.mood; });
+    var h2 = '<div class="daynav"><button class="btn ghost sm" data-act="jrm" data-n="-1">‹</button><b>' + L.fmonth(mk) + '</b><button class="btn ghost sm" data-act="jrm" data-n="1">›</button></div>';
+    h2 += '<section class="card"><div class="stats"><div><small>Entries</small><b>' + es.length + '</b></div><div><small>Avg mood</small><b>' + (mood.length ? (L.sum(mood, function (x) { return x.mood; }) / mood.length).toFixed(1) : '—') + '</b></div></div>' + (mood.length > 1 ? L.lineChart(mood.map(function (x) { return { x: x.date, y: x.mood }; })) : '') + '</section>';
+    var sec = function (k, title) { var xs = es.filter(function (x) { return x[k]; }); return xs.length ? '<section class="card"><div class="ch"><h3>' + title + '</h3></div>' + xs.map(function (x) { return '<p class="refl"><small>' + L.dm(x.date) + '</small> ' + esc(x[k]) + '</p>'; }).join('') + '</section>' : ''; };
+    h2 += sec('high', 'Highlights') + sec('grat', 'Gratitude') + sec('learn', 'Lessons learned') + sec('chal', 'Challenges') + sec('improve', 'What I want to improve');
+    if (!es.length) h2 += L.empty('No entries this month');
+    var wks = L.all('reviews').filter(function (r) { return r.id.slice(0, 2) === 'W-' && r.id.slice(2, 9) === mk; });
+    if (wks.length) h2 += '<section class="card"><div class="ch"><h3>Weekly reviews</h3></div>' + wks.map(function (r) { return '<p class="refl"><a href="#/plan/review/' + r.id + '">Week of ' + L.dm(r.id.slice(2)) + '</a> ' + esc(r.wins || '') + '</p>'; }).join('') + '</section>';
+    return h2;
+  }
+};
+L.acts.jrm = function (el) { var st = L.vs.jr; var d = new Date(+st.mk.slice(0, 4), +st.mk.slice(5) - 1 + (+el.dataset.n), 1); st.mk = L.monthKey(L.ymd(d)); L.render(); };
+
+/* ===== Settings ===== */
+SCREENS.settings = function () {
+  var s = L.settings(), wo = widgetOrder();
+  var h = '<section class="card"><div class="ch"><h3>Dashboard widgets</h3></div><p class="mut sm">Show, hide and reorder.</p><div class="wlist">' + wo.map(function (w, i) { var name = (WIDGETS.filter(function (x) { return x[0] === w.k; })[0] || [])[1]; return '<div class="mrow"><label class="tick"><input type="checkbox" data-act="wtog" data-i="' + i + '"' + (w.on ? ' checked' : '') + '><span>' + esc(name) + '</span></label><span class="grow"></span><button class="btn ghost sm" data-act="wmv" data-i="' + i + '" data-d="-1"' + (i ? '' : ' disabled') + '>↑</button><button class="btn ghost sm" data-act="wmv" data-i="' + i + '" data-d="1"' + (i < wo.length - 1 ? '' : ' disabled') + '>↓</button></div>'; }).join('') + '</div></section>';
+  h += '<section class="card"><div class="ch"><h3>Currency</h3></div><p class="mut sm">Everything is totalled in VND. If you log something in USD or EUR, it is converted with these rates.</p><div class="grid2"><label class="fld"><span>1 USD = ? VND</span><input id="rUSD" inputmode="numeric" value="' + esc((s.rates || {}).USD || 25000) + '"></label><label class="fld"><span>1 EUR = ? VND</span><input id="rEUR" inputmode="numeric" value="' + esc((s.rates || {}).EUR || 27000) + '"></label></div><button class="btn ghost sm mt" data-act="rates">Save rates</button></section>';
+  h += '<section class="card"><div class="ch"><h3>Backup & export</h3></div><p class="mut sm">Your data lives in your private Supabase database and a copy is kept on this device. Download a backup once a month anyway.</p><div class="row wrap"><button class="btn" data-act="bk">Download full backup (JSON)</button><label class="btn ghost">Restore from backup<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div>';
+  h += '<div class="row wrap mt"><select id="csvC">' + Object.keys(C).filter(function (k) { return C[k].fields.length; }).map(function (k) { return '<option value="' + k + '">' + esc(C[k].label) + '</option>'; }).join('') + '</select><button class="btn ghost" data-act="csv">Export as CSV (Excel)</button></div></section>';
+  h += '<section class="card"><div class="ch"><h3>Account</h3></div><p class="sm">Signed in as ' + esc(L.user && L.user.email || '') + '. Same account as LeiFit.</p><p class="sm" id="syncS">Sync: <span>' + esc(($('sync') || {}).textContent || '') + '</span></p><div class="row"><button class="btn ghost" data-act="resync">Sync now</button><button class="btn ghost danger" data-act="signout">Sign out</button></div></section>';
+  h += '<section class="card"><div class="ch"><h3>Install on your phone</h3></div><p class="sm">iPhone: open this page in <b>Safari</b> → Share → <b>Add to Home Screen</b>. It opens full screen like an app and works offline with the last synced copy.</p><p class="sm">Laptop: in Chrome or Edge, click the install icon in the address bar.</p></section>';
+  L.after = function () { var f = $('bkIn'); if (f) f.onchange = async function () { try { var n = await L.importBackup(JSON.parse(await f.files[0].text())); L.flash('Restored ' + n + ' records'); } catch (e) { L.flash(e.message || 'That file is not a Life OS backup'); } }; };
+  return h;
+};
+L.acts.wtog = function (el) { var wo = widgetOrder(); wo[+el.dataset.i].on = el.checked; L.saveSettings({ widgets: wo }); };
+L.acts.wmv = function (el) { var wo = widgetOrder(), i = +el.dataset.i, j2 = i + (+el.dataset.d); var x = wo[i]; wo[i] = wo[j2]; wo[j2] = x; L.saveSettings({ widgets: wo }); L.render(); };
+L.acts.rates = function () { L.saveSettings({ rates: { USD: L.num($('rUSD').value), EUR: L.num($('rEUR').value) } }); L.flash('Saved'); };
+L.acts.bk = function () { L.download('life-os-backup-' + L.today() + '.json', L.exportBackup(), 'application/json'); };
+L.acts.csv = function () {
+  var c = $('csvC').value, spec = C[c], rows = L.all(c), q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+  var head = spec.fields.filter(function (f) { return f.t !== 'image'; });
+  var out = [head.map(function (f) { return q(f.l); }).join(',')].concat(rows.map(function (r) { return head.map(function (f) { var v = r[f.k]; if (f.t === 'ref') v = L.refName(f.r, v); else if (f.t === 'refs') v = (v || []).map(function (id) { return L.refName(f.r, id); }).join('; '); else if (Array.isArray(v)) v = f.t === 'checklist' ? v.map(function (x) { return (x.done ? '[x] ' : '[ ] ') + x.t; }).join('; ') : v.join('; '); return q(v); }).join(','); }));
+  L.download('life-os-' + c + '-' + L.today() + '.csv', '﻿' + out.join('\n'), 'text/csv');
+};
+L.acts.resync = function () { L.status('Syncing…'); L.flush().then(L.pullAll).then(function () { L.render(); L.status('Synced'); L.flash('Synced'); }).catch(function () { L.flash('Could not reach the cloud'); }); };
+L.acts.signout = function () { L.signOut(); };
+})();
