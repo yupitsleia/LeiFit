@@ -29,7 +29,7 @@
   --butter-text:#7a6212; --butter-text-2:#6b5410;
 
   /* ---- 3. Neutrals ---------------------------------------------------- */
-  --muted:#8c7a70;         /* hints, labels, empty states */
+  --muted:#6e5c52;         /* hints, labels, empty states (5.6:1 on ivory) */
   --hairline:#e7dccd;      /* card borders, dividers */
   --hairline-2:#d8c9b5;    /* input borders, ghost buttons */
   --white:#fff;
@@ -47,19 +47,20 @@
   --lilac:#d9c8ec; --peach:#f5c3a3; --crystal:#A6C9E0; --sky-deep:#8fb6ee; --sky-text:#2c5a8c;
 
   /* ---- 6. Roles (what components use) -------------------------------- */
-  /* Colour jobs: Espresso = structure + links; Rose Mist = time/progress only;
-     Cloudy Sky = where you are (navigation, focus, hover); Butter = act now
-     (capture button, month priorities, current step). */
+  /* Calm by default: surfaces are ivory/paper, structure is espresso.
+     Colour is reserved: Rose Mist = time/progress, Cloudy Sky = banner, focus,
+     hover; Butter = soft tints only (highlights, warnings). Habits use all. */
   --link:var(--espresso);            /* links, "Open →", today outline */
-  --nav-active:var(--cloudysky);     /* selected sidebar item */
-  --nav-active-dark:var(--buttercream); /* selected icon in phone bottom bar */
-  --cta:var(--buttercream);          /* Quick capture button */
+  --nav-active:rgba(var(--ivory-rgb),.14); /* selected sidebar item */
+  --nav-active-text:var(--ivoryhearth);
+  --nav-active-dark:var(--ivoryhearth); /* selected icon in phone bottom bar */
+  --cta:var(--ivoryhearth);          /* Quick capture button (on espresso) */
   --focus:var(--cloudysky);          /* focus ring on inputs */
   --hover:var(--sky-tint-2);         /* hovered table rows, drop target */
-  --priority-card:var(--buttercream);/* month priorities */
+  --priority-card:var(--paperwhite); /* month priorities */
   --highlight:var(--butter-tint);    /* focus area card, nudges, date badges */
   --area-default:var(--cloudysky);   /* life area card top edge */
-  --brand-script:var(--buttercream); /* "Leia's" in the sidebar */
+  --brand-script:var(--ivoryhearth); /* "Leia's" in the sidebar */
   --progress-fill:var(--rosemist);  /* year bar + ring: time lived */
   --progress-track:var(--rose-tint);/* year bar + ring: time to come */
   --habit-sky:var(--cloudysky);    --habit-sky-off:var(--sky-tint);

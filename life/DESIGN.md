@@ -6,18 +6,22 @@ After changing `tokens.css`, raise the `?v=` number on its `<link>` in `index.ht
 
 ## Who does what
 
+Calm by default: almost everything is Ivory, Paper and Espresso. Colour is kept for a few jobs so it means something.
+
 | Colour | Job | Where |
 |---|---|---|
 | Espresso | Structure and links | Text, sidebar, buttons, links (underlined), today outline, small progress bars |
-| Rose Mist | Time and progress only | Year bar + ring, priority chips, Rose habit |
-| Cloudy Sky | Where you are | Selected sidebar item, focus ring, hovered rows, life area edge |
-| Butter cream | Act now | Quick capture, month priorities, current step, highlights |
+| Ivory / Paper | Surfaces | Page, cards, month priorities, selected sidebar item, Quick capture |
+| Rose Mist | Time and progress | Year bar + ring, high-priority chips, Rose habit |
+| Cloudy Sky | Banner, focus, hover | Banner, focus ring, hovered rows, month segments, life area edge |
+| Butter cream | Soft tints only | Highlights, warnings, deadline events, Butter habit |
 
 ## Rules
 
 - Use only the brand palette and its tints. Reference images give a style or layout, never colours.
 - One pink only: Rose Mist (Petal Reverie was dropped as too close).
 - Espresso is the only dark colour. Merlot red and the lighter banner brown were tried and dropped.
+- Muted text is #6E5C52 (5.6:1 on Ivory), never lighter.
 - Text on any pastel is Espresso; text on Espresso is Butter cream or Paper.
 - Progress (year bar, ring): Rose Mist for time lived, Rose tint for time to come.
 
@@ -27,8 +31,8 @@ After changing `tokens.css`, raise the `?v=` number on its `<link>` in `index.ht
 |---|---|---|
 | `--espresso` | #3E2723 | Text, sidebar, buttons, ticks |
 | `--rosemist` | #F5BAD5 | Year progress bar + ring, high-priority chips, habit colour |
-| `--cloudysky` | #BAD6FD | Selected nav item, focus ring, life area edge, habit colour, charts |
-| `--buttercream` | #F7E594 | Quick capture, month priorities, "Leia's" in sidebar, habit colour |
+| `--cloudysky` | #BAD6FD | Focus ring, life area edge, month segments, habit colour, charts |
+| `--buttercream` | #F7E594 | Habit colour; its tints for highlights and warnings |
 | `--ivoryhearth` | #F5F0E6 | Page background |
 | `--paperwhite` | #FFFDF8 | Cards, inputs |
 
@@ -38,7 +42,7 @@ After changing `tokens.css`, raise the `?v=` number on its `<link>` in `index.ht
 
 ## Neutrals, accent, status
 
-`--muted` #8C7A70 (hints), `--hairline` #E7DCCD (borders), `--hairline-2` #D8C9B5 (input borders), `--accent` #B0546F (links), `--accent-soft` #E39AB1 (focus border, stars), `--danger` #A3485F (overdue, negative money), `--danger-line` #E4B7C4, `--success` #3F7A46 (positive money), `--soon` #A6650F (due soon).
+`--muted` #6E5C52 (hints), `--hairline` #E7DCCD (borders), `--hairline-2` #D8C9B5 (input borders), `--accent` #B0546F (links), `--accent-soft` #E39AB1 (focus border, stars), `--danger` #A3485F (overdue, negative money), `--danger-line` #E4B7C4, `--success` #3F7A46 (positive money), `--soon` #A6650F (due soon).
 
 ## Legacy, not in the brand palette
 

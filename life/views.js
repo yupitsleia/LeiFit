@@ -268,7 +268,7 @@ WID.monthtop = function () {
   var h = '<section class="mtop w3"><div class="mtoph"><h3>' + MONTHS[+mk.slice(5, 7) - 1] + ' priorities</h3><span class="mut sm">' + (set ? done + ' of ' + set + ' done' : 'Pick up to 3 things that matter most this month') + '</span></div><ol class="mtgrid">';
   for (var i = 0; i < 3; i++) {
     var it = items[i] || { t: '' };
-    h += '<li class="mt ' + tones[i] + (it.done ? ' done' : '') + '"><span class="mtn" aria-hidden="true">' + (i + 1) + '</span>' +
+    h += '<li class="mpi ' + tones[i] + (it.done ? ' done' : '') + '"><span class="mtn" aria-hidden="true">' + (i + 1) + '</span>' +
       '<textarea class="t3 mtx" rows="1" data-w="' + id + '" data-i="' + i + '" placeholder="Priority ' + (i + 1) + '" aria-label="' + MONTHS[+mk.slice(5, 7) - 1] + ' priority ' + (i + 1) + '">' + esc(it.t) + '</textarea>' +
       '<label class="mtck"><input type="checkbox" data-act="t3tick" data-w="' + id + '" data-i="' + i + '"' + (it.done ? ' checked' : '') + (it.t ? '' : ' disabled') + '><span>' + (it.done ? 'Done' : 'Mark done') + '</span></label></li>';
   }
