@@ -42,11 +42,11 @@ Calm by default: almost everything is Ivory, Paper and Espresso. Colour is kept 
 
 ## Neutrals, accent, status
 
-`--muted` #6E5C52 (hints), `--hairline` #E7DCCD (borders), `--hairline-2` #D8C9B5 (input borders), `--accent` #B0546F (links), `--accent-soft` #E39AB1 (focus border, stars), `--danger` #A3485F (overdue, negative money), `--danger-line` #E4B7C4, `--success` #3F7A46 (positive money), `--soon` #A6650F (due soon).
+`--muted` #6E5C52 (hints), `--hairline` #E7DCCD (borders), `--hairline-2` #D8C9B5 (input borders), `--accent` #9C4560 (warm chip text), `--accent-soft` #E39AB1 (focus border, stars), `--danger` #A3485F (overdue, negative money), `--danger-line` #E4B7C4, `--success` #3F7A46 (positive money), `--soon` #A6650F (due soon).
 
 ## Legacy, not in the brand palette
 
-Still used by older screens: `--sage` #9FBF9A, `--sage-tint`, `--sage-line`, `--sage-text` (done chips, ticked habits on Today, income in charts), `--lilac` #D9C8EC and `--peach` #F5C3A3 (Life area colour options), `--crystal` #A6C9E0 (photo placeholder), `--sky-deep` #8FB6EE (reviewed month segment), `--sky-text` #2C5A8C (sky chip text). These are the next to replace with brand colours.
+Still used by older screens: `--sage` #9FBF9A, `--sage-tint` #E5EFE2, `--sage-line` #CFE0CB, `--sage-text` #3F6B3C (done chips, ticked habits on Today, income in charts), `--lilac` #D9C8EC and `--peach` #F5C3A3 (Life area colour options), `--crystal` #A6C9E0 (photo placeholder), `--sky-deep` #8FB6EE (reviewed month segment), `--sky-text` #2C5A8C (sky chip text), `--accent-soft` #E39AB1 (stars, a second pink). These are the next to replace with brand colours.
 
 ## Roles
 

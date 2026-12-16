@@ -246,7 +246,7 @@ L.confirm = function (msg, yes) {
 L.bar = function (p, cls) { p = L.clamp(Math.round(L.num(p)), 0, 100); return '<span class="bar ' + (cls || '') + '"><i style="width:' + p + '%"></i></span>'; };
 L.ring = function (p, size) {
   p = L.clamp(Math.round(L.num(p)), 0, 100); size = size || 46; var r = 18, c = 2 * Math.PI * r;
-  return '<svg class="ringsvg" width="' + size + '" height="' + size + '" viewBox="0 0 44 44"><circle cx="22" cy="22" r="' + r + '" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="22" cy="22" r="' + r + '" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (c * p / 100) + ' ' + c + '" transform="rotate(-90 22 22)"/><text x="22" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">' + p + '%</text></svg>';
+  return '<svg class="ringsvg" width="' + size + '" height="' + size + '" viewBox="0 0 44 44"><circle cx="22" cy="22" r="' + r + '" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="22" cy="22" r="' + r + '" fill="none" stroke="var(--esp)" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (c * p / 100) + ' ' + c + '" transform="rotate(-90 22 22)"/><text x="22" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">' + p + '%</text></svg>';
 };
 L.empty = function (title, sub) { return '<div class="empty"><div class="stamp">✦</div><b>' + esc(title) + '</b>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + '</div>'; };
 L.chip = function (t, cls) { return t ? '<span class="chip ' + (cls || '') + '">' + esc(t) + '</span>' : ''; };

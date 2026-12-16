@@ -7,8 +7,8 @@
   /* ---- 1. Brand palette (from Leia's moodboard) ---------------------- */
   --espresso:#3E2723;      /* Deep Espresso: text, sidebar, buttons, ticks */
   --rosemist:#F5BAD5;      /* Rose Mist: progress, month priorities, active nav, capture button, focus ring */
-  --cloudysky:#BAD6FD;     /* Cloudy Sky: stat card, habit colour, month segments */
-  --buttercream:#F7E594;   /* Butter cream: stat card, habit colour, text on espresso */
+  --cloudysky:#BAD6FD;     /* Cloudy Sky: sidebar menu, focus, month segments, habit colour */
+  --buttercream:#F7E594;   /* Butter cream: habit colour; tints for highlights */
   --ivoryhearth:#F5F0E6;   /* Ivory Hearth: page background */
   --paperwhite:#FFFDF8;    /* Paper: cards, inputs */
   /* rgb triplets so translucent shades follow the palette */
@@ -35,7 +35,7 @@
   --white:#fff;
 
   /* ---- 4. Accent + status --------------------------------------------- */
-  --accent:#b0546f;        /* rarely: warm chip text */
+  --accent:#9c4560;        /* warm chip text (High, Unpaid): 5.2:1 on its chip */
   --accent-soft:#e39ab1;   /* input focus border, stars, card hover border */
   --danger:#a3485f;        /* overdue, negative money, delete */
   --danger-line:#e4b7c4;
