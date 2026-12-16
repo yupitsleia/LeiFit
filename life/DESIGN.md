@@ -4,6 +4,15 @@ All colours live in **`tokens.css`**. `app.css` and the JavaScript only refer to
 
 After changing `tokens.css`, raise the `?v=` number on its `<link>` in `index.html` and in `sw.js`, and bump the cache name in `sw.js`, so phones load the new file.
 
+## Who does what
+
+| Colour | Job | Where |
+|---|---|---|
+| Espresso | Structure and links | Text, sidebar, buttons, links (underlined), today outline, small progress bars |
+| Rose Mist | Time and progress only | Year bar + ring, priority chips, Rose habit |
+| Cloudy Sky | Where you are | Selected sidebar item, focus ring, hovered rows, life area edge |
+| Butter cream | Act now | Quick capture, month priorities, current step, highlights |
+
 ## Rules
 
 - Use only the brand palette and its tints. Reference images give a style or layout, never colours.
@@ -17,9 +26,9 @@ After changing `tokens.css`, raise the `?v=` number on its `<link>` in `index.ht
 | Token | Hex | Used for |
 |---|---|---|
 | `--espresso` | #3E2723 | Text, sidebar, buttons, ticks |
-| `--rosemist` | #F5BAD5 | Year progress, month priorities, habit colour, active nav, quick capture, focus ring |
-| `--cloudysky` | #BAD6FD | Habit colour, month segments, charts |
-| `--buttercream` | #F7E594 | Habit colour, text on Espresso |
+| `--rosemist` | #F5BAD5 | Year progress bar + ring, high-priority chips, habit colour |
+| `--cloudysky` | #BAD6FD | Selected nav item, focus ring, life area edge, habit colour, charts |
+| `--buttercream` | #F7E594 | Quick capture, month priorities, "Leia's" in sidebar, habit colour |
 | `--ivoryhearth` | #F5F0E6 | Page background |
 | `--paperwhite` | #FFFDF8 | Cards, inputs |
 
@@ -37,7 +46,7 @@ Still used by older screens: `--sage` #9FBF9A, `--sage-tint`, `--sage-line`, `--
 
 ## Roles
 
-Components point at roles, and roles point at palette colours: `--progress-fill`, `--progress-track`, `--habit-sky|rose|butter|espresso` with an `-off` tint for missed days, `--chart-1..3`.
+Components point at roles, and roles point at palette colours: `--link`, `--nav-active`, `--cta`, `--focus`, `--hover`, `--priority-card`, `--highlight`, `--area-default`, `--brand-script`, `--progress-fill`, `--progress-track`, `--habit-sky|rose|butter|espresso` with an `-off` tint for missed days, `--chart-1..3`.
 
 ## Type
 

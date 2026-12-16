@@ -35,7 +35,7 @@
   --white:#fff;
 
   /* ---- 4. Accent + status --------------------------------------------- */
-  --accent:#b0546f;        /* links, "more" links, numbers in Top 3 */
+  --accent:#b0546f;        /* rarely: warm chip text */
   --accent-soft:#e39ab1;   /* input focus border, stars, card hover border */
   --danger:#a3485f;        /* overdue, negative money, delete */
   --danger-line:#e4b7c4;
@@ -47,6 +47,19 @@
   --lilac:#d9c8ec; --peach:#f5c3a3; --crystal:#A6C9E0; --sky-deep:#8fb6ee; --sky-text:#2c5a8c;
 
   /* ---- 6. Roles (what components use) -------------------------------- */
+  /* Colour jobs: Espresso = structure + links; Rose Mist = time/progress only;
+     Cloudy Sky = where you are (navigation, focus, hover); Butter = act now
+     (capture button, month priorities, current step). */
+  --link:var(--espresso);            /* links, "Open →", today outline */
+  --nav-active:var(--cloudysky);     /* selected sidebar item */
+  --nav-active-dark:var(--buttercream); /* selected icon in phone bottom bar */
+  --cta:var(--buttercream);          /* Quick capture button */
+  --focus:var(--cloudysky);          /* focus ring on inputs */
+  --hover:var(--sky-tint-2);         /* hovered table rows, drop target */
+  --priority-card:var(--buttercream);/* month priorities */
+  --highlight:var(--butter-tint);    /* focus area card, nudges, date badges */
+  --area-default:var(--cloudysky);   /* life area card top edge */
+  --brand-script:var(--buttercream); /* "Leia's" in the sidebar */
   --progress-fill:var(--rosemist);  /* year bar + ring: time lived */
   --progress-track:var(--rose-tint);/* year bar + ring: time to come */
   --habit-sky:var(--cloudysky);    --habit-sky-off:var(--sky-tint);
