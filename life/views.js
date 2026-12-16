@@ -208,18 +208,23 @@ function habitStreak() {
   for (var i = 0; i < 400; i++) { hs = habitsFor(d); lg = hlog(d).done || {}; if (!hs.length) { d = L.addDays(d, -1); continue; } if (hs.every(function (x) { return lg[x.id]; })) { n++; d = L.addDays(d, -1); } else break; }
   return n;
 }
-function statCard(label, big, p, sub, href, tone) { return '<a class="scard ' + (tone || '') + '" href="' + href + '"><small>' + label + '</small><b>' + big + '</b>' + (p != null ? '<span class="sbar"><i style="width:' + L.clamp(p, 0, 100) + '%"></i></span>' : '') + '<span class="ssub">' + sub + '</span></a>'; }
+function statCard(label, big, p, sub, href, tone, aria) { return '<a class="scard ' + (tone || '') + '" href="' + href + '" aria-label="' + L.esc(aria || (label + ': ' + big)) + '"><small>' + label + '</small><b>' + big + '</b><span class="sbar" aria-hidden="true"><i style="width:' + L.clamp(p || 0, 0, 100) + '%"></i></span><span class="ssub">' + sub + '</span></a>'; }
+function nextMilestone(n) { var m = [7, 14, 30, 60, 100, 180, 365]; for (var i = 0; i < m.length; i++) if (n < m[i]) return m[i]; return n + 100; }
 WID.yearstats = function () {
-  var gs = yearGoals(), act = gs.filter(function (g) { return g.status !== 'Done'; }), done = gs.filter(function (g) { return g.status === 'Done'; }).length;
+  var gs = yearGoals(), done = gs.filter(function (g) { return g.status === 'Done'; }).length, open = gs.length - done;
   var avg = gs.length ? Math.round(L.sum(gs, function (g) { return L.prog('goals', g) || 0; }) / gs.length) : 0;
-  var y = String(new Date().getFullYear()), moves = L.all('tasks').filter(function (t) { return t.status === 'Done' && String(t.doneAt).slice(0, 4) === y; }).length;
-  var st = habitStreak(), jd = L.all('journal').filter(function (j) { return String(j.date).slice(0, 4) === y; }).length;
-  var mt = monthTotals(L.monthKey()), sav = L.all('savings').filter(function (s) { return s.status !== 'Done'; }), sp = sav.length ? Math.round(L.sum(sav, function (s) { return L.prog('savings', s) || 0; }) / sav.length) : null;
+  var y = String(new Date().getFullYear()), tasks = L.all('tasks');
+  var moves = tasks.filter(function (t) { return t.status === 'Done' && String(t.doneAt).slice(0, 4) === y; }).length;
+  var mon = L.monday(), sun = L.addDays(mon, 6);
+  var wkDone = tasks.filter(function (t) { return t.status === 'Done' && t.doneAt >= mon && t.doneAt <= sun; }).length;
+  var wkOpen = tasks.filter(function (t) { return t.status !== 'Done' && t.due && t.due <= sun; }).length;
+  var wkP = wkDone + wkOpen ? 100 * wkDone / (wkDone + wkOpen) : 0;
+  var st = habitStreak(), nm = nextMilestone(st), hasHabits = L.all('habits').length > 0;
   return '<section class="srow w3">' +
-    statCard('Your goals', avg + '%', avg, gs.length ? 'Average across ' + gs.length + ' goal' + (gs.length > 1 ? 's' : '') : 'No goals yet. Set one', '#/plan/goals', 'trose') +
-    statCard('Habit streak', st + ' day' + (st === 1 ? '' : 's'), Math.min(100, st / 30 * 100), 'Every habit done, in a row', '#/plan/habits', 'tsky') +
-    statCard('Moves done', moves, null, 'Tasks finished in ' + y + ' · ' + jd + ' journal days', '#/plan/tasks', 'tbutter') +
-    statCard('Goals achieved', done + ' of ' + gs.length, gs.length ? 100 * done / gs.length : 0, sp != null ? 'Savings goals ' + sp + '% there' : 'Net this month ' + L.money(mt.net), '#/plan/goals', 'twine') +
+    statCard('Your goals', gs.length ? avg + '%' : '–', avg, gs.length ? 'Average across ' + gs.length + ' goal' + (gs.length > 1 ? 's' : '') : 'Set your first goal →', '#/plan/goals', 'trose', gs.length ? 'Your goals: ' + avg + '% on average' : 'No goals yet. Set your first goal') +
+    statCard('Habit streak', st + ' day' + (st === 1 ? '' : 's'), 100 * st / nm, hasHabits ? 'Every habit done · next: ' + nm + ' days' : 'Add a habit to start →', '#/plan/habits', 'tsky') +
+    statCard('Moves done', moves, wkP, wkDone + ' this week' + (wkOpen ? ' · ' + wkOpen + ' to go' : ''), '#/plan/tasks', 'tbutter', 'Moves done in ' + y + ': ' + moves + '. ' + wkDone + ' this week') +
+    statCard('Goals achieved', gs.length ? done + ' of ' + gs.length : '0', gs.length ? 100 * done / gs.length : 0, gs.length ? (open ? open + ' still in progress' : 'Every goal done. Wow.') : 'Your wins land here', '#/plan/goals', 'twine') +
     '</section>';
 };
 function nextMove() {
