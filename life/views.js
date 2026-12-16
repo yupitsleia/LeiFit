@@ -182,25 +182,22 @@ SCREENS.dash = function () {
   var weeksLeft = Math.ceil((daysIn - dayN) / 7);
   var focus = L.all('areas').filter(function (a) { return a.focus; });
   var dateTxt = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()] + ' ' + d.getDate() + ' ' + L.MON[d.getMonth()];
-  var pre = y < 2027, h = '<section class="yhero"><div class="yband"></div><div class="ybody"><div class="ytxt">';
-  if (pre) {
-    var left = Math.round((new Date(2027, 0, 1) - new Date(y, d.getMonth(), d.getDate())) / 864e5);
-    h += '<p class="eyebrow">' + greet + ', Leia · ' + dateTxt + '</p><h1>2027 starts in ' + left + ' day' + (left === 1 ? '' : 's') + '.</h1>';
-    h += '<div class="ychips"><a class="ychip" href="#/plan/goals">' + (L.all('goals').filter(function (g) { return g.horizon === 'Year'; }).length ? 'Year goals set ✓' : 'Set your 2027 goals →') + '</a><a class="ychip" href="#/plan/areas">' + (focus.length ? 'Q1 focus: ' + focus.map(function (a) { return esc(a.name); }).join(' · ') : 'Pick 3 focus areas →') + '</a></div>';
-    h += '</div>' + yRing(pct, 'of ' + y + ' lived') + '</div></section>';
-  } else {
-    h += '<p class="eyebrow">Your ' + y + ' at a glance · ' + dateTxt + '</p><h1>' + greet + ', Leia.</h1>';
-    h += '<div class="ychips"><span class="ychip">Day ' + dayN + ' of ' + daysIn + '</span><span class="ychip">' + weeksLeft + ' weeks left</span><span class="ychip">Q' + (Math.floor(d.getMonth() / 3) + 1) + (focus.length ? ' focus: ' + focus.map(function (a) { return esc(a.name); }).join(' · ') : '') + '</span></div>';
-    h += '</div>' + yRing(pct, 'of ' + y + ' lived') + '</div></section>';
-  }
+  var pre = y < 2027, left = Math.round((new Date(2027, 0, 1) - new Date(y, d.getMonth(), d.getDate())) / 864e5);
+  var yearGoalsSet = L.all('goals').filter(function (g) { return g.horizon === 'Year'; }).length;
+  var h = '<section class="yhero"><div class="ytape" aria-hidden="true"></div><div class="ybody"><div class="ytxt">';
+  h += '<p class="ydate">' + greet + ', Leia. ' + dateTxt + '.</p>';
+  h += pre ? '<h1>2027 starts in ' + left + ' day' + (left === 1 ? '' : 's') + '.</h1>' : '<h1>This is your ' + y + '.</h1>';
+  var months = 'JFMAMJJASOND'.split(''), track = '<div class="ytrack" role="img" aria-label="' + pct + '% of ' + y + ' has passed"><div class="yfill" style="width:' + pct + '%"></div></div><div class="ymonths" aria-hidden="true">' + months.map(function (m, i) { return '<span class="' + (i === d.getMonth() ? 'on' : '') + '">' + m + '</span>'; }).join('') + '</div>';
+  h += track;
+  h += '<p class="ymeta">' + (pre ? 'Day ' + dayN + ' of ' + daysIn + ' in ' + y + ' · ' + (yearGoalsSet ? '<a href="#/plan/goals">' + yearGoalsSet + ' year goals set</a>' : '<a href="#/plan/goals">Set your 2027 goals</a>') : 'Day ' + dayN + ' of ' + daysIn + ' · ' + weeksLeft + ' weeks left') + ' · ' + (focus.length ? 'Q' + (pre ? 1 : Math.floor(d.getMonth() / 3) + 1) + ' focus: <b>' + focus.map(function (a) { return esc(a.name); }).join(', ') + '</b>' : '<a href="#/plan/areas">Pick 3 focus areas</a>') + '</p>';
+  h += '</div>' + yStamp(pct, y) + '</div></section>';
   h += '<div class="dash">';
   widgetOrder().forEach(function (w) { if (w.on && WID[w.k]) { var x = WID[w.k](); if (x) h += x; } });
   h += '</div><p class="center mt"><a href="#/settings" class="mut sm">Customize dashboard</a> · <button class="linkbtn" data-act="capture">+ Quick capture</button></p>';
   return h;
 };
-function yRing(p, label) {
-  var r = 52, c = 2 * Math.PI * r;
-  return '<div class="yring"><svg viewBox="0 0 128 128"><circle cx="64" cy="64" r="' + r + '" fill="none" stroke="rgba(255,253,248,.18)" stroke-width="12"/><circle cx="64" cy="64" r="' + r + '" fill="none" stroke="var(--butter)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (c * p / 100) + ' ' + c + '" transform="rotate(-90 64 64)"/></svg><div><b>' + p + '%</b><small>' + esc(label) + '</small></div></div>';
+function yStamp(p, y) {
+  return '<div class="ystamp" aria-hidden="true"><div class="ysin"><b>' + p + '<i>%</i></b><span>of ' + y + '<br>lived</span></div></div>';
 }
 var WID = {};
 function yearGoals() { var y = String(new Date().getFullYear() < 2027 ? 2027 : new Date().getFullYear()); return L.all('goals').filter(function (g) { return g.status !== 'Dropped' && (!g.target || g.target.slice(0, 4) <= y) && (!g.target || g.target.slice(0, 4) >= String(new Date().getFullYear())); }); }
@@ -210,7 +207,7 @@ function habitStreak() {
   for (var i = 0; i < 400; i++) { hs = habitsFor(d); lg = hlog(d).done || {}; if (!hs.length) { d = L.addDays(d, -1); continue; } if (hs.every(function (x) { return lg[x.id]; })) { n++; d = L.addDays(d, -1); } else break; }
   return n;
 }
-function statCard(label, big, p, sub, href) { return '<a class="scard" href="' + href + '"><small>' + label + '</small><b>' + big + '</b>' + (p != null ? '<span class="sbar"><i style="width:' + L.clamp(p, 0, 100) + '%"></i></span>' : '') + '<span class="ssub">' + sub + '</span></a>'; }
+function statCard(label, big, p, sub, href, tone) { return '<a class="scard ' + (tone || '') + '" href="' + href + '"><small>' + label + '</small><b>' + big + '</b>' + (p != null ? '<span class="sbar"><i style="width:' + L.clamp(p, 0, 100) + '%"></i></span>' : '') + '<span class="ssub">' + sub + '</span></a>'; }
 WID.yearstats = function () {
   var gs = yearGoals(), act = gs.filter(function (g) { return g.status !== 'Done'; }), done = gs.filter(function (g) { return g.status === 'Done'; }).length;
   var avg = gs.length ? Math.round(L.sum(gs, function (g) { return L.prog('goals', g) || 0; }) / gs.length) : 0;
@@ -218,10 +215,10 @@ WID.yearstats = function () {
   var st = habitStreak(), jd = L.all('journal').filter(function (j) { return String(j.date).slice(0, 4) === y; }).length;
   var mt = monthTotals(L.monthKey()), sav = L.all('savings').filter(function (s) { return s.status !== 'Done'; }), sp = sav.length ? Math.round(L.sum(sav, function (s) { return L.prog('savings', s) || 0; }) / sav.length) : null;
   return '<section class="srow w3">' +
-    statCard('Your goals', avg + '%', avg, gs.length ? 'Average across ' + gs.length + ' goal' + (gs.length > 1 ? 's' : '') : 'No goals yet. Set one', '#/plan/goals') +
-    statCard('Habit streak', st + ' day' + (st === 1 ? '' : 's'), Math.min(100, st / 30 * 100), 'Every habit done, in a row', '#/plan/habits') +
-    statCard('Moves done', moves, null, 'Tasks finished in ' + y + ' · ' + jd + ' journal days', '#/plan/tasks') +
-    statCard('Goals achieved', done + ' of ' + gs.length, gs.length ? 100 * done / gs.length : 0, sp != null ? 'Savings goals ' + sp + '% there' : 'Net this month ' + L.money(mt.net), '#/plan/goals') +
+    statCard('Your goals', avg + '%', avg, gs.length ? 'Average across ' + gs.length + ' goal' + (gs.length > 1 ? 's' : '') : 'No goals yet. Set one', '#/plan/goals', 'tpink') +
+    statCard('Habit streak', st + ' day' + (st === 1 ? '' : 's'), Math.min(100, st / 30 * 100), 'Every habit done, in a row', '#/plan/habits', 'tsky') +
+    statCard('Moves done', moves, null, 'Tasks finished in ' + y + ' · ' + jd + ' journal days', '#/plan/tasks', 'tbutter') +
+    statCard('Goals achieved', done + ' of ' + gs.length, gs.length ? 100 * done / gs.length : 0, sp != null ? 'Savings goals ' + sp + '% there' : 'Net this month ' + L.money(mt.net), '#/plan/goals', 'tsage') +
     '</section>';
 };
 function nextMove() {
@@ -233,7 +230,7 @@ function nextMove() {
 }
 WID.nextmove = function () {
   var x = nextMove(), mon = L.monday(), top = (weekTop(mon).items || []).filter(function (i) { return i.t && !i.done; })[0];
-  var h = '<section class="card nextmv w2"><small class="eyebrow">Your next move</small>';
+  var h = '<section class="card nextmv w2"><h3 class="nmh">Next move</h3>';
   if (x) {
     var g = x.goal ? L.get('goals', x.goal) : x.project ? L.get('goals', (L.get('projects', x.project) || {}).goal) : null;
     h += '<h2>' + esc(x.name) + '</h2><p class="sm">' + (x.area ? L.chip(L.refName('areas', x.area), 'bad') + ' ' : '') + (g ? 'For: ' + esc(g.name) : x.project ? 'Project: ' + esc(L.refName('projects', x.project)) : '') + (x.est ? ' · ' + x.est + ' min' : '') + ' · ' + L.dueHtml(x.due || L.today(), false) + '</p>';
@@ -251,10 +248,10 @@ WID.closest = function () {
   var gs = yearGoals().filter(function (g) { return g.status === 'Active'; }).map(function (g) { return { g: g, p: L.prog('goals', g) || 0 }; }).filter(function (x) { return x.p < 100; }).sort(function (a, b) { return b.p - a.p; });
   var c = gs[0], d = new Date(), mk = L.monthKey();
   var h = '<div class="stack">';
-  h += '<a class="card dk" ' + (c ? 'data-act="open" data-c="goals" data-id="' + esc(c.g.id) + '"' : 'href="#/plan/goals"') + '><small class="eyebrow">Closest to the finish</small>' + (c ? '<h3>' + esc(c.g.name) + '</h3><p class="sm">' + (c.g.next ? 'Next: ' + esc(c.g.next) + ' · ' : '') + c.p + '% done</p><span class="sbar lt"><i style="width:' + c.p + '%"></i></span>' : '<h3>No active goals</h3><p class="sm">Set your first goal →</p>') + '</a>';
+  h += '<a class="card pc" ' + (c ? 'data-act="open" data-c="goals" data-id="' + esc(c.g.id) + '"' : 'href="#/plan/goals"') + '><h3 class="nmh">Closest to the finish</h3>' + (c ? '<b class="ct">' + esc(c.g.name) + '</b><p class="sm">' + (c.g.next ? 'Next: ' + esc(c.g.next) + ' · ' : '') + c.p + '% done</p><span class="sbar"><i style="width:' + c.p + '%"></i></span>' : '<b class="ct">No active goals</b><p class="sm">Set your first goal →</p>') + '</a>';
   var mg = L.all('goals').filter(function (g) { return g.status !== 'Dropped' && (g.horizon === 'Month' && (!g.target || g.target.slice(0, 7) === mk)); });
   var seg = ''; for (var i = 0; i < 12; i++) { var k = d.getFullYear() + '-' + (i < 9 ? '0' : '') + (i + 1); seg += '<i class="' + (i < d.getMonth() ? (L.get('reviews', 'M-' + k) ? 'rv' : 'past') : i === d.getMonth() ? 'now' : '') + '" title="' + L.MON[i] + '"></i>'; }
-  h += '<a class="card dk" href="#/plan/month"><small class="eyebrow">This month · ' + L.MON[d.getMonth()] + '</small><h3>' + (mg.length ? esc(mg[0].name) : 'No month goal yet') + '</h3><p class="sm">' + (mg.length > 1 ? '+' + (mg.length - 1) + ' more · ' : '') + (mg.length ? mg.filter(function (g) { return g.status === 'Done'; }).length + '/' + mg.length + ' done' : 'Add one in Month view →') + '</p><span class="msegs">' + seg + '</span></a>';
+  h += '<a class="card pc" href="#/plan/month"><h3 class="nmh">This month · ' + L.MON[d.getMonth()] + '</h3><b class="ct">' + (mg.length ? esc(mg[0].name) : 'No month goal yet') + '</b><p class="sm">' + (mg.length > 1 ? '+' + (mg.length - 1) + ' more · ' : '') + (mg.length ? mg.filter(function (g) { return g.status === 'Done'; }).length + '/' + mg.length + ' done' : 'Add one in Month view →') + '</p><span class="msegs">' + seg + '</span></a>';
   return h + '</div>';
 };
 
