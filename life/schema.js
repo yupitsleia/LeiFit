@@ -122,6 +122,7 @@ C.habits = { label: 'Habits', one: 'Habit', title: 'name', views: ['list'],
     { k: 'name', l: 'Habit', req: true },
     { k: 'days', l: 'Days', t: 'multi', o: L.DOW, def: function () { return L.DOW.slice(); } },
     { k: 'area', l: 'Area', t: 'ref', r: 'areas' },
+    { k: 'color', l: 'Color', t: 'select', o: ['Sky', 'Rose', 'Butter', 'Sage', 'Lilac'] },
     { k: 'active', l: 'Active', t: 'check', def: true, cl: 'Show it in my day' },
     { k: 'order', l: 'Order', t: 'num', hide: true }
   ],

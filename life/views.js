@@ -439,21 +439,49 @@ PLAN.areas = function () {
   }).join('') + '<button class="card area add" data-act="new" data-c="areas">+ Add area</button></div>';
   return h;
 };
-PLAN.habits = function () {
-  var hs = L.all('habits').sort(C.habits.sort);
-  var mon = L.monday(), h = '<p class="lead">Your fixed routines. They show up in Today and the dashboard on the days you choose.</p>';
-  h += '<section class="card"><div class="ch"><h3>Habits</h3><button class="btn sm" data-act="new" data-c="habits" data-preset=\'{"order":' + (hs.length + 1) + '}\'>+ Habit</button></div>';
-  if (!hs.length) h += '<p class="mut sm">No habits yet. Add things like Workout, Deep work 5h, Study, Journal.</p>';
-  else {
-    h += '<div class="tblwrap"><table class="tbl hgrid"><thead><tr><th>Habit</th>' + L.DOW.map(function (d, i) { return '<th>' + d + '<br><small>' + L.parse(L.addDays(mon, i)).getDate() + '</small></th>'; }).join('') + '<th>4 wks</th></tr></thead><tbody>';
-    hs.forEach(function (x) {
-      var on = 0, tot = 0; for (var k = -27; k <= 0; k++) { var dd = L.addDays(L.today(), k), w = L.DOW[(L.parse(dd).getDay() + 6) % 7]; if ((x.days || []).indexOf(w) >= 0) { tot++; if ((hlog(dd).done || {})[x.id]) on++; } }
-      h += '<tr><td class="t1"><a data-act="open" data-c="habits" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>' + (x.active === false ? ' <small class="mut">paused</small>' : '') + '</td>';
-      for (var i = 0; i < 7; i++) { var d = L.addDays(mon, i), sched = (x.days || []).indexOf(L.DOW[i]) >= 0; h += '<td class="hc">' + (sched ? '<input type="checkbox" data-act="habit" data-d="' + d + '" data-id="' + esc(x.id) + '"' + ((hlog(d).done || {})[x.id] ? ' checked' : '') + (d > L.today() ? ' disabled' : '') + '>' : '<span class="mut">·</span>') + '</td>'; }
-      h += '<td>' + (tot ? Math.round(100 * on / tot) + '%' : '—') + '</td></tr>';
-    });
-    h += '</tbody></table></div>';
+var HCOL = { Sky: ['#9cc3f5', '#e3eefd'], Rose: ['#eea3c5', '#fbe3ee'], Butter: ['#e9cf5c', '#fbf3cc'], Sage: ['#93bb8d', '#e4efe2'], Lilac: ['#bea4e2', '#eee6f8'] };
+var HCOLS = ['Sky', 'Rose', 'Butter', 'Sage', 'Lilac'];
+L.HCOLS = HCOLS;
+function habitColor(x, i) { return HCOL[x.color] || HCOL[HCOLS[i % HCOLS.length]]; }
+L.acts.hday = function (el) {
+  var d = el.dataset.d; if (d > L.today()) return;
+  var l = hlog(d); l.done = l.done || {};
+  if (l.done[el.dataset.id]) delete l.done[el.dataset.id]; else l.done[el.dataset.id] = true;
+  L.save('habitlog', l);
+};
+function habitCard(x, i, weeks) {
+  var col = habitColor(x, i), born = String(x.created || '').slice(0, 10), t = L.today(), mon = L.monday(), start = L.addDays(mon, -7 * (weeks - 1));
+  var on = 0, tot = 0, st = 0, counting = true;
+  for (var k = 0; k <= 400; k++) {
+    var dd = L.addDays(t, -k), w = L.DOW[(L.parse(dd).getDay() + 6) % 7], sch = (x.days || []).indexOf(w) >= 0, dn = (hlog(dd).done || {})[x.id];
+    if (born && dd < born && !dn) sch = false;
+    if (k < 28 && sch) { tot++; if (dn) on++; }
+    if (counting && sch) { if (dn) st++; else if (k > 0) counting = false; }
+    if (!counting && k >= 28) break;
   }
+  var months = '', cells = '', lastM = -1;
+  for (var wk = 0; wk < weeks; wk++) {
+    var wd = L.addDays(start, 7 * wk), m = -1;
+    for (var j = 0; j < 7; j++) { var dj = L.parse(L.addDays(wd, j)); if (dj.getDate() === 1) { m = dj.getMonth(); break; } }
+    months += '<span>' + (m >= 0 && m !== lastM ? 'JFMAMJJASOND'[m] : '') + '</span>'; if (m >= 0) lastM = m;
+    for (var j2 = 0; j2 < 7; j2++) {
+      var d = L.addDays(wd, j2), sched = (x.days || []).indexOf(L.DOW[j2]) >= 0, done = (hlog(d).done || {})[x.id], fut = d > t;
+      if (born && d < born && !done) sched = false;
+      var cls = fut ? 'fut' : done ? 'on' : sched ? 'off' : 'rest';
+      cells += '<button class="hm ' + cls + (d === t ? ' now' : '') + '"' + (fut ? ' disabled' : ' data-act="hday" data-d="' + d + '" data-id="' + esc(x.id) + '"') + ' aria-label="' + L.fdate(d) + ': ' + (done ? 'done' : sched ? 'not done' : 'rest day') + '" aria-pressed="' + (done ? 'true' : 'false') + '"></button>';
+    }
+  }
+  return '<article class="hcard' + (x.active === false ? ' paused' : '') + '" style="--hc:' + col[0] + ';--ht:' + col[1] + ';--hw:' + weeks + '">' +
+    '<div class="hch"><a class="hname" data-act="open" data-c="habits" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>' + (x.active === false ? '<small class="mut">paused</small>' : '') + '<span class="grow"></span>' +
+    '<span class="hstat"><b>' + st + '</b> day streak</span><span class="hstat"><b>' + (tot ? Math.round(100 * on / tot) + '%' : '–') + '</b> last 4 wks</span></div>' +
+    '<div class="hmonths" aria-hidden="true">' + months + '</div><div class="hmgrid" role="group" aria-label="' + esc(x.name) + ', last ' + weeks + ' weeks">' + cells + '</div></article>';
+}
+PLAN.habits = function () {
+  var hs = L.all('habits').sort(C.habits.sort), mob = window.innerWidth <= 760, avail = window.innerWidth - (mob ? 90 : 236 + 150), weeks = Math.max(10, Math.min(53, Math.floor(avail / (mob ? 19 : 19))));
+  var h = '<p class="lead">Your fixed routines. Tap a square to mark that day done, tap again to undo. They also show up in Today and on the dashboard.</p>';
+  h += '<section class="card"><div class="ch"><h3>Habits</h3><button class="btn sm" data-act="new" data-c="habits" data-preset=\'{"order":' + (hs.length + 1) + ',"color":"' + HCOLS[hs.length % HCOLS.length] + '"}\'>+ Habit</button></div>';
+  if (!hs.length) h += '<p class="mut sm">No habits yet. Add things like Workout, Deep work 5h, Study, Journal.</p>';
+  else h += '<div class="hcards">' + hs.map(function (x, i) { return habitCard(x, i, weeks); }).join('') + '</div><p class="hkey mut sm"><i class="hm on"></i> done <i class="hm off"></i> missed <i class="hm rest"></i> rest day</p>';
   return h + '</section>';
 };
 PLAN.inbox = function () {
