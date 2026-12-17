@@ -347,7 +347,7 @@ WID.finance = function () {
   var mk = L.monthKey(), m = monthTotals(mk);
   var sav = L.all('savings').filter(function (x) { return x.status !== 'Done'; }), sTot = L.sum(L.all('savings'), function (x) { return x.current; });
   var debt = L.sum(L.all('debts'), function (x) { return Math.max(0, L.num(x.original) - C.debts.paid(x)); });
-  return '<section class="card"><div class="ch"><h3>Finance · ' + L.MON[+mk.slice(5) - 1] + '</h3><a href="#/finance" class="more">Open →</a></div><div class="stats"><div><small>Income</small><b class="pos">' + L.money(m.inc) + '</b></div><div><small>Expenses</small><b class="neg">' + L.money(m.exp) + '</b></div><div><small>Net</small><b>' + L.money(m.net) + '</b></div><div><small>Saved</small><b>' + L.money(sTot) + '</b></div>' + (debt ? '<div><small>Debt left</small><b>' + L.money(debt) + '</b></div>' : '') + '</div>' + (sav[0] ? '<div class="mt sm">' + esc(sav[0].name) + ' ' + L.bar(L.prog('savings', sav[0])) + '</div>' : '') + '</section>';
+  return '<section class="card"><div class="ch"><h3>Finance · ' + L.MON[+mk.slice(5) - 1] + '</h3><a href="#/finance" class="more">Open →</a></div><div class="stats"><div><small>Income</small><b class="pos">' + L.money(m.inc) + '</b></div><div><small>Expenses</small><b class="neg">' + L.money(m.exp) + '</b></div><div><small>Net</small><b>' + L.money(m.net) + '</b></div><div><small>Saved</small><b>' + L.money(sTot) + '</b></div>' + (debt ? '<div><small>Debt left</small><b>' + L.money(debt) + '</b></div>' : '') + '</div>' + (sav[0] ? '<div class="mt sm">' + esc(sav[0].name) + ' ' + L.barp(L.prog('savings', sav[0])) + '</div>' : '') + '</section>';
 };
 WID.progress = function () {
   var b = L.latestBody(), g = L.get('bodygoal', 'main') || {};
@@ -355,8 +355,8 @@ WID.progress = function () {
   var h = '<section class="card"><div class="ch"><h3>Personal progress</h3></div>';
   h += '<div class="pp"><a href="#/health"><small>Weight</small><b>' + (b && b.w ? b.w + ' kg' : '—') + '</b>' + (g.w ? '<small>target ' + g.w + '</small>' : '') + '</a>';
   h += '<a href="#/journal/reflect"><small>Journal this month</small><b>' + L.all('journal').filter(function (x) { return String(x.date).slice(0, 7) === L.monthKey(); }).length + ' d</b></a></div>';
-  reading.slice(0, 2).forEach(function (x) { h += '<div class="mt sm">📖 ' + esc(x.name) + ' ' + L.bar(L.prog('books', x)) + '</div>'; });
-  courses.slice(0, 2).forEach(function (x) { h += '<div class="mt sm">✐ ' + esc(x.name) + ' ' + L.bar(L.prog('courses', x)) + '</div>'; });
+  reading.slice(0, 2).forEach(function (x) { h += '<div class="mt sm">📖 ' + esc(x.name) + ' ' + L.barp(L.prog('books', x)) + '</div>'; });
+  courses.slice(0, 2).forEach(function (x) { h += '<div class="mt sm">✐ ' + esc(x.name) + ' ' + L.barp(L.prog('courses', x)) + '</div>'; });
   return h + '</section>';
 };
 WID.upcoming = function () { return '<section class="card"><div class="ch"><h3>Upcoming · 14 days</h3><a href="#/admin/upcoming" class="more">All →</a></div>' + upcomingHtml(upcoming(14), 7) + '</section>'; };

@@ -100,4 +100,5 @@
   --butter:var(--buttercream); --butter2:var(--butter-tint);
   --merlot:var(--danger); --acc:var(--accent);
   --pfill:var(--progress-fill); --ptrack:var(--progress-track);
+  --progress-hatch:repeating-linear-gradient(-45deg,var(--hairline-2) 0 1.5px,transparent 1.5px 6px);
 }

@@ -243,6 +243,7 @@ L.confirm = function (msg, yes) {
   m.el.querySelector('[data-n]').onclick = m.close;
   m.el.querySelector('[data-y]').onclick = function () { m.close(); yes(); };
 };
+L.barp = function (p) { p = L.clamp(Math.round(L.num(p)), 0, 100); return '<span class="pbar">' + L.bar(p) + '<small>' + p + '%</small></span>'; };
 L.bar = function (p, cls) { p = L.clamp(Math.round(L.num(p)), 0, 100); return '<span class="bar ' + (cls || '') + '"><i style="width:' + p + '%"></i></span>'; };
 L.ring = function (p, size) {
   p = L.clamp(Math.round(L.num(p)), 0, 100); size = size || 46; var r = 18, c = 2 * Math.PI * r;

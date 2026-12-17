@@ -503,3 +503,11 @@ svg.line .tgt{stroke:var(--esp);stroke-dasharray:4 4;stroke-width:1}
 .bud .ytrack{margin:10px 0 6px}
 .bud.over .yfill{background:var(--esp)}
 @media (max-width:760px){.buds{grid-template-columns:1fr;gap:18px}}
+
+/* progress bars: one style everywhere = sky fill + hatched remainder + % label */
+.bar,.sbar,.ytrack,.scard .sbar,.scard.twine .sbar,.card.pc .sbar{background-color:var(--paper);background-image:var(--progress-hatch);box-shadow:inset 0 0 0 1px var(--line);border-radius:var(--r-pill);overflow:hidden}
+.bar i,.sbar i,.scard .sbar i,.scard.twine .sbar i,.card.pc .sbar i,.yfill{background:var(--pfill);border-radius:var(--r-pill)}
+.bar,.sbar{height:10px}
+.bud.over .yfill{background:var(--esp)}
+.pbar{display:inline-flex;align-items:center;gap:8px;width:100%;max-width:220px;vertical-align:middle}.pbar .bar{flex:1;max-width:none}.pbar small{flex:none;min-width:34px;text-align:right;color:var(--mut);font-size:var(--fs-small);font-variant-numeric:tabular-nums}
+.mrow .mp{width:130px}

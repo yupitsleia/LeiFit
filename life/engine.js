@@ -20,7 +20,7 @@ function fmtVal(f, v, rec) {
     case 'date': return L.fdate(v);
     case 'check': return v ? '✓' : '';
     case 'rating': return '<span class="stars">' + '★'.repeat(+v) + '<i>' + '★'.repeat(5 - v) + '</i></span>';
-    case 'pct': return L.bar(v) + ' ' + Math.round(v) + '%';
+    case 'pct': return L.barp(v);
     case 'ref': return esc(L.refName(f.r, v));
     case 'refs': return (v || []).map(function (id) { return esc(L.refName(f.r, id)); }).filter(Boolean).join(', ');
     case 'multi': case 'tags': return (v || []).map(function (x) { return L.chip(x); }).join(' ');
@@ -164,7 +164,7 @@ L.linkedHtml = function (c, rec) {
 function miniRow(c, r) {
   var s = L.C[c], p = L.prog(c, r), sub = s.sub ? s.sub(r) : '';
   var chk = s.check ? '<input type="checkbox" class="ck" data-act="tick" data-c="' + c + '" data-id="' + esc(r.id) + '"' + (s.check.is(r) ? ' checked' : '') + '>' : '';
-  return '<div class="mrow' + (s.check && s.check.is(r) ? ' done' : '') + '">' + chk + '<a data-act="open" data-c="' + c + '" data-id="' + esc(r.id) + '">' + esc(titleOf(c, r)) + '</a><span class="grow"></span>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + (p != null ? '<span class="mp">' + L.bar(p) + '</span>' : '') + '</div>';
+  return '<div class="mrow' + (s.check && s.check.is(r) ? ' done' : '') + '">' + chk + '<a data-act="open" data-c="' + c + '" data-id="' + esc(r.id) + '">' + esc(titleOf(c, r)) + '</a><span class="grow"></span>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + (p != null ? '<span class="mp">' + L.barp(p) + '</span>' : '') + '</div>';
 }
 L.miniRow = miniRow;
 
@@ -237,7 +237,7 @@ function tableView(c, rows, opts) {
   var spec = L.C[c]; var cols = (opts.cols || spec.cols || spec.fields.slice(0, 6).map(function (f) { return f.k; })).map(function (k) { return spec.fields.filter(function (f) { return f.k === k; })[0] || { k: k, l: k }; });
   var h = '<div class="tblwrap"><table class="tbl"><thead><tr>' + cols.map(function (f) { return '<th>' + esc(f.l) + '</th>'; }).join('') + (spec.prog ? '<th>Progress</th>' : '') + '</tr></thead><tbody>';
   rows.forEach(function (r) {
-    h += '<tr data-act="open" data-c="' + c + '" data-id="' + esc(r.id) + '">' + cols.map(function (f, i) { var v = f.calc ? f.calc(r) : fmtVal(f, r[f.k], r); return '<td' + (i ? '' : ' class="t1"') + ' data-l="' + esc(f.l) + '">' + (i === 0 ? esc(titleOf(c, r)) : v) + '</td>'; }).join('') + (spec.prog ? '<td data-l="Progress">' + (L.prog(c, r) != null ? L.bar(L.prog(c, r)) + ' ' + L.prog(c, r) + '%' : '') + '</td>' : '') + '</tr>';
+    h += '<tr data-act="open" data-c="' + c + '" data-id="' + esc(r.id) + '">' + cols.map(function (f, i) { var v = f.calc ? f.calc(r) : fmtVal(f, r[f.k], r); return '<td' + (i ? '' : ' class="t1"') + ' data-l="' + esc(f.l) + '">' + (i === 0 ? esc(titleOf(c, r)) : v) + '</td>'; }).join('') + (spec.prog ? '<td data-l="Progress">' + (L.prog(c, r) != null ? L.barp(L.prog(c, r)) : '') + '</td>' : '') + '</tr>';
   });
   return h + '</tbody></table></div>';
 }
