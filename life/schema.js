@@ -300,7 +300,7 @@ C.srev = { label: 'Monthly performance', one: 'Month entry', title: 'month', tit
   sub: function (r) { return j(['Rev ' + L.money(r.revenue), 'Cost ' + L.money(r.costs), r.sales ? r.sales + ' sales' : '']); }
 };
 C.sideas = { label: 'Ideas & research', one: 'Idea / note', title: 'title', views: ['list', 'table'], filters: ['kind'],
-  fields: [{ k: 'title', l: 'Title', req: true }, { k: 'kind', l: 'Type', t: 'select', o: ['Business idea', 'Market research', 'Competitor', 'Product idea', 'Platform', 'Resource', 'Experiment', 'Lesson learned'] }, { k: 'stream', l: 'Income stream', t: 'ref', r: 'streams' }, { k: 'link', l: 'Link', t: 'url' }, { k: 'notes', l: 'Notes', t: 'long', rows: 5 }],
+  fields: [{ k: 'title', l: 'Title', req: true }, { k: 'kind', l: 'Type', t: 'select', o: ['Business idea', 'Market research', 'Competitor', 'Product idea', 'Platform', 'Resource', 'Experiment', 'Lesson learned'] }, { k: 'stream', l: 'Related stream', t: 'ref', r: 'streams', help: 'optional, leave empty for a brand-new idea' }, { k: 'link', l: 'Link', t: 'url' }, { k: 'notes', l: 'Notes', t: 'long', rows: 5 }],
   sub: function (r) { return j([L.chip(r.kind), esc(L.refName('streams', r.stream))]); }
 };
 
