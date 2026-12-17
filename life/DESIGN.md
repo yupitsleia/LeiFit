@@ -12,8 +12,8 @@ Calm by default: almost everything is Ivory, Paper and Espresso. Colour is kept 
 |---|---|---|
 | Espresso | Structure and links | Text, sidebar, buttons, links (underlined), today outline, small progress bars |
 | Ivory / Paper | Surfaces | Page, cards, month priorities, Quick capture |
-| Rose Mist | Time and progress | Year bar + ring, high-priority chips, Rose habit |
-| Cloudy Sky | Banner, menu, focus, hover | Banner, selected + hovered sidebar item, focus ring, hovered rows, month segments, life area edge |
+| Rose Mist | Small accents | High-priority chips, Rose habit, reviewed months |
+| Cloudy Sky | Time, banner, menu, focus, hover | Year bar + ring, banner, selected + hovered sidebar item, focus ring, hovered rows, month segments, life area edge |
 | Butter cream | Soft tints only | Highlights, warnings, deadline events, Butter habit |
 
 ## Rules
@@ -23,14 +23,14 @@ Calm by default: almost everything is Ivory, Paper and Espresso. Colour is kept 
 - Espresso is the only dark colour. Merlot red and the lighter banner brown were tried and dropped.
 - Muted text is #6E5C52 (5.6:1 on Ivory), never lighter.
 - Text on any pastel is Espresso; text on Espresso is Butter cream or Paper.
-- Progress (year bar, ring): Rose Mist for time lived, Rose tint for time to come.
+- Progress (year bar, ring): Cloudy Sky for time lived, Sky tint for time to come.
 
 ## Brand palette
 
 | Token | Hex | Used for |
 |---|---|---|
 | `--espresso` | #3E2723 | Text, sidebar, buttons, ticks |
-| `--rosemist` | #F5BAD5 | Year progress bar + ring, high-priority chips, habit colour |
+| `--rosemist` | #F5BAD5 | High-priority chips, habit colour |
 | `--cloudysky` | #BAD6FD | Focus ring, life area edge, month segments, habit colour, charts |
 | `--buttercream` | #F7E594 | Habit colour; its tints for highlights and warnings |
 | `--ivoryhearth` | #F5F0E6 | Page background |

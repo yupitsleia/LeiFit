@@ -46,7 +46,7 @@
 
   /* ---- 6. Roles (what components use) -------------------------------- */
   /* Calm by default: surfaces are ivory/paper, structure is espresso.
-     Colour is reserved: Rose Mist = time/progress, Cloudy Sky = banner, sidebar
+     Colour is reserved: Rose Mist = priority chips, habits, Cloudy Sky = time/progress, banner, sidebar
      menu (selected + hover), focus, hover; Butter = soft tints only (highlights, warnings). Habits use all. */
   --link:var(--espresso);            /* links, "Open →", today outline */
   --nav-active:var(--cloudysky);    /* selected sidebar item */
@@ -60,8 +60,8 @@
   --highlight:var(--butter-tint);    /* focus area card, nudges, date badges */
   --area-default:var(--cloudysky);   /* life area card top edge */
   --brand-script:var(--ivoryhearth); /* "Leia's" in the sidebar */
-  --progress-fill:var(--rosemist);  /* year bar + ring: time lived */
-  --progress-track:var(--rose-tint);/* year bar + ring: time to come */
+  --progress-fill:var(--cloudysky); /* year bar + ring: time lived */
+  --progress-track:var(--sky-tint);/* year bar + ring: time to come */
   --habit-sky:var(--cloudysky);    --habit-sky-off:var(--sky-tint);
   --habit-rose:var(--rosemist);    --habit-rose-off:var(--rose-tint-2);
   --habit-butter:var(--buttercream); --habit-butter-off:var(--butter-tint-2);
