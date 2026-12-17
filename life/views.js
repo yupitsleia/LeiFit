@@ -701,8 +701,21 @@ function financeOverview() {
 
 /* Money hero: left to spend, safe per day, bills still to pay this month */
 function billsDue(fromD, toD) {
-  return L.all('subs').filter(function (x) { return x.status !== 'Cancelled' && x.renew && x.renew >= fromD && x.renew <= toD; })
-    .sort(function (a, b) { return String(a.renew).localeCompare(b.renew); });
+  var out = L.all('subs').filter(function (x) { return x.status !== 'Cancelled' && x.renew && x.renew >= fromD && x.renew <= toD; });
+  /* debts with a monthly payment + due day show up as bills automatically */
+  L.all('debts').forEach(function (dbt) {
+    var amt = L.num(dbt.monthly), dd = Math.round(L.num(dbt.dueDay));
+    if (!amt || !dd || C.debts.paid(dbt) >= L.num(dbt.original)) return;
+    var f = L.parse(fromD), y = f.getFullYear(), mo = f.getMonth();
+    for (var i = 0; i < 3; i++) {
+      var due = L.ymd(new Date(y, mo + i, Math.min(dd, new Date(y, mo + i + 1, 0).getDate())));
+      if (due < fromD || due > toD) continue;
+      var lo = L.addDays(due, -25), hi = L.addDays(due, 5);
+      var done = L.all('debtpay').some(function (p) { return p.debt === dbt.id && (p.due ? p.due === due : p.date >= lo && p.date <= hi); });
+      if (!done) out.push({ id: 'debt:' + dbt.id + ':' + due, name: dbt.name, amount: amt, cur: 'VND', renew: due, debt: dbt.id });
+    }
+  });
+  return out.sort(function (a, b) { return String(a.renew).localeCompare(b.renew); });
 }
 function vSpent(m) { return L.sum(m.expRows.filter(function (x) { return x.type !== 'Fixed'; }), function (x) { return L.toVnd(x.amount, x.cur); }); }
 function moneyHero(mk, m) {
@@ -722,7 +735,7 @@ function moneyHero(mk, m) {
   h += '<div class="mfoot"><span class="mut sm">' + (cur ? daysLeft + ' day' + (daysLeft === 1 ? '' : 's') + ' to go' : periodLabel(mk)) + '</span>' + (cur && m.inc ? '<span class="sm">Safe to spend today: <b>' + L.money(safe) + '</b></span>' : '') + '</div></div>';
   var bl = billsDue(t, L.addDays(t, 30));
   h += '<div class="mhr"><div class="ch"><h3>Bills coming up</h3><span class="row"><button class="btn ghost sm" data-act="new" data-c="subs" data-preset=\'{"cat":"Housing","freq":"Monthly"}\'>+ Bill</button><a class="more" href="#/admin/subs">All →</a></span></div>';
-  if (!bl.length) h += '<p class="mut sm">No bills in the next 30 days. Add fixed bills like rent and utilities with their next due date, so Left to spend counts them before you spend.</p>';
+  if (!bl.length) h += '<p class="mut sm">No bills in the next 30 days. Add fixed bills like rent and utilities with their next due date, so Left to spend counts them before you spend. Debts with a monthly payment and due day show up here too.</p>';
   else h += '<div class="bills">' + bl.slice(0, 6).map(function (x) {
     var n = Math.round((L.parse(x.renew) - L.parse(t)) / 864e5);
     return '<div class="bill"><button class="bck" data-act="billpaid" data-id="' + esc(x.id) + '" aria-label="Mark ' + esc(x.name) + ' paid"></button><span class="grow">' + esc(x.name) + '</span><span class="chip ' + (n <= 2 ? 'warm' : 'sky') + '">' + (n === 0 ? 'Today' : 'In ' + n + ' day' + (n === 1 ? '' : 's')) + '</span><b>' + L.money(L.toVnd(x.amount, x.cur)) + '</b></div>';
@@ -730,7 +743,14 @@ function moneyHero(mk, m) {
   return h + '</div></section>';
 }
 L.acts.billpaid = function (el) {
-  var x = L.get('subs', el.dataset.id); if (!x) return;
+  var id = el.dataset.id;
+  if (id.indexOf('debt:') === 0) {
+    var pp = id.split(':'), dbt = L.get('debts', pp[1]); if (!dbt) return;
+    L.save('debtpay', { debt: dbt.id, amount: L.num(dbt.monthly), date: L.today(), due: pp[2] }, true);
+    L.save('expense', { name: dbt.name, amount: L.num(dbt.monthly), cur: 'VND', date: L.today(), cat: 'Debt repayment', type: 'Fixed' });
+    L.flash('Paid. Logged under Debts and Expenses'); return;
+  }
+  var x = L.get('subs', id); if (!x) return;
   L.save('expense', { name: x.name, amount: x.amount, cur: x.cur || 'VND', date: L.today(), cat: x.cat || 'Subscriptions', type: 'Fixed', method: x.method || '' }, true);
   var d = L.parse(x.renew); if (x.freq === 'Yearly') d.setFullYear(d.getFullYear() + 1); else if (x.freq === 'Weekly') d.setDate(d.getDate() + 7); else d.setMonth(d.getMonth() + 1);
   x.renew = L.ymd(d); L.save('subs', x); L.flash('Paid. Added to expenses');

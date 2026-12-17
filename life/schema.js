@@ -212,7 +212,7 @@ C.dkb = { label: 'Design knowledge', one: 'Entry', title: 'title', views: ['list
 
 /* ---------- Finance ---------- */
 var INC = ['Primary Employment', 'Freelance', 'Side Hustle', 'Passive Income', 'Other Income'];
-var EXP = ['Housing', 'Food & Groceries', 'Transportation', 'Shopping', 'Health & Fitness', 'Beauty & Self-care', 'Entertainment', 'Education', 'Subscriptions', 'Family', 'Gifts', 'Travel', 'Work Tools', 'Other'];
+var EXP = ['Housing', 'Food & Groceries', 'Transportation', 'Shopping', 'Health & Fitness', 'Beauty & Self-care', 'Entertainment', 'Education', 'Subscriptions', 'Family', 'Gifts', 'Travel', 'Work Tools', 'Debt repayment', 'Other'];
 L.INC = INC; L.EXP = EXP;
 C.income = { label: 'Income', one: 'Income', title: 'name', views: ['list', 'table'], filters: ['cat'],
   fields: [
@@ -254,7 +254,7 @@ C.savings = { label: 'Savings goals', one: 'Savings goal', title: 'name', views:
 C.debts = { label: 'Debts', one: 'Debt', title: 'name', views: ['list'],
   fields: [
     { k: 'name', l: 'Debt', req: true }, { k: 'original', l: 'Original amount', t: 'money', req: true }, { k: 'rate', l: 'Interest rate % / year', t: 'num' },
-    { k: 'monthly', l: 'Monthly payment', t: 'money' }, { k: 'dueDay', l: 'Due day of month', t: 'num' }, { k: 'start', l: 'Start date', t: 'date' },
+    { k: 'monthly', l: 'Monthly payment', t: 'money' }, { k: 'dueDay', l: 'Due day of month', t: 'num', help: 'with Monthly payment, shows in Finance as a bill' }, { k: 'start', l: 'Start date', t: 'date' },
     { k: 'note', l: 'Notes', t: 'long', rows: 2 }
   ],
   links: ['debtpay'],
