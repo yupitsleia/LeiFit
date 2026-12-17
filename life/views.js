@@ -156,7 +156,8 @@ function habitPct(from, to) {
 function monthTotals(mk) {
   var inc = L.all('income').filter(function (x) { return String(x.date).slice(0, 7) === mk; }), exp = L.all('expense').filter(function (x) { return String(x.date).slice(0, 7) === mk; });
   var i = L.sum(inc, function (x) { return L.toVnd(x.amount, x.cur); }), e = L.sum(exp, function (x) { return L.toVnd(x.amount, x.cur); });
-  return { inc: i, exp: e, net: i - e, incRows: inc, expRows: exp };
+  var sv = L.all('savetx').filter(function (x) { return String(x.date).slice(0, 7) === mk; }), sd = L.sum(sv, function (x) { return x.amount; });
+  return { inc: i, exp: e, net: i - e, incRows: inc, expRows: exp, saved: sd, savRows: sv };
 }
 L.monthTotals = monthTotals;
 /* Pay period: month can start on pay day (Settings payDay, 1-28). Key = YYYY-MM of the period's first day. */
@@ -168,7 +169,8 @@ function periodTotals(mk) {
   var r = periodRange(mk), inR = function (x) { var d = String(x.date).slice(0, 10); return d >= r.from && d <= r.to; };
   var inc = L.all('income').filter(inR), exp = L.all('expense').filter(inR);
   var i = L.sum(inc, function (x) { return L.toVnd(x.amount, x.cur); }), e = L.sum(exp, function (x) { return L.toVnd(x.amount, x.cur); });
-  return { inc: i, exp: e, net: i - e, incRows: inc, expRows: exp };
+  var sv = L.all('savetx').filter(inR), sd = L.sum(sv, function (x) { return x.amount; });
+  return { inc: i, exp: e, net: i - e, incRows: inc, expRows: exp, saved: sd, savRows: sv };
 }
 function weekTop(mon) { return L.get('weekly', mon) || { id: mon, items: [] }; }
 
@@ -369,7 +371,7 @@ WID.projects = function () {
 };
 WID.finance = function () {
   var mk = L.monthKey(), m = monthTotals(mk);
-  var sav = L.all('savings').filter(function (x) { return x.status !== 'Done'; }), sTot = L.sum(L.all('savings'), function (x) { return x.current; });
+  var sav = L.all('savings').filter(function (x) { return x.status !== 'Done'; }), sTot = L.sum(L.all('savings'), function (x) { return C.savings.saved(x); });
   var debt = L.sum(L.all('debts'), function (x) { return Math.max(0, L.num(x.original) - C.debts.paid(x)); });
   return '<section class="card"><div class="ch"><h3>Finance · ' + L.MON[+mk.slice(5) - 1] + '</h3><a href="#/finance" class="more">Open →</a></div><div class="stats"><div><small>Income</small><b class="pos">' + L.money(m.inc) + '</b></div><div><small>Expenses</small><b class="neg">' + L.money(m.exp) + '</b></div><div><small>Net</small><b>' + L.money(m.net) + '</b></div><div><small>Saved</small><b>' + L.money(sTot) + '</b></div>' + (debt ? '<div><small>Debt left</small><b>' + L.money(debt) + '</b></div>' : '') + '</div>' + (sav[0] ? '<div class="mt sm">' + esc(sav[0].name) + ' ' + L.barp(L.prog('savings', sav[0])) + '</div>' : '') + '</section>';
 };
@@ -804,8 +806,8 @@ SCREENS.finance = function (tab) {
     return h + '</section>';
   }
   if (tab === 'savings') {
-    var sv = L.all('savings'); var tot = L.sum(sv, function (x) { return x.current; });
-    return '<section class="card"><div class="stats"><div><small>Total saved</small><b>' + L.money(tot) + '</b></div><div><small>Goals</small><b>' + sv.length + '</b></div><div><small>Monthly contribution</small><b>' + L.money(L.sum(sv.filter(function (x) { return x.status === 'Active'; }), function (x) { return x.monthly; })) + '</b></div></div></section>' + L.collView('sav', 'savings', {}) + '<p class="mut sm mt">Update “Saved so far” when you move money into savings.</p>';
+    var sv = L.all('savings'); var tot = L.sum(sv, function (x) { return C.savings.saved(x); });
+    return '<section class="card"><div class="stats"><div><small>Total saved</small><b>' + L.money(tot) + '</b></div><div><small>Goals</small><b>' + sv.length + '</b></div><div><small>Monthly contribution</small><b>' + L.money(L.sum(sv.filter(function (x) { return x.status === 'Active'; }), function (x) { return x.monthly; })) + '</b></div><div class="msave"><button class="btn" data-act="new" data-c="savetx">+ Transfer to savings</button></div></div></section>' + L.collView('sav', 'savings', {}) + '<p class="mut sm mt">Each time you move money into savings, log a transfer. It fills the goal and comes off Left to spend, without counting as spending.</p>' + (L.all('savetx').length ? '<section class="card mt"><div class="ch"><h3>Transfers</h3></div><div class="mini">' + L.all('savetx').sort(C.savetx.sort).slice(0, 12).map(function (x) { return '<div class="mrow"><a data-act="open" data-c="savetx" data-id="' + esc(x.id) + '"><b>' + L.money(x.amount) + '</b> → ' + esc(x.goal ? L.refName('savings', x.goal) : 'Savings') + '</a><span class="grow"></span><span class="sub">' + L.fdate(x.date) + '</span></div>'; }).join('') + '</div></section>' : '');
   }
   if (tab === 'debts') {
     var ds = L.all('debts'), out = L.sum(ds, function (x) { return Math.max(0, L.num(x.original) - C.debts.paid(x)); }), paid = L.sum(ds, function (x) { return C.debts.paid(x); });
@@ -820,7 +822,7 @@ function financeOverview() {
   var pdSel = '<label class="pdsel sm mut">Month starts on day <select id="payDay" aria-label="Pay day">' + Array.apply(null, Array(28)).map(function (_, i) { return '<option' + (i + 1 === pd ? ' selected' : '') + '>' + (i + 1) + '</option>'; }).join('') + '</select></label>';
   var h = '<div class="daynav"><button class="btn ghost sm" data-act="finm" data-n="-1">‹</button><b>' + periodLabel(mk) + '</b><button class="btn ghost sm" data-act="finm" data-n="1">›</button>' + pdSel + '<span class="grow"></span><button class="btn sm" data-act="new" data-c="expense">+ Expense</button><button class="btn ghost sm" data-act="new" data-c="income">+ Income</button></div>';
   var fixed = L.sum(m.expRows.filter(function (x) { return x.type === 'Fixed'; }), function (x) { return L.toVnd(x.amount, x.cur); });
-  var sr = m.inc ? Math.round(100 * m.net / m.inc) : null;
+  var sr = m.inc ? Math.round(100 * (m.saved ? m.saved : m.net) / m.inc) : null;
   h += moneyHero(mk, m);
   h += '<section class="card"><div class="stats big"><div><small>Income</small><b class="pos">' + L.moneyFull(m.inc) + '</b></div><div><small>Expenses</small><b class="neg">' + L.moneyFull(m.exp) + '</b></div><div><small>Net cash flow</small><b>' + L.moneyFull(m.net) + '</b></div><div><small>Savings rate</small><b>' + (sr == null ? '—' : sr + '%') + '</b></div></div></section>';
   var cats = {}; m.expRows.forEach(function (x) { cats[x.cat || 'Other'] = (cats[x.cat || 'Other'] || 0) + L.toVnd(x.amount, x.cur); });
@@ -860,14 +862,14 @@ function moneyHero(mk, m) {
   var dim = Math.round((L.parse(r.to) - L.parse(r.from)) / 864e5) + 1;
   var today = cur ? Math.round((L.parse(t) - L.parse(r.from)) / 864e5) + 1 : (r.to < t ? dim + 1 : 0);
   var bills = cur ? billsDue(t, r.to) : [], billSum = L.sum(bills, function (x) { return L.toVnd(x.amount, x.cur); });
-  var left = m.inc - m.exp - billSum, daysLeft = cur ? dim - today + 1 : 0, safe = daysLeft ? Math.max(0, left) / daysLeft : 0;
+  var left = m.inc - m.exp - billSum - (m.saved || 0), daysLeft = cur ? dim - today + 1 : 0, safe = daysLeft ? Math.max(0, left) / daysLeft : 0;
   var ticks = ''; for (var d = 1; d <= dim; d++) ticks += '<i class="' + (d < today ? 'p' : d === today ? 'n' : '') + '"></i>';
-  var mood = !m.inc ? '' : left < 0 ? 'Over by ' + L.money(-left) : vSpent(m) <= (m.inc - (m.exp - vSpent(m)) - billSum) * (today / dim) ? 'You\'re doing fine' : 'Spending a bit fast';
+  var mood = !m.inc ? '' : left < 0 ? 'Over by ' + L.money(-left) : vSpent(m) <= (m.inc - (m.exp - vSpent(m)) - billSum - (m.saved || 0)) * (today / dim) ? 'You\'re doing fine' : 'Spending a bit fast';
   var when = cur ? (r.pd === 1 ? 'this month' : 'this pay period') : 'in ' + periodLabel(mk);
   var h = '<section class="card mhero"><div class="mhl"><div class="mhtop"><small>Left to spend</small>' + (mood ? '<span class="mood">' + mood + '</span>' : '') + '</div>';
   if (!m.inc) h += '<b class="mbig">–</b><p class="mut">Add the income for this period to see what\'s left. <a data-act="new" data-c="income">+ Income</a></p>';
-  else h += '<b class="mbig' + (left < 0 ? ' neg' : '') + '">' + L.moneyFull(left) + '</b><p class="mut">of the ' + L.moneyFull(m.inc) + ' that came in ' + when + (billSum ? ', after bills' : '') + '</p>';
-  h += '<div class="stats"><div><b>' + L.money(m.exp) + '</b><small>Spent so far</small></div>' + (cur ? '<div><b>' + L.money(billSum) + '</b><small>Bills still to pay</small></div>' : '') + '</div>';
+  else h += '<b class="mbig' + (left < 0 ? ' neg' : '') + '">' + L.moneyFull(left) + '</b><p class="mut">of the ' + L.moneyFull(m.inc) + ' that came in ' + when + (billSum || m.saved ? ', after ' + (billSum ? 'bills' : '') + (billSum && m.saved ? ' and ' : '') + (m.saved ? 'savings' : '') : '') + '</p>';
+  h += '<div class="stats"><div><b>' + L.money(m.exp) + '</b><small>Spent so far</small></div>' + (cur ? '<div><b>' + L.money(billSum) + '</b><small>Bills still to pay</small></div>' : '') + '<div><b>' + L.money(m.saved || 0) + '</b><small>Put into savings</small></div><div class="msave"><button class="btn ghost sm" data-act="new" data-c="savetx">+ Save</button></div></div>';
   h += '<div class="mticks" aria-hidden="true">' + ticks + '</div>';
   h += '<div class="mfoot"><span class="mut sm">' + (cur ? daysLeft + ' day' + (daysLeft === 1 ? '' : 's') + ' to go' : periodLabel(mk)) + '</span>' + (cur && m.inc ? '<span class="sm">Safe to spend today: <b>' + L.money(safe) + '</b></span>' : '') + '</div></div>';
   var bl = billsDue(t, L.addDays(t, 30));

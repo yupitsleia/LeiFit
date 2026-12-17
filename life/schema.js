@@ -247,16 +247,22 @@ C.budgets = { label: 'Monthly budgets', one: 'Budget', title: 'cat', views: ['li
   fields: [{ k: 'cat', l: 'Category', t: 'select', o: EXP, req: true }, { k: 'amount', l: 'Monthly limit', t: 'money', req: true }],
   sub: function (r) { return L.money(r.amount) + ' / month'; }
 };
+C.savetx = { label: 'Savings transfers', one: 'Transfer to savings', title: 'amount', titleFn: function (r) { return L.money(r.amount) + ' → ' + (r.goal ? L.refName('savings', r.goal) : 'Savings'); },
+  fields: [{ k: 'amount', l: 'Amount', t: 'money', req: true }, { k: 'goal', l: 'Into', t: 'ref', r: 'savings', help: 'pick a savings goal, e.g. Túi Thần Tài' }, { k: 'date', l: 'Date', t: 'date', def: L.today, req: true }, { k: 'note', l: 'Note' }],
+  sort: function (a, b) { return String(b.date).localeCompare(a.date); }
+};
 C.savings = { label: 'Savings goals', one: 'Savings goal', title: 'name', views: ['list'],
   fields: [
-    { k: 'name', l: 'Goal', req: true }, { k: 'target', l: 'Target amount', t: 'money', req: true }, { k: 'current', l: 'Saved so far', t: 'money' },
+    { k: 'name', l: 'Goal', req: true }, { k: 'target', l: 'Target amount', t: 'money', req: true }, { k: 'current', l: 'Already saved before', t: 'money', help: 'what was in it before you started logging transfers' },
     { k: 'date', l: 'Target date', t: 'date' }, { k: 'monthly', l: 'Monthly contribution', t: 'money' },
     { k: 'status', l: 'Status', t: 'select', o: ['Active', 'Paused', 'Done'], def: 'Active' }, { k: 'note', l: 'Notes', t: 'long', rows: 2 }
   ],
-  prog: function (r) { return pctOf(L.num(r.current), L.num(r.target)); },
+  links: ['savetx'],
+  saved: function (r) { return L.num(r.current) + L.sum(L.all('savetx').filter(function (t) { return t.goal === r.id; }), function (t) { return t.amount; }); },
+  prog: function (r) { return pctOf(C.savings.saved(r), L.num(r.target)); },
   sub: function (r) {
-    var left = L.num(r.target) - L.num(r.current), m = L.num(r.monthly), eta = m > 0 && left > 0 ? Math.ceil(left / m) + ' months at this pace' : '';
-    return j([L.money(r.current) + ' of ' + L.money(r.target), r.date ? 'by ' + L.fdate(r.date) : '', eta]);
+    var left = L.num(r.target) - C.savings.saved(r), m = L.num(r.monthly), eta = m > 0 && left > 0 ? Math.ceil(left / m) + ' months at this pace' : '';
+    return j([L.money(C.savings.saved(r)) + ' of ' + L.money(r.target), r.date ? 'by ' + L.fdate(r.date) : '', eta]);
   }
 };
 C.debts = { label: 'Debts', one: 'Debt', title: 'name', views: ['list'],
