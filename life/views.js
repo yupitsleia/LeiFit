@@ -645,7 +645,14 @@ SCREENS.finance = function (tab) {
     var mk = L.monthKey(), m = monthTotals(mk), b = L.all('budgets');
     var h = '<p class="lead">Set a monthly limit for the categories you want to watch. Bars show this month\'s spend against the limit.</p>';
     h += '<section class="card"><div class="ch"><h3>' + L.fmonth(mk) + '</h3><button class="btn sm" data-act="new" data-c="budgets">+ Budget</button></div>';
-    h += b.length ? L.barChart(b.map(function (x) { var s = L.sum(m.expRows.filter(function (e) { return e.cat === x.cat; }), function (e) { return L.toVnd(e.amount, e.cur); }); return { label: x.cat, v: s, v2: x.amount, color: s > L.num(x.amount) ? 'var(--merlot)' : null, id: x.id }; }), { fmt: L.money }) + '<div class="mini mt">' + b.map(function (x) { return L.miniRow('budgets', x); }).join('') + '</div>' : '<p class="mut sm">No budgets yet.</p>';
+    var rows = b.map(function (x) { var sp = L.sum(m.expRows.filter(function (e) { return e.cat === x.cat; }), function (e) { return L.toVnd(e.amount, e.cur); }); return { x: x, sp: sp, lim: L.num(x.amount) }; });
+    var tl = L.sum(rows, function (r) { return r.lim; }), ts = L.sum(rows, function (r) { return r.sp; });
+    if (rows.length) h = h.replace('<button class="btn sm" data-act="new" data-c="budgets">', '<span class="mut sm">' + L.money(Math.max(0, tl - ts)) + ' left of ' + L.money(tl) + '</span><button class="btn sm" data-act="new" data-c="budgets">');
+    h += rows.length ? '<div class="buds">' + rows.map(function (r) {
+      var over = r.sp > r.lim, p = r.lim ? Math.min(100, 100 * r.sp / r.lim) : 0;
+      return '<a class="bud' + (over ? ' over' : '') + '" data-act="open" data-c="budgets" data-id="' + esc(r.x.id) + '"><div class="budh"><b>' + esc(r.x.cat) + '</b><span class="chip ' + (over ? 'warm' : 'sky') + '">' + L.money(Math.abs(r.lim - r.sp)) + (over ? ' over' : ' left') + '</span></div>' +
+        '<div class="ytrack" role="img" aria-label="' + Math.round(p) + '% of budget used"><div class="yfill" style="width:' + p + '%"></div></div><small class="mut">' + L.money(r.sp) + ' spent of ' + L.money(r.lim) + '</small></a>';
+    }).join('') + '</div>' : '<p class="mut sm">No budgets yet.</p>';
     return h + '</section>';
   }
   if (tab === 'savings') {

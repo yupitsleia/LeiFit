@@ -494,3 +494,12 @@ svg.line .tgt{stroke:var(--esp);stroke-dasharray:4 4;stroke-width:1}
 .htab{border-spacing:3px 6px}.hd{width:24px;height:24px}
 @media (max-width:760px){.hd{width:30px;height:30px}}
 @media (max-width:760px){.htab .htn{min-width:92px;max-width:92px;padding-right:6px}.htab tbody .htn a{font-size:var(--fs-small)}.htab tbody .htn small{display:none}.hd{width:28px;height:28px}.htab .htc{padding-left:4px}}
+/* budgets */
+.buds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 32px;margin-top:6px}
+.bud{display:block;color:var(--esp);text-decoration:none;cursor:pointer}
+.bud:hover{text-decoration:none}.bud:hover b{text-decoration:underline;text-underline-offset:3px}
+.budh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.budh b{font-weight:600}
+.bud .ytrack{margin:10px 0 6px}
+.bud.over .yfill{background:var(--esp)}
+@media (max-width:760px){.buds{grid-template-columns:1fr;gap:18px}}
