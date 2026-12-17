@@ -363,7 +363,7 @@ L.nextDate = function (r) {
 };
 
 /* ---------- Hobbies ---------- */
-C.books = { label: 'Books', one: 'Book', title: 'name', views: ['board', 'gallery', 'table'], group: 'status', img: 'cover', filters: ['genre'],
+C.books = { label: 'Books', one: 'Book', title: 'name', views: ['board', 'gallery', 'table'], group: 'status', img: 'cover', tall: true, filters: ['genre'],
   fields: [
     { k: 'name', l: 'Book', req: true }, { k: 'author', l: 'Author' }, { k: 'genre', l: 'Genre' },
     { k: 'status', l: 'Shelf', t: 'select', o: ['Wishlist', 'Reading', 'Read'], def: 'Wishlist' },

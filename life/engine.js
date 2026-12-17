@@ -217,7 +217,7 @@ L.refreshView = function (key) { var o = L._cvOpts && L._cvOpts[key]; var b = do
 
 function cardHtml(c, r, opts) {
   var spec = L.C[c], p = L.prog(c, r), sub = spec.sub ? spec.sub(r) : '';
-  var img = spec.img && r[spec.img] ? '<img data-img="' + esc(r[spec.img]) + '" class="cimg" alt="">' : '';
+  var img = spec.img && r[spec.img] ? '<img data-img="' + esc(r[spec.img]) + '" class="cimg' + (spec.tall ? ' tall' : '') + '" alt="">' : '';
   var chk = spec.check ? '<input type="checkbox" class="ck" data-act="tick" data-c="' + c + '" data-id="' + esc(r.id) + '"' + (spec.check.is(r) ? ' checked' : '') + ' aria-label="Done">' : '';
   return '<div class="card rec' + (spec.check && spec.check.is(r) ? ' done' : '') + '" data-act="open" data-c="' + c + '" data-id="' + esc(r.id) + '">' + chk + img + '<div class="rb"><b>' + esc(titleOf(c, r)) + '</b>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + (p != null ? '<div class="pr">' + L.bar(p) + '<small>' + p + '%</small></div>' : '') + '</div></div>';
 }
@@ -254,7 +254,7 @@ function boardView(c, rows, opts) {
 }
 function galleryView(c, rows) {
   var spec = L.C[c];
-  return '<div class="gallery">' + rows.map(function (r) {
+  return '<div class="gallery' + (spec.tall ? ' tall' : '') + '">' + rows.map(function (r) {
     var im = spec.img && r[spec.img];
     return '<div class="gcard" data-act="open" data-c="' + c + '" data-id="' + esc(r.id) + '">' + (im ? '<img data-img="' + esc(im) + '" alt="">' : '<div class="gph">' + esc(titleOf(c, r).slice(0, 1)) + '</div>') + '<b>' + esc(titleOf(c, r)) + '</b>' + (spec.sub ? '<div class="sub">' + spec.sub(r) + '</div>' : '') + '</div>';
   }).join('') + '</div>';
