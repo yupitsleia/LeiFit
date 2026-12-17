@@ -5,7 +5,8 @@ var L = window.L, C = L.C, esc = L.esc, $ = L.$;
 
 var MODS = [
   { id: 'dash', name: 'Dashboard', ic: '⌂' },
-  { id: 'plan', name: 'Planner', ic: '▦', tabs: [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['tasks', 'Tasks'], ['goals', 'Goals & projects'], ['areas', 'Life areas'], ['habits', 'Habits'], ['vision', 'Vision board'], ['review', 'Review'], ['inbox', 'Inbox']] },
+  { id: 'plan', name: 'Planner', ic: '▦', tabs: [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['tasks', 'Tasks'], ['goals', 'Goals & projects'], ['areas', 'Life areas'], ['habits', 'Habits'], ['review', 'Review'], ['inbox', 'Inbox']] },
+  { id: 'vision', name: 'Vision board', ic: '✧' },
   { id: 'career', name: 'Career', ic: '✎', tabs: [['portfolio', 'Portfolio'], ['freelance', 'Freelance'], ['clients', 'Clients'], ['docs', 'Documents'], ['dkb', 'Design knowledge']] },
   { id: 'finance', name: 'Finance', ic: '₫', tabs: [['overview', 'Overview'], ['expense', 'Expenses'], ['income', 'Income'], ['budgets', 'Budgets'], ['savings', 'Savings'], ['debts', 'Debts']] },
   { id: 'side', name: 'Side Hustle', ic: '◈', tabs: [['streams', 'Income streams'], ['perf', 'Performance'], ['ideas', 'Ideas & research']] },
@@ -226,6 +227,7 @@ L.WIDGETS = WIDGETS;
 function widgetOrder() { var s = L.settings().widgets; var all = WIDGETS.map(function (w) { return w[0]; }); if (!s) return all.map(function (k) { return { k: k, on: true }; }); var seen = {}; var out = s.filter(function (x) { if (all.indexOf(x.k) < 0 || seen[x.k]) return false; seen[x.k] = 1; return true; }); all.forEach(function (k, i) { if (!seen[k]) out.splice(Math.min(i, out.length), 0, { k: k, on: true }); }); return out; }
 L.widgetOrder = widgetOrder;
 
+SCREENS.vision = function () { return PLAN.vision(); };
 SCREENS.dash = function () {
   var d = new Date(), y = d.getFullYear(), hr = d.getHours();
   var greet = hr < 11 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
@@ -568,7 +570,7 @@ L.acts.vmulti = function () {
 WID.vision = function () {
   var rs = L.all('vision').filter(function (x) { return x.photo; }).sort(C.vision.sort).slice(0, 6);
   if (!rs.length) return '';
-  return '<section class="card"><div class="ch"><h3>Vision board</h3><a class="more" href="#/plan/vision">Open →</a></div><div class="vstrip">' + rs.map(visionTile).join('') + '</div></section>';
+  return '<section class="card"><div class="ch"><h3>Vision board</h3><a class="more" href="#/vision">Open →</a></div><div class="vstrip">' + rs.map(visionTile).join('') + '</div></section>';
 };
 PLAN.inbox = function () {
   var k = L.all('kb').filter(function (x) { return x.cat === 'Inbox'; });
