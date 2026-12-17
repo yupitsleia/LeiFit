@@ -36,15 +36,13 @@
 
   /* ---- 4. Accent + status --------------------------------------------- */
   --accent:#9c4560;        /* warm chip text (High, Unpaid): 5.2:1 on its chip */
-  --accent-soft:#e39ab1;   /* input focus border, stars, card hover border */
   --danger:#a3485f;        /* overdue, negative money, delete */
   --danger-line:#e4b7c4;
   --success:#3f7a46;       /* positive money */
   --soon:#a6650f;          /* due soon */
 
-  /* ---- 5. Legacy colours NOT in the brand palette (review these) ----- */
-  --sage:#9fbf9a; --sage-tint:#e5efe2; --sage-line:#cfe0cb; --sage-text:#3f6b3c;
-  --lilac:#d9c8ec; --peach:#f5c3a3; --crystal:#A6C9E0; --sky-deep:#8fb6ee; --sky-text:#2c5a8c;
+  /* ---- 5. Area colour options (all brand) ---------------------------- */
+  --area-pink:var(--rosemist); --area-sky:var(--cloudysky); --area-butter:var(--buttercream); --area-espresso:var(--espresso);
 
   /* ---- 6. Roles (what components use) -------------------------------- */
   /* Calm by default: surfaces are ivory/paper, structure is espresso.
@@ -68,10 +66,26 @@
   --habit-rose:var(--rosemist);    --habit-rose-off:var(--rose-tint-2);
   --habit-butter:var(--buttercream); --habit-butter-off:var(--butter-tint-2);
   --habit-espresso:var(--espresso); --habit-espresso-off:var(--espresso-tint);
-  --chart-1:var(--sage); --chart-2:var(--accent-soft); --chart-3:var(--cloudysky);
+  --chart-1:var(--cloudysky); --chart-2:var(--rosemist); --chart-3:var(--espresso);
 
   /* ---- 7. Shape, depth, type ------------------------------------------ */
-  --r:14px;
+  /* Corner radius scale */
+  --r-xs:4px;    /* tiny squares, habit cells */
+  --r-sm:8px;    /* chips, small controls */
+  --r-md:12px;   /* inputs, menu items, notes */
+  --r:16px;      /* cards */
+  --r-lg:20px;   /* hero, sheets */
+  --r-pill:999px;/* buttons, bars, rings */
+  /* Type scale */
+  --fs-micro:11px;   /* month letters, tiny tags */
+  --fs-small:13px;   /* hints, chips, meta */
+  --fs-body:15px;    /* body, buttons, menu */
+  --fs-input:16px;   /* form fields (16+ stops iPhone zoom) */
+  --fs-lead:18px;    /* card titles, emphasised text */
+  --fs-title:22px;   /* section titles */
+  --fs-head:28px;    /* page titles, big numbers */
+  --fs-display:36px; /* ring %, large figures */
+  --fs-hero:52px;    /* dashboard headline */
   --sh:0 1px 2px rgba(var(--esp-rgb),.06),0 6px 18px rgba(var(--esp-rgb),.05);
   --head:'Plus Jakarta Sans','DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
   --sans:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
@@ -81,9 +95,9 @@
   --esp:var(--espresso); --esp2:var(--espresso-2); --ink:var(--espresso); --wine:var(--espresso);
   --mut:var(--muted); --line:var(--hairline); --line2:var(--hairline-2);
   --ivory:var(--ivoryhearth); --paper:var(--paperwhite);
-  --pink:var(--rosemist); --pink2:var(--rose-tint-2); --rose:var(--accent-soft);
+  --pink:var(--rosemist); --pink2:var(--rose-tint-2);
   --sky:var(--cloudysky); --cloudy:var(--cloudysky); --sky2:var(--sky-tint-2);
   --butter:var(--buttercream); --butter2:var(--butter-tint);
-  --sage2:var(--sage-tint); --merlot:var(--danger); --acc:var(--accent);
+  --merlot:var(--danger); --acc:var(--accent);
   --pfill:var(--progress-fill); --ptrack:var(--progress-track);
 }

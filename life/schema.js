@@ -18,7 +18,7 @@ C.areas = { label: 'Life areas', one: 'Area', title: 'name', views: ['list'],
     { k: 'vision', l: 'Who I want to be in this area', t: 'long', rows: 2 },
     { k: 'focus', l: 'Focus this quarter', t: 'check', cl: 'One of my top 3 this quarter' },
     { k: 'check', l: 'Weekly check-in question', ph: 'e.g. Did I call Mom this week?', help: 'asked in your weekly review' },
-    { k: 'color', l: 'Color', t: 'select', o: ['Pink', 'Sky', 'Butter', 'Sage', 'Lilac', 'Peach', 'Espresso'] },
+    { k: 'color', l: 'Color', t: 'select', o: ['Pink', 'Sky', 'Butter', 'Espresso'] },
     { k: 'order', l: 'Order', t: 'num', hide: true }
   ],
   links: ['goals', 'projects', 'tasks'],

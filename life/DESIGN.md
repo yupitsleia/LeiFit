@@ -42,15 +42,23 @@ Calm by default: almost everything is Ivory, Paper and Espresso. Colour is kept 
 
 ## Neutrals, accent, status
 
-`--muted` #6E5C52 (hints), `--hairline` #E7DCCD (borders), `--hairline-2` #D8C9B5 (input borders), `--accent` #9C4560 (warm chip text), `--accent-soft` #E39AB1 (focus border, stars), `--danger` #A3485F (overdue, negative money), `--danger-line` #E4B7C4, `--success` #3F7A46 (positive money), `--soon` #A6650F (due soon).
+`--muted` #6E5C52 (hints), `--hairline` #E7DCCD (borders), `--hairline-2` #D8C9B5 (input borders), `--accent` #9C4560 (warm chip text), `--danger` #A3485F (overdue, negative money), `--danger-line` #E4B7C4, `--success` #3F7A46 (positive money), `--soon` #A6650F (due soon).
 
-## Legacy, not in the brand palette
+## Area colour options
 
-Still used by older screens: `--sage` #9FBF9A, `--sage-tint` #E5EFE2, `--sage-line` #CFE0CB, `--sage-text` #3F6B3C (done chips, ticked habits on Today, income in charts), `--lilac` #D9C8EC and `--peach` #F5C3A3 (Life area colour options), `--crystal` #A6C9E0 (photo placeholder), `--sky-deep` #8FB6EE (reviewed month segment), `--sky-text` #2C5A8C (sky chip text), `--accent-soft` #E39AB1 (stars, a second pink). These are the next to replace with brand colours.
+Life areas can be Pink (Rose Mist), Sky, Butter or Espresso. Areas saved earlier as Sage, Lilac or Peach show as Sky, Pink and Butter. No colour outside the brand palette is used anywhere.
+
+## Type scale
+
+`--fs-micro` 11, `--fs-small` 13, `--fs-body` 15, `--fs-input` 16 (form fields, stops iPhone zoom), `--fs-lead` 18, `--fs-title` 22, `--fs-head` 28, `--fs-display` 36, `--fs-hero` 52. Every font size in app.css uses one of these.
+
+## Corner radius
+
+`--r-xs` 4, `--r-sm` 8, `--r-md` 12, `--r` 16 (cards), `--r-lg` 20, `--r-pill` 999.
 
 ## Roles
 
-Components point at roles, and roles point at palette colours: `--link`, `--nav-active`, `--cta`, `--focus`, `--hover`, `--priority-card`, `--highlight`, `--area-default`, `--brand-script`, `--progress-fill`, `--progress-track`, `--habit-sky|rose|butter|espresso` with an `-off` tint for missed days, `--chart-1..3`.
+Components point at roles, and roles point at palette colours: `--link`, `--nav-active`, `--cta`, `--focus`, `--hover`, `--priority-card`, `--highlight`, `--area-default`, `--brand-script`, `--progress-fill`, `--progress-track`, `--habit-sky|rose|butter|espresso` with an `-off` tint for missed days, `--chart-1..3` (Sky, Rose, Espresso), `--area-*`.
 
 ## Type
 

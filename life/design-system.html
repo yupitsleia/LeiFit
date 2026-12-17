@@ -37,6 +37,12 @@ h2{font:800 22px var(--head);letter-spacing:-.02em;margin:40px 0 4px;color:var(-
 <header><h1><span>Leia's</span>Journey 2027 · Design system</h1></header>
 <p class="lead">Every colour the app uses, read live from <code>life/tokens.css</code>. To change a colour, edit its value in that one file and the app and this page both follow. Each swatch shows how readable text is on it (4.5:1 or more is comfortable for small text) and how much it stands out from the page.</p>
 <div id="out"><p class="sdesc">Loading tokens…</p></div>
+<h2>Type scale</h2>
+<p class="sdesc">Nine sizes. Every font size in the app is one of these.</p>
+<div class="type" id="fsx"></div>
+<h2>Corner radius</h2>
+<p class="sdesc">Five steps plus pill.</p>
+<div class="grid" id="rdx"></div>
 <h2>Type</h2>
 <p class="sdesc">Three families, all from Google Fonts.</p>
 <div class="type">
@@ -59,7 +65,7 @@ h2{font:800 22px var(--head);letter-spacing:-.02em;margin:40px 0 4px;color:var(-
     '2': 'Lighter and darker steps of the brand colours, for backgrounds, borders and missed states.',
     '3': 'Quiet colours for hints and lines.',
     '4': 'Links, warnings and money states.',
-    '5': 'Older colours that are not in the brand palette. Kept so nothing changes by surprise; swap them for brand colours when ready.',
+    '5': 'The colours you can pick for a life area. Old choices (Sage, Lilac, Peach) show as the nearest brand colour.',
     '6': 'Which colour each component uses. Point a role at a different brand colour to restyle that part of the app.'
   };
   fetch('tokens.css', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (css) {
@@ -67,7 +73,7 @@ h2{font:800 22px var(--head);letter-spacing:-.02em;margin:40px 0 4px;color:var(-
     var h = '', sec = null, open = false;
     css.split('\n').forEach(function (line) {
       var s = line.match(/\/\*\s*-+\s*(\d)\.\s*([^-*]+?)\s*-*\s*\*\//);
-      if (s) { if (open) h += '</div>'; open = false; sec = +s[1] <= 6 ? s[1] : null; if (sec) { h += '<h2>' + esc(s[2]) + '</h2>' + (sec === '5' ? '<p class="warn">' + DESC[sec] + '</p>' : '<p class="sdesc">' + DESC[sec] + '</p>') + '<div class="grid">'; open = true; } return; }
+      if (s) { if (open) h += '</div>'; open = false; sec = +s[1] <= 6 ? s[1] : null; if (sec) { h += '<h2>' + esc(s[2]) + '</h2>' + '<p class="sdesc">' + DESC[sec] + '</p>' + '<div class="grid">'; open = true; } return; }
       if (!sec) return;
       var com = (line.match(/\/\*\s*(.*?)\s*\*\//) || [])[1] || '';
       var decls = line.replace(/\/\*.*?\*\//g, '').split(';');
@@ -83,6 +89,10 @@ h2{font:800 22px var(--head);letter-spacing:-.02em;margin:40px 0 4px;color:var(-
     });
     if (open) h += '</div>';
     document.getElementById('out').innerHTML = h;
+    var fs = '', rd = '';
+    css.replace(/(--fs-[\w-]+)\s*:\s*([\d.]+px);\s*\/\*\s*(.*?)\s*\*\//g, function (_, k, v, d) { fs += '<div><small>' + esc(k) + ' · ' + v + ' · ' + esc(d) + '</small><span style="font:' + (parseFloat(v) > 20 ? '800 ' : '500 ') + 'var(' + k + ') var(--head);letter-spacing:-.02em">Leia\'s Journey 2027</span></div>'; });
+    css.replace(/(--r(?:-[\w]+)?)\s*:\s*([\d.]+px);\s*\/\*\s*(.*?)\s*\*\//g, function (_, k, v, d) { rd += '<div class="sw"><div class="chip" style="background:var(--cloudysky);border-radius:var(' + k + ');margin:12px;height:70px"></div><div class="meta"><b>' + esc(k.slice(2)) + '</b><code>' + v + '</code><p>' + esc(d) + '</p></div></div>'; });
+    document.getElementById('fsx').innerHTML = fs; document.getElementById('rdx').innerHTML = rd;
   }).catch(function () { document.getElementById('out').innerHTML = '<p class="warn">Could not read tokens.css. Open this page from the same folder as the app.</p>'; });
 })();
 </script>
