@@ -88,7 +88,7 @@ L.render = function () {
   }
   var fn = SCREENS[r.m.id];
   try { h += fn ? fn(r.tab, r.arg) : ''; } catch (e) { h += '<div class="card err">Something broke on this screen: ' + esc(e.message) + '</div>'; console.error(e); }
-  var main = $('main'); main.innerHTML = h; L.loadImgs(main); fitAll(main);
+  var main = $('main'); main.innerHTML = h; L.loadImgs(main); fitAll(main); var hw = main.querySelector('.htwrap'); if (hw) hw.scrollLeft = hw.scrollWidth;
   if (L.after) { var a = L.after; L.after = null; a(); }
 };
 
@@ -497,12 +497,30 @@ function habitCard(x, i, weeks) {
     '<span class="hstat"><b>' + st + '</b> day streak</span><span class="hstat"><b>' + (tot ? Math.round(100 * on / tot) + '%' : '–') + '</b> last 4 wks</span></div>' +
     '<div class="hmonths" aria-hidden="true">' + months + '</div><div class="hmgrid" role="group" aria-label="' + esc(x.name) + ', last ' + weeks + ' weeks">' + cells + '</div></article>';
 }
+function habitTable(hs) {
+  var t = L.today(), days = []; for (var k = 29; k >= 0; k--) days.push(L.addDays(t, -k));
+  var h = '<div class="htwrap"><table class="htab"><thead><tr><th class="htn"><span class="sr">Habit</span></th>' + days.map(function (d) { var dt = L.parse(d); return '<th class="' + (d === t ? 'now' : '') + (dt.getDate() === 1 ? ' m1' : '') + '"><small>' + 'MTWTFSS'[(dt.getDay() + 6) % 7] + '</small>' + dt.getDate() + '</th>'; }).join('') + '<th class="htc"><span class="sr">Days done</span></th></tr></thead><tbody>';
+  hs.forEach(function (x, i) {
+    var col = habitColor(x, i), born = String(x.created || '').slice(0, 10), n = 0, row = '';
+    days.forEach(function (d) {
+      var w = L.DOW[(L.parse(d).getDay() + 6) % 7], sched = (x.days || []).indexOf(w) >= 0, done = (hlog(d).done || {})[x.id];
+      if (born && d < born && !done) sched = false; if (done) n++;
+      row += '<td><button class="hd ' + (done ? 'on' : sched ? 'off' : 'rest') + (d === t ? ' now' : '') + '" data-act="hday" data-d="' + d + '" data-id="' + esc(x.id) + '" aria-pressed="' + (done ? 'true' : 'false') + '" aria-label="' + esc(x.name) + ', ' + L.fdate(d) + (done ? ': done' : '') + '"></button></td>';
+    });
+    h += '<tr style="--hc:' + col[0] + ';--ht:' + col[1] + '"' + (x.active === false ? ' class="paused"' : '') + '><th class="htn"><a data-act="open" data-c="habits" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>' + (x.why ? '<small>' + esc(x.why) + '</small>' : '') + '</th>' + row + '<td class="htc"><b>' + n + '</b> day' + (n === 1 ? '' : 's') + '</td></tr>';
+  });
+  return h + '</tbody></table></div>';
+}
 PLAN.habits = function () {
   var hs = L.all('habits').sort(C.habits.sort), mob = window.innerWidth <= 760, avail = window.innerWidth - (mob ? 90 : 236 + 150), weeks = Math.max(10, Math.min(53, Math.floor(avail / (mob ? 19 : 19))));
-  var h = '<p class="lead">Your fixed routines. Tap a square to mark that day done, tap again to undo. They also show up in Today and on the dashboard.</p>';
+  var h = '<p class="lead">Tap a day when you did it. A missed day is just a gap.</p>';
   h += '<section class="card"><div class="ch"><h3>Habits</h3><button class="btn sm" data-act="new" data-c="habits" data-preset=\'{"order":' + (hs.length + 1) + ',"color":"' + HCOLS[hs.length % HCOLS.length] + '"}\'>+ Habit</button></div>';
   if (!hs.length) h += '<p class="mut sm">No habits yet. Add things like Workout, Deep work 5h, Study, Journal.</p>';
-  else h += '<div class="hcards">' + hs.map(function (x, i) { return habitCard(x, i, weeks); }).join('') + '</div><p class="hkey mut sm"><i class="hm on"></i> done <i class="hm off"></i> missed <i class="hm rest"></i> rest day</p>';
+  else {
+    h = h.replace('<div class="ch"><h3>Habits</h3>', '<div class="ch"><h3>Last 30 days</h3>');
+    h += habitTable(hs) + '</section><section class="card"><div class="ch"><h3>The long view</h3><span class="mut sm">' + weeks + ' weeks</span></div>';
+    h += '<div class="hcards">' + hs.map(function (x, i) { return habitCard(x, i, weeks); }).join('') + '</div><p class="hkey mut sm"><i class="hm on"></i> done <i class="hm off"></i> missed <i class="hm rest"></i> rest day</p>';
+  }
   return h + '</section>';
 };
 PLAN.inbox = function () {
@@ -647,6 +665,7 @@ function financeOverview() {
   var h = '<div class="daynav"><button class="btn ghost sm" data-act="finm" data-n="-1">‹</button><b>' + L.fmonth(mk) + '</b><button class="btn ghost sm" data-act="finm" data-n="1">›</button><span class="grow"></span><button class="btn sm" data-act="new" data-c="expense">+ Expense</button><button class="btn ghost sm" data-act="new" data-c="income">+ Income</button></div>';
   var fixed = L.sum(m.expRows.filter(function (x) { return x.type === 'Fixed'; }), function (x) { return L.toVnd(x.amount, x.cur); });
   var sr = m.inc ? Math.round(100 * m.net / m.inc) : null;
+  h += moneyHero(mk, m);
   h += '<section class="card"><div class="stats big"><div><small>Income</small><b class="pos">' + L.moneyFull(m.inc) + '</b></div><div><small>Expenses</small><b class="neg">' + L.moneyFull(m.exp) + '</b></div><div><small>Net cash flow</small><b>' + L.moneyFull(m.net) + '</b></div><div><small>Savings rate</small><b>' + (sr == null ? '—' : sr + '%') + '</b></div></div></section>';
   var cats = {}; m.expRows.forEach(function (x) { cats[x.cat || 'Other'] = (cats[x.cat || 'Other'] || 0) + L.toVnd(x.amount, x.cur); });
   var bud = {}; L.all('budgets').forEach(function (b) { bud[b.cat] = L.num(b.amount); });
@@ -660,6 +679,41 @@ function financeOverview() {
   h += '<section class="card"><div class="ch"><h3>Recent transactions</h3><a class="more" href="#/finance/expense">All →</a></div>' + (recent.length ? '<div class="mini">' + recent.map(function (x) { var isInc = m.incRows.indexOf(x) >= 0; return L.miniRow(isInc ? 'income' : 'expense', x); }).join('') + '</div>' : '<p class="mut sm">Nothing yet. Use + Quick capture to log as you go.</p>') + '</section>';
   return h;
 }
+
+/* Money hero: left to spend, safe per day, bills still to pay this month */
+function billsDue(fromD, toD) {
+  return L.all('subs').filter(function (x) { return x.status !== 'Cancelled' && x.renew && x.renew >= fromD && x.renew <= toD; })
+    .sort(function (a, b) { return String(a.renew).localeCompare(b.renew); });
+}
+function moneyHero(mk, m) {
+  var t = L.today(), cur = mk === L.monthKey(), y = +mk.slice(0, 4), mo = +mk.slice(5) - 1;
+  var dim = new Date(y, mo + 1, 0).getDate(), last = mk + '-' + ('0' + dim).slice(-2);
+  var today = cur ? +t.slice(8, 10) : (mk < L.monthKey() ? dim + 1 : 0);
+  var bills = cur ? billsDue(t, last) : [], billSum = L.sum(bills, function (x) { return L.toVnd(x.amount, x.cur); });
+  var left = m.inc - m.exp - billSum, daysLeft = cur ? dim - today + 1 : 0, safe = daysLeft ? Math.max(0, left) / daysLeft : 0;
+  var ticks = ''; for (var d = 1; d <= dim; d++) ticks += '<i class="' + (d < today ? 'p' : d === today ? 'n' : '') + '"></i>';
+  var mood = !m.inc ? '' : left < 0 ? 'Over by ' + L.money(-left) : safe * daysLeft > 0 && m.exp <= m.inc * (today / dim) ? 'You\'re doing fine' : 'Spending a bit fast';
+  var h = '<section class="card mhero"><div class="mhl"><div class="mhtop"><small>Left to spend</small>' + (mood ? '<span class="mood">' + mood + '</span>' : '') + '</div>';
+  if (!m.inc) h += '<b class="mbig">–</b><p class="mut">Add this month\'s income to see what\'s left. <a data-act="new" data-c="income">+ Income</a></p>';
+  else h += '<b class="mbig' + (left < 0 ? ' neg' : '') + '">' + L.moneyFull(left) + '</b><p class="mut">of the ' + L.moneyFull(m.inc) + ' that came in ' + (cur ? 'this month' : 'in ' + L.fmonth(mk)) + '</p>';
+  h += '<div class="stats"><div><b>' + L.money(m.exp) + '</b><small>Spent so far</small></div>' + (cur ? '<div><b>' + L.money(billSum) + '</b><small>Bills still to pay</small></div>' : '') + '</div>';
+  h += '<div class="mticks" aria-hidden="true">' + ticks + '</div>';
+  h += '<div class="mfoot"><span class="mut sm">' + (cur ? daysLeft + ' day' + (daysLeft === 1 ? '' : 's') + ' to go' : L.fmonth(mk)) + '</span>' + (cur && m.inc ? '<span class="sm">Safe to spend today: <b>' + L.money(safe) + '</b></span>' : '') + '</div></div>';
+  var bl = billsDue(t, L.addDays(t, 30));
+  h += '<div class="mhr"><div class="ch"><h3>Bills coming up</h3><a class="more" href="#/admin/subs">All →</a></div>';
+  if (!bl.length) h += '<p class="mut sm">No bills in the next 30 days. Add subscriptions with a next payment date in Life Admin.</p>';
+  else h += '<div class="bills">' + bl.slice(0, 6).map(function (x) {
+    var n = Math.round((L.parse(x.renew) - L.parse(t)) / 864e5);
+    return '<div class="bill"><button class="bck" data-act="billpaid" data-id="' + esc(x.id) + '" aria-label="Mark ' + esc(x.name) + ' paid"></button><span class="grow">' + esc(x.name) + '</span><span class="chip ' + (n <= 2 ? 'warm' : 'sky') + '">' + (n === 0 ? 'Today' : 'In ' + n + ' day' + (n === 1 ? '' : 's')) + '</span><b>' + L.money(L.toVnd(x.amount, x.cur)) + '</b></div>';
+  }).join('') + '</div>';
+  return h + '</div></section>';
+}
+L.acts.billpaid = function (el) {
+  var x = L.get('subs', el.dataset.id); if (!x) return;
+  L.save('expense', { name: x.name, amount: x.amount, cur: x.cur || 'VND', date: L.today(), cat: 'Subscriptions', type: 'Fixed', method: x.method || '' }, true);
+  var d = L.parse(x.renew); if (x.freq === 'Yearly') d.setFullYear(d.getFullYear() + 1); else if (x.freq === 'Weekly') d.setDate(d.getDate() + 7); else d.setMonth(d.getMonth() + 1);
+  x.renew = L.ymd(d); L.save('subs', x); L.flash('Paid. Added to expenses');
+};
 L.acts.finm = function (el) { var st = L.vs.fin; var d = new Date(+st.mk.slice(0, 4), +st.mk.slice(5) - 1 + (+el.dataset.n), 1); st.mk = L.monthKey(L.ymd(d)); L.render(); };
 
 /* ===== Side hustle ===== */
