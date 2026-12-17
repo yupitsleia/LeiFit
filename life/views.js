@@ -5,7 +5,7 @@ var L = window.L, C = L.C, esc = L.esc, $ = L.$;
 
 var MODS = [
   { id: 'dash', name: 'Dashboard', ic: '⌂' },
-  { id: 'plan', name: 'Planner', ic: '▦', tabs: [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['tasks', 'Tasks'], ['goals', 'Goals & projects'], ['areas', 'Life areas'], ['habits', 'Habits'], ['review', 'Review'], ['inbox', 'Inbox']] },
+  { id: 'plan', name: 'Planner', ic: '▦', tabs: [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['tasks', 'Tasks'], ['goals', 'Goals & projects'], ['areas', 'Life areas'], ['habits', 'Habits'], ['vision', 'Vision board'], ['review', 'Review'], ['inbox', 'Inbox']] },
   { id: 'career', name: 'Career', ic: '✎', tabs: [['portfolio', 'Portfolio'], ['freelance', 'Freelance'], ['clients', 'Clients'], ['docs', 'Documents'], ['dkb', 'Design knowledge']] },
   { id: 'finance', name: 'Finance', ic: '₫', tabs: [['overview', 'Overview'], ['expense', 'Expenses'], ['income', 'Income'], ['budgets', 'Budgets'], ['savings', 'Savings'], ['debts', 'Debts']] },
   { id: 'side', name: 'Side Hustle', ic: '◈', tabs: [['streams', 'Income streams'], ['perf', 'Performance'], ['ideas', 'Ideas & research']] },
@@ -221,7 +221,7 @@ function upcomingHtml(list, max) {
 var SCREENS = {};
 
 /* ===== Dashboard ===== */
-var WIDGETS = [['yearstats', 'Year stats'], ['monthtop', 'This month\'s priorities'], ['nextmove', 'Your next move'], ['closest', 'Closest to finish + this month'], ['priorities', 'Today\'s priorities'], ['habits', 'Today\'s habits'], ['top3', 'This week\'s Top 3'], ['review', 'Review nudge'], ['goals', 'Active goals'], ['projects', 'Project overview'], ['finance', 'Finance snapshot'], ['progress', 'Personal progress'], ['upcoming', 'Upcoming'], ['inbox', 'Inbox']];
+var WIDGETS = [['yearstats', 'Year stats'], ['monthtop', 'This month\'s priorities'], ['vision', 'Vision board'], ['nextmove', 'Your next move'], ['closest', 'Closest to finish + this month'], ['priorities', 'Today\'s priorities'], ['habits', 'Today\'s habits'], ['top3', 'This week\'s Top 3'], ['review', 'Review nudge'], ['goals', 'Active goals'], ['projects', 'Project overview'], ['finance', 'Finance snapshot'], ['progress', 'Personal progress'], ['upcoming', 'Upcoming'], ['inbox', 'Inbox']];
 L.WIDGETS = WIDGETS;
 function widgetOrder() { var s = L.settings().widgets; var all = WIDGETS.map(function (w) { return w[0]; }); if (!s) return all.map(function (k) { return { k: k, on: true }; }); var seen = {}; var out = s.filter(function (x) { if (all.indexOf(x.k) < 0 || seen[x.k]) return false; seen[x.k] = 1; return true; }); all.forEach(function (k, i) { if (!seen[k]) out.splice(Math.min(i, out.length), 0, { k: k, on: true }); }); return out; }
 L.widgetOrder = widgetOrder;
@@ -544,6 +544,31 @@ PLAN.habits = function () {
     h += '<div class="hcards">' + hs.map(function (x, i) { return habitCard(x, i, weeks); }).join('') + '</div><p class="hkey mut sm"><i class="hm on"></i> done <i class="hm off"></i> missed <i class="hm rest"></i> rest day</p>';
   }
   return h + '</section>';
+};
+function visionTile(r) {
+  var g = r.goal ? L.get('goals', r.goal) : null;
+  return '<figure class="vtile" data-act="open" data-c="vision" data-id="' + esc(r.id) + '"><img data-img="' + esc(r.photo) + '" alt="' + esc(r.caption || '') + '">' + (r.caption || g ? '<figcaption>' + (r.caption ? '<b>' + esc(r.caption) + '</b>' : '') + (g ? '<small>→ ' + esc(g.name) + '</small>' : '') + '</figcaption>' : '') + '</figure>';
+}
+PLAN.vision = function () {
+  var rs = L.all('vision').filter(function (x) { return x.photo; }).sort(C.vision.sort);
+  var h = '<div class="row"><p class="lead grow">Pictures of the life you are building in ' + (new Date().getFullYear() < 2027 ? 2027 : new Date().getFullYear()) + '. Link one to a goal and it reminds you why the goal matters.</p><button class="btn ghost" data-act="vmulti">Add several</button><button class="btn" data-act="new" data-c="vision">+ Picture</button></div>';
+  if (!rs.length) return h + L.empty('Your vision board is empty', 'Add a few pictures: a place, a feeling, a version of you.');
+  return h + '<div class="vboard">' + rs.map(visionTile).join('') + '</div>';
+};
+L.acts.vmulti = function () {
+  var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+  inp.onchange = function () {
+    var fs = Array.prototype.slice.call(inp.files || []); if (!fs.length) return; L.flash('Adding ' + fs.length + '…');
+    var chain = Promise.resolve(), n = 0;
+    fs.forEach(function (f) { chain = chain.then(function () { return L.shrink(f, 1000, 0.72).then(function (d) { L.save('vision', { photo: L.saveImg(d), caption: '' }, true); n++; }).catch(function () {}); }); });
+    chain.then(function () { L.render(); L.flash('Added ' + n + ' picture' + (n === 1 ? '' : 's') + '. Tap one to add a caption'); });
+  };
+  inp.click();
+};
+WID.vision = function () {
+  var rs = L.all('vision').filter(function (x) { return x.photo; }).sort(C.vision.sort).slice(0, 6);
+  if (!rs.length) return '';
+  return '<section class="card"><div class="ch"><h3>Vision board</h3><a class="more" href="#/plan/vision">Open →</a></div><div class="vstrip">' + rs.map(visionTile).join('') + '</div></section>';
 };
 PLAN.inbox = function () {
   var k = L.all('kb').filter(function (x) { return x.cat === 'Inbox'; });

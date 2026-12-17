@@ -200,6 +200,14 @@ C.cdocs = { label: 'Documents & templates', one: 'Document', title: 'name', view
   cols: ['name', 'cat', 'upd', 'link'],
   sub: function (r) { return j([L.chip(r.cat), r.upd ? 'updated ' + L.fdate(r.upd) : '']); }
 };
+C.vision = { label: 'Vision board', one: 'Picture', title: 'caption', titleFn: function (r) { return r.caption || 'Picture'; }, views: ['gallery'], img: 'photo',
+  fields: [
+    { k: 'photo', l: 'Picture', t: 'image', req: true }, { k: 'caption', l: 'Caption', ph: 'A calm morning in my own flat' },
+    { k: 'goal', l: 'Goal it stands for', t: 'ref', r: 'goals', help: 'optional, links the picture to a real goal' }, { k: 'area', l: 'Life area', t: 'ref', r: 'areas' },
+    { k: 'order', l: 'Order', t: 'num', hide: true }
+  ],
+  sort: function (a, b) { return (L.num(a.order) - L.num(b.order)) || String(b.created || '').localeCompare(a.created || ''); }
+};
 C.dkb = { label: 'Design knowledge', one: 'Entry', title: 'title', views: ['list', 'gallery'], img: 'image', filters: ['cat', 'tags'],
   fields: [
     { k: 'title', l: 'Title', req: true },

@@ -518,3 +518,14 @@ svg.line .tgt{stroke:var(--esp);stroke-dasharray:4 4;stroke-width:1}
 .gallery.tall .gcard img,.gallery.tall .gph{aspect-ratio:2/3}
 .cimg.tall{width:44px;height:66px;border-radius:var(--r-xs)}
 @media (max-width:700px){.gallery.tall{grid-template-columns:1fr 1fr}}
+/* vision board: masonry collage, photos keep their own shape */
+.vboard{column-count:4;column-gap:12px;margin-top:12px}
+.vtile{break-inside:avoid;margin:0 0 12px;position:relative;border-radius:var(--r);overflow:hidden;background:var(--ivory);cursor:pointer;box-shadow:0 1px 0 var(--line)}
+.vtile img{display:block;width:100%;height:auto;min-height:60px}
+.vtile figcaption{position:absolute;left:0;right:0;bottom:0;padding:24px 12px 10px;background:linear-gradient(transparent,rgba(var(--esp-rgb),.72));color:var(--ivory)}
+.vtile figcaption b{display:block;font-size:var(--fs-small);line-height:1.3}.vtile figcaption small{display:block;font-size:var(--fs-micro);opacity:.85;margin-top:2px}
+.vtile:hover img{transform:scale(1.02)}.vtile img{transition:transform .3s ease}
+.vstrip{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.vstrip .vtile{margin:0;aspect-ratio:3/4}.vstrip .vtile img{height:100%;object-fit:cover}.vstrip figcaption{display:none}
+@media (max-width:1000px){.vboard{column-count:3}}
+@media (max-width:700px){.vboard{column-count:2;column-gap:8px}.vtile{margin-bottom:8px}.vstrip{grid-template-columns:repeat(3,1fr)}}
+@media (prefers-reduced-motion:reduce){.vtile img{transition:none}}
