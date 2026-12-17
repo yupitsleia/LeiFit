@@ -19,7 +19,7 @@ C.areas = { label: 'Life areas', one: 'Area', title: 'name', views: ['list'],
     { k: 'focus', l: 'Focus this quarter', t: 'check', cl: 'One of my top 3 this quarter' },
     { k: 'check', l: 'Weekly check-in question', ph: 'e.g. Did I call Mom this week?', help: 'asked in your weekly review' },
     { k: 'color', l: 'Color', t: 'select', o: ['Pink', 'Sky', 'Butter', 'Espresso'] },
-    { k: 'order', l: 'Order', t: 'num', hide: true }
+    { k: 'order', l: 'Order', t: 'num', hide: true }, { k: 'x', l: 'x', t: 'num', hide: true }, { k: 'y', l: 'y', t: 'num', hide: true }, { k: 'w', l: 'w', t: 'num', hide: true }, { k: 'rot', l: 'rot', t: 'num', hide: true }, { k: 'z', l: 'z', t: 'num', hide: true }
   ],
   links: ['goals', 'projects', 'tasks'],
   sub: function (r) { return j([r.focus ? '<span class="chip warm">Q focus</span>' : '', esc(r.vision || '')]); }
@@ -125,7 +125,7 @@ C.habits = { label: 'Habits', one: 'Habit', title: 'name', views: ['list'],
     { k: 'area', l: 'Area', t: 'ref', r: 'areas' },
     { k: 'color', l: 'Color', t: 'select', o: ['Sky', 'Rose', 'Butter', 'Espresso'] },
     { k: 'active', l: 'Active', t: 'check', def: true, cl: 'Show it in my day' },
-    { k: 'order', l: 'Order', t: 'num', hide: true }
+    { k: 'order', l: 'Order', t: 'num', hide: true }, { k: 'x', l: 'x', t: 'num', hide: true }, { k: 'y', l: 'y', t: 'num', hide: true }, { k: 'w', l: 'w', t: 'num', hide: true }, { k: 'rot', l: 'rot', t: 'num', hide: true }, { k: 'z', l: 'z', t: 'num', hide: true }
   ],
   sort: function (a, b) { return (a.order || 0) - (b.order || 0); },
   sub: function (r) { return j([(r.days || []).length === 7 ? 'Every day' : (r.days || []).join(' '), r.active ? '' : 'Paused']); }
@@ -204,7 +204,7 @@ C.vision = { label: 'Vision board', one: 'Picture', title: 'caption', titleFn: f
   fields: [
     { k: 'photo', l: 'Picture', t: 'image', req: true }, { k: 'caption', l: 'Caption', ph: 'A calm morning in my own flat' },
     { k: 'goal', l: 'Goal it stands for', t: 'ref', r: 'goals', help: 'optional, links the picture to a real goal' }, { k: 'area', l: 'Life area', t: 'ref', r: 'areas' },
-    { k: 'order', l: 'Order', t: 'num', hide: true }
+    { k: 'order', l: 'Order', t: 'num', hide: true }, { k: 'x', l: 'x', t: 'num', hide: true }, { k: 'y', l: 'y', t: 'num', hide: true }, { k: 'w', l: 'w', t: 'num', hide: true }, { k: 'rot', l: 'rot', t: 'num', hide: true }, { k: 'z', l: 'z', t: 'num', hide: true }
   ],
   sort: function (a, b) { return (L.num(a.order) - L.num(b.order)) || String(b.created || '').localeCompare(a.created || ''); }
 };

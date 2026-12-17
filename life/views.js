@@ -551,22 +551,81 @@ function visionTile(r) {
   var g = r.goal ? L.get('goals', r.goal) : null;
   return '<figure class="vtile" data-act="open" data-c="vision" data-id="' + esc(r.id) + '"><img data-img="' + esc(r.photo) + '" alt="' + esc(r.caption || '') + '">' + (r.caption || g ? '<figcaption>' + (r.caption ? '<b>' + esc(r.caption) + '</b>' : '') + (g ? '<small>→ ' + esc(g.name) + '</small>' : '') + '</figcaption>' : '') + '</figure>';
 }
+/* Free-form vision board: x/y in % of the board, w in % of board width, rot in degrees, z for stacking */
+function vRand(a, b) { return Math.round((a + Math.random() * (b - a)) * 10) / 10; }
+function vMaxZ() { return L.all('vision').reduce(function (m, x) { return Math.max(m, L.num(x.z)); }, 0); }
+function vPiece(r) {
+  var g = r.goal ? L.get('goals', r.goal) : null, cap = r.caption || (g ? g.name : '');
+  return '<figure class="vt" data-id="' + esc(r.id) + '" style="left:' + L.num(r.x) + '%;top:' + L.num(r.y) + '%;width:' + (L.num(r.w) || 22) + '%;transform:rotate(' + L.num(r.rot) + 'deg);z-index:' + (L.num(r.z) || 1) + '">'
+    + '<img data-img="' + esc(r.photo) + '" alt="' + esc(cap) + '" draggable="false">' + (cap ? '<figcaption>' + esc(cap) + '</figcaption>' : '')
+    + '<span class="vrot" title="Drag to rotate" aria-hidden="true"></span><span class="vrs" title="Drag to resize" aria-hidden="true"></span>'
+    + '<button class="vedit" data-act="open" data-c="vision" data-id="' + esc(r.id) + '" aria-label="Edit picture">✎</button></figure>';
+}
+function vAdd(photo, x, y) {
+  var w = 24, z = vMaxZ() + 1;
+  L.save('vision', { photo: photo, caption: '', x: x != null ? L.clamp(x - w / 2, 0, 100 - w) : vRand(4, 70), y: y != null ? L.clamp(y - 12, 0, 80) : vRand(4, 55), w: w, rot: vRand(-7, 7), z: z }, true);
+}
 PLAN.vision = function () {
-  var rs = L.all('vision').filter(function (x) { return x.photo; }).sort(C.vision.sort);
-  var h = '<div class="row"><p class="lead grow">Pictures of the life you are building in ' + (new Date().getFullYear() < 2027 ? 2027 : new Date().getFullYear()) + '. Link one to a goal and it reminds you why the goal matters.</p><button class="btn ghost" data-act="vmulti">Add several</button><button class="btn" data-act="new" data-c="vision">+ Picture</button></div>';
-  if (!rs.length) return h + L.empty('Your vision board is empty', 'Add a few pictures: a place, a feeling, a version of you.');
-  return h + '<div class="vboard">' + rs.map(visionTile).join('') + '</div>';
+  var rs = L.all('vision').filter(function (x) { return x.photo; }).sort(C.vision.sort), placed = 0;
+  rs.forEach(function (r, i) { if (r.x == null) { r.x = 3 + (i % 4) * 24; r.y = 4 + Math.floor(i / 4) * 34; r.w = 21; r.rot = vRand(-6, 6); r.z = i + 1; L.save('vision', r, true); placed++; } });
+  var h = '<div class="row wrap vbar"><p class="lead grow">Pictures of the life you are building. Drag to move, drag the corner to resize, the dot on top to rotate. Paste (Ctrl+V) or drop images straight onto the board.</p><button class="btn ghost" data-act="vshuffle">Shuffle</button><button class="btn ghost" data-act="vmulti">Add several</button><button class="btn" data-act="new" data-c="vision">+ Picture</button></div>';
+  return h + '<div class="vcanvas" id="vcanvas">' + rs.map(vPiece).join('') + (rs.length ? '' : '<p class="vempty">Paste or drop pictures here: a place, a feeling, a version of you.</p>') + '</div>';
 };
-L.acts.vmulti = function () {
-  var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
-  inp.onchange = function () {
-    var fs = Array.prototype.slice.call(inp.files || []); if (!fs.length) return; L.flash('Adding ' + fs.length + '…');
-    var chain = Promise.resolve(), n = 0;
-    fs.forEach(function (f) { chain = chain.then(function () { return L.shrink(f, 1000, 0.72).then(function (d) { L.save('vision', { photo: L.saveImg(d), caption: '' }, true); n++; }).catch(function () {}); }); });
-    chain.then(function () { L.render(); L.flash('Added ' + n + ' picture' + (n === 1 ? '' : 's') + '. Tap one to add a caption'); });
-  };
-  inp.click();
+L.acts.vshuffle = function () {
+  L.all('vision').forEach(function (r) { r.rot = vRand(-9, 9); r.x = L.clamp(L.num(r.x) + vRand(-3, 3), 0, 100 - (L.num(r.w) || 22)); r.y = L.clamp(L.num(r.y) + vRand(-3, 3), 0, 85); L.save('vision', r, true); });
+  L.render();
 };
+(function () {
+  var drag = null;
+  function canvas() { return document.getElementById('vcanvas'); }
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target.closest && e.target.closest('.vt'); var cv = canvas();
+    if (cv && !t) cv.querySelectorAll('.vt.sel').forEach(function (x) { x.classList.remove('sel'); });
+    if (!t || e.target.closest('.vedit')) return;
+    var r = L.get('vision', t.dataset.id); if (!r) return;
+    e.preventDefault();
+    cv.querySelectorAll('.vt.sel').forEach(function (x) { if (x !== t) x.classList.remove('sel'); });
+    t.classList.add('sel');
+    var z = vMaxZ() + 1, zc = false; if (L.num(r.z) < z - 1) { r.z = z; t.style.zIndex = z; zc = true; }
+    var b = cv.getBoundingClientRect(), tb = t.getBoundingClientRect();
+    drag = { t: t, r: r, mode: e.target.classList.contains('vrs') ? 'size' : e.target.classList.contains('vrot') ? 'rot' : 'move', sx: e.clientX, sy: e.clientY, x: L.num(r.x), y: L.num(r.y), w: L.num(r.w) || 22, rot: L.num(r.rot), zc: zc, b: b, cx: tb.left + tb.width / 2, cy: tb.top + tb.height / 2, moved: false };
+    try { t.setPointerCapture(e.pointerId); } catch (er) {}
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!drag) return; var d = drag, dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+    if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true; if (!d.moved) return;
+    if (d.mode === 'move') { d.r.x = L.clamp(d.x + 100 * dx / d.b.width, 0, 100 - d.w); d.r.y = L.clamp(d.y + 100 * dy / d.b.height, 0, 92); d.t.style.left = d.r.x + '%'; d.t.style.top = d.r.y + '%'; }
+    else if (d.mode === 'size') { d.r.w = L.clamp(d.w + 100 * dx / d.b.width, 8, Math.min(70, 100 - d.x)); d.t.style.width = d.r.w + '%'; }
+    else { var a = Math.atan2(e.clientY - d.cy, e.clientX - d.cx) * 180 / Math.PI + 90; d.r.rot = Math.round(a); d.t.style.transform = 'rotate(' + d.r.rot + 'deg)'; }
+  });
+  function end() { if (!drag) return; var d = drag; drag = null; if (d.moved || d.zc) L.save('vision', d.r, true); }
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+  function readFiles(files, x, y) {
+    var fs = Array.prototype.slice.call(files || []).filter(function (f) { return /^image\//.test(f.type); }); if (!fs.length) return false;
+    var chain = Promise.resolve();
+    fs.forEach(function (f, i) { chain = chain.then(function () { return L.shrink(f, 1000, 0.72).then(function (dt) { vAdd(L.saveImg(dt), x != null ? x + i * 4 : null, y != null ? y + i * 4 : null); }).catch(function () {}); }); });
+    chain.then(function () { L.render(); L.flash('Added to your board'); });
+    return true;
+  }
+  document.addEventListener('paste', function (e) {
+    if ((location.hash || '').indexOf('#/vision') !== 0) return;
+    var tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA')) return;
+    var cd = e.clipboardData; if (!cd) return;
+    var files = []; Array.prototype.forEach.call(cd.items || [], function (it) { if (it.kind === 'file') { var f = it.getAsFile(); if (f) files.push(f); } });
+    if (readFiles(files)) { e.preventDefault(); return; }
+    var txt = (cd.getData('text') || '').trim();
+    if (/^https?:\/\/\S+$/i.test(txt)) { e.preventDefault(); vAdd(txt); L.render(); L.flash('Added to your board'); }
+  });
+  document.addEventListener('dragover', function (e) { var cv = canvas(); if (cv && cv.contains(e.target)) { e.preventDefault(); cv.classList.add('over'); } });
+  document.addEventListener('dragleave', function (e) { var cv = canvas(); if (cv && e.target === cv) cv.classList.remove('over'); });
+  document.addEventListener('drop', function (e) {
+    var cv = canvas(); if (!cv || !cv.contains(e.target)) return; e.preventDefault(); cv.classList.remove('over');
+    var b = cv.getBoundingClientRect(), x = 100 * (e.clientX - b.left) / b.width, y = 100 * (e.clientY - b.top) / b.height;
+    if (readFiles(e.dataTransfer && e.dataTransfer.files, x, y)) return;
+    var u = e.dataTransfer && (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text'));
+    if (u && /^https?:\/\//i.test(u.trim())) { vAdd(u.trim().split('\n')[0], x, y); L.render(); }
+  });
+})();
 WID.vision = function () {
   var rs = L.all('vision').filter(function (x) { return x.photo; }).sort(C.vision.sort).slice(0, 6);
   if (!rs.length) return '';
