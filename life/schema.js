@@ -218,7 +218,7 @@ C.income = { label: 'Income', one: 'Income', title: 'name', views: ['list', 'tab
   fields: [
     { k: 'name', l: 'Income', req: true }, { k: 'amount', l: 'Amount', t: 'money', req: true }, { k: 'cur', l: 'Currency', t: 'select', o: CUR, def: 'VND' },
     { k: 'date', l: 'Date received', t: 'date', def: L.today, req: true }, { k: 'cat', l: 'Category', t: 'select', o: INC, def: 'Freelance' },
-    { k: 'source', l: 'Source' }, { k: 'fproject', l: 'Freelance project', t: 'ref', r: 'fprojects' }, { k: 'stream', l: 'Income stream', t: 'ref', r: 'streams' }, { k: 'note', l: 'Notes', t: 'long', rows: 2 }
+    { k: 'source', l: 'Source' }, { k: 'fproject', l: 'Freelance project', t: 'ref', r: 'fprojects', when: function (r) { return r.fproject || L.all('fprojects').length > 0; } }, { k: 'stream', l: 'Side hustle income?', t: 'ref', r: 'streams', when: function (r) { return r.stream || L.all('streams').some(function (x) { return x.status !== 'Discontinued' && x.status !== 'Idea'; }); } }, { k: 'note', l: 'Notes', t: 'long', rows: 2 }
   ],
   cols: ['name', 'date', 'cat', 'amount', 'source'],
   sort: function (a, b) { return String(b.date).localeCompare(a.date); },
@@ -229,7 +229,7 @@ C.expense = { label: 'Expenses', one: 'Expense', title: 'name', views: ['list', 
     { k: 'name', l: 'Expense', req: true }, { k: 'amount', l: 'Amount', t: 'money', req: true }, { k: 'cur', l: 'Currency', t: 'select', o: CUR, def: 'VND' },
     { k: 'date', l: 'Date', t: 'date', def: L.today, req: true }, { k: 'cat', l: 'Category', t: 'select', o: EXP, def: 'Food & Groceries' },
     { k: 'type', l: 'Type', t: 'select', o: ['Variable', 'Fixed'], def: 'Variable' }, { k: 'method', l: 'Paid with', t: 'select', o: ['Cash', 'Bank transfer', 'Card', 'E-wallet'] },
-    { k: 'trip', l: 'Trip', t: 'ref', r: 'trips' }, { k: 'stream', l: 'Side hustle cost', t: 'ref', r: 'streams' }, { k: 'note', l: 'Notes', t: 'long', rows: 2 }
+    { k: 'trip', l: 'Part of a trip?', t: 'ref', r: 'trips', help: 'counts toward that trip\'s budget', when: function (r) { return r.trip || L.all('trips').some(function (t) { return t.status === 'Planning' || t.status === 'Upcoming'; }); } }, { k: 'stream', l: 'Side hustle cost?', t: 'ref', r: 'streams', help: 'counts against that stream\'s profit', when: function (r) { return r.stream || L.all('streams').some(function (x) { return x.status !== 'Discontinued' && x.status !== 'Idea'; }); } }, { k: 'note', l: 'Notes', t: 'long', rows: 2 }
   ],
   cols: ['name', 'date', 'cat', 'amount', 'type', 'method'],
   sort: function (a, b) { return String(b.date).localeCompare(a.date) || String(b.created).localeCompare(a.created); },
