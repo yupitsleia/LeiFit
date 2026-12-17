@@ -64,13 +64,24 @@ function dedupeAreas() {
   ids.forEach(function (id) { L.del('areas', id, true); });
   return ids.length;
 }
+/* one-time add link: #/add/<urlencoded JSON {subs:[...]}> adds bills not already there (by name), after the cloud pull */
+function importLink() {
+  var h = location.hash || ''; if (h.indexOf('#/add/') !== 0) return;
+  var data; try { data = JSON.parse(decodeURIComponent(h.slice(6))); } catch (e) { location.replace('#/finance'); return; }
+  var have = L.all('subs').map(function (x) { return String(x.name).toLowerCase(); }), n = 0;
+  (data.subs || []).forEach(function (s) { if (!s || !s.name || have.indexOf(String(s.name).toLowerCase()) >= 0) return; L.save('subs', { name: s.name, amount: L.num(s.amount), cur: 'VND', freq: s.freq || 'Monthly', renew: s.renew, cat: s.cat || 'Subscriptions', status: 'Active' }, true); n++; });
+  location.replace('#/finance'); L.flash(n ? 'Added ' + n + ' bill' + (n === 1 ? '' : 's') : 'Already added');
+}
+var pulledOnce = false;
 L.afterPull = function () {
+  pulledOnce = true; setTimeout(importLink, 0);
   seed(); dedupeAreas();
   if (!L.settings().ysOffV1) { var wo = widgetOrder(); wo.forEach(function (w) { if (w.k === 'yearstats') w.on = false; }); L.saveSettings({ widgets: wo, ysOffV1: true }); }
 };
 
 L.render = function () {
   if (!readyOnce) return;
+  if (pulledOnce && (location.hash || '').indexOf('#/add/') === 0) { importLink(); return; }
   var r = route();
   // sidebar
   $('side').innerHTML = '<div class="brand"><span class="script">Leia\'s</span><b>Journey</b><small>2027</small></div><nav>' + MODS.map(function (m) { return '<a href="#/' + m.id + '" class="' + (m === r.m ? 'on' : '') + '"><i>' + m.ic + '</i>' + esc(m.name) + '</a>'; }).join('') + '</nav><div class="sidefoot"><button class="btn cap" data-act="capture">+ Quick capture</button></div>';
