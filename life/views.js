@@ -559,7 +559,7 @@ function vPiece(r) {
   return '<figure class="vt" data-id="' + esc(r.id) + '" style="left:' + L.num(r.x) + '%;top:' + L.num(r.y) + '%;width:' + (L.num(r.w) || 22) + '%;transform:rotate(' + L.num(r.rot) + 'deg);z-index:' + (L.num(r.z) || 1) + '">'
     + '<img data-img="' + esc(r.photo) + '" alt="' + esc(cap) + '" draggable="false">' + (cap ? '<figcaption>' + esc(cap) + '</figcaption>' : '')
     + '<span class="vrot" title="Drag to rotate" aria-hidden="true"></span><span class="vrs" title="Drag to resize" aria-hidden="true"></span>'
-    + '<button class="vedit" data-act="open" data-c="vision" data-id="' + esc(r.id) + '" aria-label="Edit picture">✎</button></figure>';
+    + '<button class="vedit" data-act="open" data-c="vision" data-id="' + esc(r.id) + '" aria-label="Edit picture">✎</button><button class="vcrop" data-act="vcrop" data-id="' + esc(r.id) + '" aria-label="Crop picture">✂</button></figure>';
 }
 function vAdd(photo, x, y) {
   var w = 24, z = vMaxZ() + 1;
@@ -571,6 +571,46 @@ PLAN.vision = function () {
   var h = '<div class="row wrap vbar"><p class="lead grow">Pictures of the life you are building. Drag to move, drag the corner to resize, the dot on top to rotate. Paste (Ctrl+V) or drop images straight onto the board.</p><button class="btn ghost" data-act="vshuffle">Shuffle</button><button class="btn ghost" data-act="vmulti">Add several</button><button class="btn" data-act="new" data-c="vision">+ Picture</button></div>';
   return h + '<div class="vcanvas" id="vcanvas">' + rs.map(vPiece).join('') + (rs.length ? '' : '<p class="vempty">Paste or drop pictures here: a place, a feeling, a version of you.</p>') + '</div>';
 };
+/* crop: draws the chosen area to a new image; keeps the first original in r.orig so Reset works */
+L.acts.vcrop = function (el) {
+  var r = L.get('vision', el.dataset.id); if (!r) return;
+  var src = r.orig || r.photo;
+  var m = L.modal('<h2>Crop picture</h2><div class="crops"><span class="mut sm">Shape</span>' + [['free', 'Free'], ['1', '1:1'], ['0.8', '4:5'], ['0.75', '3:4'], ['1.333', '4:3'], ['1.778', '16:9']].map(function (a, i) { return '<button class="chipbtn' + (i ? '' : ' on') + '" data-ar="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div><div class="cstage"><img id="cimg" data-img="' + esc(src) + '" alt="" draggable="false"><div class="cbox" id="cbox"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div><div class="row mt">' + (r.orig ? '<button class="btn ghost" id="creset">Reset to original</button>' : '') + '<span class="grow"></span><button class="btn ghost" id="ccancel">Cancel</button><button class="btn" id="capply">Crop</button></div>', { wide: true });
+  var root = m.el, img = root.querySelector('#cimg'), box = root.querySelector('#cbox'), ar = null;
+  var c = r.crop ? JSON.parse(JSON.stringify(r.crop)) : { x: .05, y: .05, w: .9, h: .9 };
+  function draw() { box.style.left = 100 * c.x + '%'; box.style.top = 100 * c.y + '%'; box.style.width = 100 * c.w + '%'; box.style.height = 100 * c.h + '%'; }
+  function fitAr() { if (!ar || !img.naturalWidth) return; var k = ar * img.naturalHeight / img.naturalWidth; /* w/h in fractions */ var w = c.w, h = w / k; if (h > 1) { h = 1; w = h * k; } if (c.y + h > 1) c.y = 1 - h; if (c.x + w > 1) c.x = 1 - w; c.w = w; c.h = h; draw(); }
+  draw();
+  root.querySelectorAll('[data-ar]').forEach(function (b) { b.onclick = function () { root.querySelectorAll('[data-ar]').forEach(function (x) { x.classList.toggle('on', x === b); }); ar = b.dataset.ar === 'free' ? null : +b.dataset.ar; fitAr(); }; });
+  var dr = null;
+  box.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); var b = img.getBoundingClientRect(); dr = { h: e.target.dataset.h || 'move', sx: e.clientX, sy: e.clientY, c: JSON.parse(JSON.stringify(c)), bw: b.width, bh: b.height }; try { box.setPointerCapture(e.pointerId); } catch (er) {} });
+  box.addEventListener('pointermove', function (e) {
+    if (!dr) return; var dx = (e.clientX - dr.sx) / dr.bw, dy = (e.clientY - dr.sy) / dr.bh, o = dr.c, n = { x: o.x, y: o.y, w: o.w, h: o.h }, min = .05;
+    if (dr.h === 'move') { n.x = L.clamp(o.x + dx, 0, 1 - o.w); n.y = L.clamp(o.y + dy, 0, 1 - o.h); }
+    else {
+      var left = dr.h.indexOf('w') >= 0, top = dr.h.indexOf('n') >= 0;
+      var x2 = o.x + o.w, y2 = o.y + o.h;
+      if (left) n.x = L.clamp(o.x + dx, 0, x2 - min); else x2 = L.clamp(x2 + dx, o.x + min, 1);
+      if (top) n.y = L.clamp(o.y + dy, 0, y2 - min); else y2 = L.clamp(y2 + dy, o.y + min, 1);
+      n.w = x2 - n.x; n.h = y2 - n.y;
+      if (ar) { var k = ar * img.naturalHeight / img.naturalWidth; n.h = n.w / k; if (top) n.y = y2 - n.h; if (n.y < 0 || n.y + n.h > 1) { n.h = top ? y2 : 1 - n.y; n.y = top ? 0 : n.y; n.w = n.h * k; if (left) n.x = x2 - n.w; } }
+    }
+    c = n; draw();
+  });
+  box.addEventListener('pointerup', function () { dr = null; }); box.addEventListener('pointercancel', function () { dr = null; });
+  root.querySelector('#ccancel').onclick = m.close;
+  var rs = root.querySelector('#creset'); if (rs) rs.onclick = function () { r.photo = r.orig; delete r.orig; delete r.crop; L.save('vision', r); m.close(); L.flash('Back to the original'); };
+  root.querySelector('#capply').onclick = function () {
+    if (!img.naturalWidth) { L.flash('Picture is still loading'); return; }
+    var cv = document.createElement('canvas'), sw = Math.round(c.w * img.naturalWidth), sh = Math.round(c.h * img.naturalHeight), sc = Math.min(1, 1000 / Math.max(sw, sh));
+    cv.width = Math.max(1, Math.round(sw * sc)); cv.height = Math.max(1, Math.round(sh * sc));
+    try {
+      cv.getContext('2d').drawImage(img, Math.round(c.x * img.naturalWidth), Math.round(c.y * img.naturalHeight), sw, sh, 0, 0, cv.width, cv.height);
+      var d = cv.toDataURL('image/jpeg', .82);
+    } catch (er) { L.flash('This picture is a web link, so it can\'t be cropped. Save it and paste it instead.'); return; }
+    if (!r.orig) r.orig = r.photo; r.crop = c; r.photo = L.saveImg(d); L.save('vision', r); m.close(); L.flash('Cropped');
+  };
+};
 L.acts.vshuffle = function () {
   L.all('vision').forEach(function (r) { r.rot = vRand(-9, 9); r.x = L.clamp(L.num(r.x) + vRand(-3, 3), 0, 100 - (L.num(r.w) || 22)); r.y = L.clamp(L.num(r.y) + vRand(-3, 3), 0, 85); L.save('vision', r, true); });
   L.render();
@@ -581,7 +621,7 @@ L.acts.vshuffle = function () {
   document.addEventListener('pointerdown', function (e) {
     var t = e.target.closest && e.target.closest('.vt'); var cv = canvas();
     if (cv && !t) cv.querySelectorAll('.vt.sel').forEach(function (x) { x.classList.remove('sel'); });
-    if (!t || e.target.closest('.vedit')) return;
+    if (!t || e.target.closest('.vedit,.vcrop')) return;
     var r = L.get('vision', t.dataset.id); if (!r) return;
     e.preventDefault();
     cv.querySelectorAll('.vt.sel').forEach(function (x) { if (x !== t) x.classList.remove('sel'); });
