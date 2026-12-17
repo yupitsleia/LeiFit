@@ -335,10 +335,10 @@ C.pinfo = { label: 'Personal information', one: 'Record', title: 'label', views:
   fields: [{ k: 'label', l: 'Label', req: true, ph: 'e.g. Emergency contact — Mom' }, { k: 'cat', l: 'Category', t: 'select', o: ['Emergency contact', 'ID record', 'Health', 'Bank / tax', 'Address', 'Other'] }, { k: 'value', l: 'Details', t: 'long', rows: 3 }, { k: 'vault', l: 'Password manager link', t: 'url' }],
   sub: function (r) { return j([L.chip(r.cat), esc(String(r.value || '').split('\n')[0].slice(0, 60))]); }
 };
-C.subs = { label: 'Subscriptions', one: 'Subscription', title: 'name', views: ['list', 'table'],
+C.subs = { label: 'Bills & subscriptions', one: 'Bill', title: 'name', views: ['list', 'table'],
   fields: [
-    { k: 'name', l: 'Subscription', req: true }, { k: 'provider', l: 'Provider' }, { k: 'amount', l: 'Amount', t: 'money', req: true }, { k: 'cur', l: 'Currency', t: 'select', o: CUR, def: 'VND' },
-    { k: 'freq', l: 'Billing', t: 'select', o: ['Monthly', 'Yearly', 'Weekly'], def: 'Monthly' }, { k: 'renew', l: 'Next payment / renewal', t: 'date' },
+    { k: 'name', l: 'Bill', req: true, ph: 'Rent + utilities' }, { k: 'provider', l: 'Provider' }, { k: 'amount', l: 'Amount', t: 'money', req: true }, { k: 'cur', l: 'Currency', t: 'select', o: CUR, def: 'VND' },
+    { k: 'freq', l: 'Billing', t: 'select', o: ['Monthly', 'Yearly', 'Weekly'], def: 'Monthly' }, { k: 'renew', l: 'Next due date', t: 'date' }, { k: 'cat', l: 'Expense category', t: 'select', o: EXP, def: 'Subscriptions', help: 'used when you tick it paid' },
     { k: 'method', l: 'Paid with' }, { k: 'status', l: 'Status', t: 'select', o: ['Active', 'Cancelled'], def: 'Active' }, { k: 'note', l: 'Notes', t: 'long', rows: 2 }
   ],
   cols: ['name', 'amount', 'freq', 'renew', 'status'],
