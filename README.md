@@ -18,3 +18,13 @@ Personal workout, body-measurement and period tracker. A single static page (`in
 Each account can only read and write its own rows (row-level security on `public.docs`). The anon key is safe to publish; never put the service_role key in this repo.
 
 On iPhone: open the site in Safari → Share → Add to Home Screen.
+
+## Life OS (`/life/`)
+
+Leia's personal life system: Dashboard, Planner (day / week / month, tasks, goals & projects, life areas, habits, weekly + monthly review, inbox), Career, Finance, Side Hustle, Health, Knowledge Hub, Life Admin, Hobbies, Study, Travel, Journal.
+
+- Same Supabase project and login as LeiFit; rows live under `data/users/<uid>/lifeos/<collection>/<id>` in `public.docs` (no new table needed). Images are stored as separate rows under `lifeos/_img/`.
+- Health reads LeiFit body check-ins (read only).
+- Works offline with the last synced copy; changes made offline upload when back online.
+- Plain JS, no build step. Files: `life/index.html`, `app.css`, `core.js` (store + sync), `engine.js` (forms and views), `schema.js` (data model), `views.js` (screens).
+- iPhone: open `https://yupitsleia.github.io/LeiFit/life/` in Safari → Share → Add to Home Screen.
