@@ -862,13 +862,14 @@ function moneyHero(mk, m) {
   var dim = Math.round((L.parse(r.to) - L.parse(r.from)) / 864e5) + 1;
   var today = cur ? Math.round((L.parse(t) - L.parse(r.from)) / 864e5) + 1 : (r.to < t ? dim + 1 : 0);
   var bills = cur ? billsDue(t, r.to) : [], billSum = L.sum(bills, function (x) { return L.toVnd(x.amount, x.cur); });
-  var left = m.inc - m.exp - billSum - (m.saved || 0), daysLeft = cur ? dim - today + 1 : 0, safe = daysLeft ? Math.max(0, left) / daysLeft : 0;
+  var adj = L.num((L.settings().ltsAdj || {})[mk]);
+  var left = m.inc - m.exp - billSum - (m.saved || 0) + adj, daysLeft = cur ? dim - today + 1 : 0, safe = daysLeft ? Math.max(0, left) / daysLeft : 0;
   var ticks = ''; for (var d = 1; d <= dim; d++) ticks += '<i class="' + (d < today ? 'p' : d === today ? 'n' : '') + '"></i>';
   var mood = !m.inc ? '' : left < 0 ? 'Over by ' + L.money(-left) : vSpent(m) <= (m.inc - (m.exp - vSpent(m)) - billSum - (m.saved || 0)) * (today / dim) ? 'You\'re doing fine' : 'Spending a bit fast';
   var when = cur ? (r.pd === 1 ? 'this month' : 'this pay period') : 'in ' + periodLabel(mk);
   var h = '<section class="card mhero"><div class="mhl"><div class="mhtop"><small>Left to spend</small>' + (mood ? '<span class="mood">' + mood + '</span>' : '') + '</div>';
   if (!m.inc) h += '<b class="mbig">–</b><p class="mut">Add the income for this period to see what\'s left. <a data-act="new" data-c="income">+ Income</a></p>';
-  else h += '<b class="mbig' + (left < 0 ? ' neg' : '') + '">' + L.moneyFull(left) + '</b><p class="mut">of the ' + L.moneyFull(m.inc) + ' that came in ' + when + (billSum || m.saved ? ', after ' + (billSum ? 'bills' : '') + (billSum && m.saved ? ' and ' : '') + (m.saved ? 'savings' : '') : '') + '</p>';
+  else h += '<button class="mbig mbigbtn' + (left < 0 ? ' neg' : '') + '" data-act="ltsedit" data-mk="' + mk + '" data-left="' + Math.round(left) + '" title="Tap to set the real amount">' + L.moneyFull(left) + '<span class="medit" aria-hidden="true">✎</span></button><p class="mut">of the ' + L.moneyFull(m.inc) + ' that came in ' + when + (billSum || m.saved ? ', after ' + (billSum ? 'bills' : '') + (billSum && m.saved ? ' and ' : '') + (m.saved ? 'savings' : '') : '') + (adj ? ' · adjusted ' + (adj > 0 ? '+' : '−') + L.money(Math.abs(adj)) + ' <a data-act="ltsreset" data-mk="' + mk + '">undo</a>' : '') + '</p>';
   h += '<div class="stats"><div><b>' + L.money(m.exp) + '</b><small>Spent so far</small></div>' + (cur ? '<div><b>' + L.money(billSum) + '</b><small>Bills still to pay</small></div>' : '') + '<div><b>' + L.money(m.saved || 0) + '</b><small>Put into savings</small></div><div class="msave"><button class="btn ghost sm" data-act="new" data-c="savetx">+ Save</button></div></div>';
   h += '<div class="mticks" aria-hidden="true">' + ticks + '</div>';
   h += '<div class="mfoot"><span class="mut sm">' + (cur ? daysLeft + ' day' + (daysLeft === 1 ? '' : 's') + ' to go' : periodLabel(mk)) + '</span>' + (cur && m.inc ? '<span class="sm">Safe to spend today: <b>' + L.money(safe) + '</b></span>' : '') + '</div></div>';
@@ -895,6 +896,16 @@ L.acts.billpaid = function (el) {
   x.renew = L.ymd(d); L.save('subs', x); L.flash('Paid. Added to expenses');
 };
 document.addEventListener('change', function (e) { if (e.target.id !== 'payDay') return; L.saveSettings({ payDay: +e.target.value }); L.vs.fin = { mk: curPeriod() }; L.render(); L.flash('Saved'); });
+L.acts.ltsedit = function (el) {
+  var mk = el.dataset.mk, cur = +el.dataset.left, adj0 = L.num((L.settings().ltsAdj || {})[mk]);
+  var m = L.modal('<h2>Set Left to spend</h2><p class="mut sm">Type what you really have left to spend now. The app keeps the difference as an adjustment, so new expenses still come off it.</p><label class="fld"><span>Left to spend</span><input id="ltsv" type="text" inputmode="numeric" value="' + cur.toLocaleString('en-US') + '"></label><div class="row mt"><span class="grow"></span><button class="btn ghost" id="ltsc">Cancel</button><button class="btn" id="ltss">Save</button></div>');
+  var inp = m.el.querySelector('#ltsv'); inp.focus(); inp.select();
+  inp.addEventListener('input', function () { var n = inp.value.replace(/[^0-9-]/g, ''); inp.value = n ? (+n).toLocaleString('en-US') : ''; });
+  m.el.querySelector('#ltsc').onclick = m.close;
+  function save() { var want = +inp.value.replace(/[^0-9-]/g, ''); if (isNaN(want)) return; var a = Object.assign({}, L.settings().ltsAdj || {}); a[mk] = adj0 + (want - cur); if (!a[mk]) delete a[mk]; L.saveSettings({ ltsAdj: a }); m.close(); L.render(); L.flash('Updated'); }
+  m.el.querySelector('#ltss').onclick = save; inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') save(); });
+};
+L.acts.ltsreset = function (el) { var a = Object.assign({}, L.settings().ltsAdj || {}); delete a[el.dataset.mk]; L.saveSettings({ ltsAdj: a }); L.render(); L.flash('Adjustment removed'); };
 L.acts.finm = function (el) { var st = L.vs.fin; var d = new Date(+st.mk.slice(0, 4), +st.mk.slice(5) - 1 + (+el.dataset.n), 1); st.mk = L.monthKey(L.ymd(d)); L.render(); };
 
 /* ===== Side hustle ===== */
