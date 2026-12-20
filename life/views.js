@@ -563,16 +563,51 @@ function vPiece(r) {
     + '<span class="vrot" title="Drag to rotate" aria-hidden="true"></span><span class="vrs" title="Drag to resize" aria-hidden="true"></span>'
     + '<button class="vedit" data-act="open" data-c="vision" data-id="' + esc(r.id) + '" aria-label="Edit picture">✎</button><button class="vcrop" data-act="vcrop" data-id="' + esc(r.id) + '" aria-label="Crop picture">✂</button></figure>';
 }
+function vAreas() { return L.all('areas').slice().sort(function (a, b) { return (L.num(a.order) - L.num(b.order)) || String(a.name).localeCompare(b.name); }); }
+function vBoard() {
+  var st = L.vs.vb = L.vs.vb || {}; var ar = vAreas();
+  if (st.cur == null || (st.cur && !L.get('areas', st.cur))) { var withPics = ar.filter(function (x) { return L.all('vision').some(function (r) { return r.area === x.id; }); })[0]; st.cur = withPics ? withPics.id : (L.all('vision').some(function (r) { return !r.area; }) || !ar.length ? '' : ar[0].id); }
+  return st.cur;
+}
 function vAdd(photo, x, y) {
   var w = 24, z = vMaxZ() + 1;
-  L.save('vision', { photo: photo, caption: '', x: x != null ? L.clamp(x - w / 2, 0, 100 - w) : vRand(4, 70), y: y != null ? L.clamp(y - 12, 0, 80) : vRand(4, 55), w: w, rot: vRand(-7, 7), z: z }, true);
+  L.save('vision', { photo: photo, caption: '', area: vBoard() || '', x: x != null ? L.clamp(x - w / 2, 0, 100 - w) : vRand(4, 70), y: y != null ? L.clamp(y - 12, 0, 80) : vRand(4, 55), w: w, rot: vRand(-7, 7), z: z }, true);
 }
 PLAN.vision = function () {
-  var rs = L.all('vision').filter(function (x) { return x.photo; }).sort(C.vision.sort), placed = 0;
-  rs.forEach(function (r, i) { if (r.x == null) { r.x = 3 + (i % 4) * 24; r.y = 4 + Math.floor(i / 4) * 34; r.w = 21; r.rot = vRand(-6, 6); r.z = i + 1; L.save('vision', r, true); placed++; } });
-  var h = '<div class="row wrap vbar"><p class="lead grow">Pictures of the life you are building. Drag to move, drag the corner to resize, the dot on top to rotate. Paste (Ctrl+V) or drop images straight onto the board.</p><button class="btn ghost" data-act="vshuffle">Shuffle</button><button class="btn ghost" data-act="vmulti">Add several</button><button class="btn" data-act="new" data-c="vision">+ Picture</button></div>';
-  return h + '<div class="vcanvas" id="vcanvas">' + rs.map(vPiece).join('') + (rs.length ? '' : '<p class="vempty">Paste or drop pictures here: a place, a feeling, a version of you.</p>') + '</div>';
+  var cur = vBoard(), all = L.all('vision').filter(function (x) { return x.photo; });
+  var rs = all.filter(function (x) { return (x.area || '') === cur; }).sort(C.vision.sort);
+  rs.forEach(function (r, i) { if (r.x == null) { r.x = 3 + (i % 4) * 24; r.y = 4 + Math.floor(i / 4) * 34; r.w = 21; r.rot = vRand(-6, 6); r.z = i + 1; L.save('vision', r, true); } });
+  var cnt = function (id) { return all.filter(function (x) { return (x.area || '') === id; }).length; };
+  var tabs = vAreas().map(function (a) { var n = cnt(a.id); return '<button class="chipbtn' + (cur === a.id ? ' on' : '') + '" data-act="vbset" data-id="' + esc(a.id) + '">' + esc(a.name) + (n ? ' <small>' + n + '</small>' : '') + '</button>'; }).join('');
+  var un = cnt(''); if (un || !vAreas().length) tabs += '<button class="chipbtn' + (cur === '' ? ' on' : '') + '" data-act="vbset" data-id="">Unsorted' + (un ? ' <small>' + un + '</small>' : '') + '</button>';
+  var preset = esc(JSON.stringify({ area: cur }));
+  var h = '<div class="vtabs">' + tabs + '<a class="more sm" href="#/plan/areas">Edit areas →</a></div>';
+  h += '<div class="row wrap vbar"><p class="lead grow sm">Drag to move, corner to resize, top dot to rotate. Drag on empty space to select several, Ctrl+A selects all, Delete removes. Paste (Ctrl+V) or drop images onto the board.</p><button class="btn ghost" data-act="vshuffle">Shuffle</button><button class="btn ghost" data-act="vmulti">Add several</button><button class="btn" data-act="new" data-c="vision" data-preset="' + preset + '">+ Picture</button></div>';
+  h += '<div class="vselbar" id="vselbar" hidden><b id="vseln"></b><span class="grow"></span><label class="sm mut">Move to <select id="vselmove"><option value="">…</option>' + vAreas().map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>'; }).join('') + '<option value="__none">Unsorted</option></select></label><button class="btn ghost sm" data-act="vselclear">Clear</button><button class="btn sm danger" data-act="vseldel">Delete</button></div>';
+  return h + '<div class="vcanvas" id="vcanvas">' + rs.map(vPiece).join('') + (rs.length ? '' : '<p class="vempty">Paste or drop pictures for this part of your life here.</p>') + '</div>';
 };
+L.acts.vbset = function (el) { (L.vs.vb = L.vs.vb || {}).cur = el.dataset.id; L.render(); };
+function vSel() { var cv = document.getElementById('vcanvas'); return cv ? Array.prototype.slice.call(cv.querySelectorAll('.vt.sel')) : []; }
+function vSelUpdate() {
+  var s = vSel(), bar = document.getElementById('vselbar'), cv = document.getElementById('vcanvas'); if (!bar || !cv) return;
+  cv.classList.toggle('multi', s.length > 1); bar.hidden = s.length < 2;
+  var n = document.getElementById('vseln'); if (n) n.textContent = s.length + ' selected';
+}
+L.vSelUpdate = vSelUpdate;
+L.acts.vselclear = function () { vSel().forEach(function (t) { t.classList.remove('sel'); }); vSelUpdate(); };
+function vDeleteSel() {
+  var ids = vSel().map(function (t) { return t.dataset.id; }); if (!ids.length) return;
+  var m = L.modal('<h2>Delete ' + ids.length + ' picture' + (ids.length === 1 ? '' : 's') + '?</h2><p class="mut">They will be removed from your board. This can\'t be undone.</p><div class="row mt"><span class="grow"></span><button class="btn ghost" id="vdc">Cancel</button><button class="btn danger" id="vdy">Delete</button></div>');
+  m.el.querySelector('#vdc').onclick = m.close;
+  m.el.querySelector('#vdy').onclick = function () { ids.forEach(function (id) { L.del('vision', id, true); }); m.close(); L.render(); L.flash('Deleted ' + ids.length); };
+}
+L.acts.vseldel = vDeleteSel;
+document.addEventListener('change', function (e) {
+  if (e.target.id !== 'vselmove' || !e.target.value) return;
+  var to = e.target.value === '__none' ? '' : e.target.value, s = vSel();
+  s.forEach(function (t) { var r = L.get('vision', t.dataset.id); if (r) { r.area = to; L.save('vision', r, true); } });
+  L.render(); L.flash('Moved ' + s.length);
+});
 /* crop: draws the chosen area to a new image; keeps the first original in r.orig so Reset works */
 L.acts.vcrop = function (el) {
   var r = L.get('vision', el.dataset.id); if (!r) return;
@@ -614,34 +649,69 @@ L.acts.vcrop = function (el) {
   };
 };
 L.acts.vshuffle = function () {
-  L.all('vision').forEach(function (r) { r.rot = vRand(-9, 9); r.x = L.clamp(L.num(r.x) + vRand(-3, 3), 0, 100 - (L.num(r.w) || 22)); r.y = L.clamp(L.num(r.y) + vRand(-3, 3), 0, 85); L.save('vision', r, true); });
+  var cb = vBoard(); L.all('vision').filter(function (r) { return (r.area || '') === cb; }).forEach(function (r) { r.rot = vRand(-9, 9); r.x = L.clamp(L.num(r.x) + vRand(-3, 3), 0, 100 - (L.num(r.w) || 22)); r.y = L.clamp(L.num(r.y) + vRand(-3, 3), 0, 85); L.save('vision', r, true); });
   L.render();
 };
 (function () {
-  var drag = null;
+  var drag = null, marq = null;
   function canvas() { return document.getElementById('vcanvas'); }
+  function onBoard() { return (location.hash || '').indexOf('#/vision') === 0 && canvas(); }
   document.addEventListener('pointerdown', function (e) {
-    var t = e.target.closest && e.target.closest('.vt'); var cv = canvas();
-    if (cv && !t) cv.querySelectorAll('.vt.sel').forEach(function (x) { x.classList.remove('sel'); });
-    if (!t || e.target.closest('.vedit,.vcrop')) return;
+    var cv = canvas(); if (!cv) return;
+    var t = e.target.closest && e.target.closest('.vt');
+    if (!t) {
+      if (!cv.contains(e.target)) { if (!e.target.closest('.vselbar,.mwrap')) { vSel().forEach(function (x) { x.classList.remove('sel'); }); vSelUpdate(); } return; }
+      /* empty board: start a selection box (mouse/pen only, touch keeps scrolling) */
+      if (e.pointerType === 'touch') { vSel().forEach(function (x) { x.classList.remove('sel'); }); vSelUpdate(); return; }
+      if (!(e.shiftKey || e.ctrlKey || e.metaKey)) vSel().forEach(function (x) { x.classList.remove('sel'); });
+      var b0 = cv.getBoundingClientRect(), box = document.createElement('div'); box.className = 'vmarq'; cv.appendChild(box);
+      marq = { b: b0, sx: e.clientX, sy: e.clientY, box: box, keep: vSel() };
+      try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+      e.preventDefault(); vSelUpdate(); return;
+    }
+    if (e.target.closest('.vedit,.vcrop')) return;
     var r = L.get('vision', t.dataset.id); if (!r) return;
     e.preventDefault();
-    cv.querySelectorAll('.vt.sel').forEach(function (x) { if (x !== t) x.classList.remove('sel'); });
-    t.classList.add('sel');
+    if (e.shiftKey || e.ctrlKey || e.metaKey) { t.classList.toggle('sel'); vSelUpdate(); return; }
+    if (!t.classList.contains('sel')) { vSel().forEach(function (x) { x.classList.remove('sel'); }); t.classList.add('sel'); }
+    vSelUpdate();
+    var group = vSel().filter(function (x) { return x !== t; }).map(function (x) { var rr = L.get('vision', x.dataset.id); return { t: x, r: rr, x: L.num(rr.x), y: L.num(rr.y), w: L.num(rr.w) || 22 }; });
     var z = vMaxZ() + 1, zc = false; if (L.num(r.z) < z - 1) { r.z = z; t.style.zIndex = z; zc = true; }
     var b = cv.getBoundingClientRect(), tb = t.getBoundingClientRect();
-    drag = { t: t, r: r, mode: e.target.classList.contains('vrs') ? 'size' : e.target.classList.contains('vrot') ? 'rot' : 'move', sx: e.clientX, sy: e.clientY, x: L.num(r.x), y: L.num(r.y), w: L.num(r.w) || 22, rot: L.num(r.rot), zc: zc, b: b, cx: tb.left + tb.width / 2, cy: tb.top + tb.height / 2, moved: false };
+    drag = { t: t, r: r, group: group, mode: e.target.classList.contains('vrs') ? 'size' : e.target.classList.contains('vrot') ? 'rot' : 'move', sx: e.clientX, sy: e.clientY, x: L.num(r.x), y: L.num(r.y), w: L.num(r.w) || 22, rot: L.num(r.rot), zc: zc, b: b, cx: tb.left + tb.width / 2, cy: tb.top + tb.height / 2, moved: false };
     try { t.setPointerCapture(e.pointerId); } catch (er) {}
   });
   document.addEventListener('pointermove', function (e) {
+    if (marq) {
+      var m = marq, x1 = Math.min(m.sx, e.clientX), y1 = Math.min(m.sy, e.clientY), x2 = Math.max(m.sx, e.clientX), y2 = Math.max(m.sy, e.clientY);
+      m.box.style.left = (x1 - m.b.left) + 'px'; m.box.style.top = (y1 - m.b.top) + 'px'; m.box.style.width = (x2 - x1) + 'px'; m.box.style.height = (y2 - y1) + 'px';
+      canvas().querySelectorAll('.vt').forEach(function (t) { var r = t.getBoundingClientRect(), hit = r.left < x2 && r.right > x1 && r.top < y2 && r.bottom > y1; t.classList.toggle('sel', hit || m.keep.indexOf(t) >= 0); });
+      vSelUpdate(); return;
+    }
     if (!drag) return; var d = drag, dx = e.clientX - d.sx, dy = e.clientY - d.sy;
     if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true; if (!d.moved) return;
-    if (d.mode === 'move') { d.r.x = L.clamp(d.x + 100 * dx / d.b.width, 0, 100 - d.w); d.r.y = L.clamp(d.y + 100 * dy / d.b.height, 0, 92); d.t.style.left = d.r.x + '%'; d.t.style.top = d.r.y + '%'; }
+    if (d.mode === 'move') {
+      var ddx = 100 * dx / d.b.width, ddy = 100 * dy / d.b.height;
+      d.r.x = L.clamp(d.x + ddx, 0, 100 - d.w); d.r.y = L.clamp(d.y + ddy, 0, 92); d.t.style.left = d.r.x + '%'; d.t.style.top = d.r.y + '%';
+      d.group.forEach(function (g) { g.r.x = L.clamp(g.x + ddx, 0, 100 - g.w); g.r.y = L.clamp(g.y + ddy, 0, 92); g.t.style.left = g.r.x + '%'; g.t.style.top = g.r.y + '%'; });
+    }
     else if (d.mode === 'size') { d.r.w = L.clamp(d.w + 100 * dx / d.b.width, 8, Math.min(70, 100 - d.x)); d.t.style.width = d.r.w + '%'; }
     else { var a = Math.atan2(e.clientY - d.cy, e.clientX - d.cx) * 180 / Math.PI + 90; d.r.rot = Math.round(a); d.t.style.transform = 'rotate(' + d.r.rot + 'deg)'; }
   });
-  function end() { if (!drag) return; var d = drag; drag = null; if (d.moved || d.zc) L.save('vision', d.r, true); }
+  function end() {
+    if (marq) { marq.box.remove(); marq = null; vSelUpdate(); return; }
+    if (!drag) return; var d = drag; drag = null;
+    if (d.moved || d.zc) L.save('vision', d.r, true);
+    if (d.moved) d.group.forEach(function (g) { L.save('vision', g.r, true); });
+  }
   document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+  document.addEventListener('keydown', function (e) {
+    if (!onBoard() || document.querySelector('.mwrap')) return;
+    var tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT')) return;
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A')) { e.preventDefault(); canvas().querySelectorAll('.vt').forEach(function (t) { t.classList.add('sel'); }); vSelUpdate(); }
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && vSel().length) { e.preventDefault(); vDeleteSel(); }
+    else if (e.key === 'Escape' && vSel().length) { vSel().forEach(function (t) { t.classList.remove('sel'); }); vSelUpdate(); }
+  });
   function readFiles(files, x, y) {
     var fs = Array.prototype.slice.call(files || []).filter(function (f) { return /^image\//.test(f.type); }); if (!fs.length) return false;
     var chain = Promise.resolve();
