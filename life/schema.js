@@ -19,7 +19,7 @@ C.areas = { label: 'Life areas', one: 'Area', title: 'name', views: ['list'],
     { k: 'focus', l: 'Focus this quarter', t: 'check', cl: 'One of my top 3 this quarter' },
     { k: 'check', l: 'Weekly check-in question', ph: 'e.g. Did I call Mom this week?', help: 'asked in your weekly review' },
     { k: 'color', l: 'Color', t: 'select', o: ['Pink', 'Sky', 'Butter', 'Espresso'] },
-    { k: 'order', l: 'Order', t: 'num', hide: true }, { k: 'x', l: 'x', t: 'num', hide: true }, { k: 'y', l: 'y', t: 'num', hide: true }, { k: 'w', l: 'w', t: 'num', hide: true }, { k: 'rot', l: 'rot', t: 'num', hide: true }, { k: 'z', l: 'z', t: 'num', hide: true }, { k: 'orig', l: 'orig', hide: true }, { k: 'crop', l: 'crop', hide: true }
+    { k: 'order', l: 'Order', t: 'num', hide: true }, { k: 'board', l: 'board', hide: true }, { k: 'x', l: 'x', t: 'num', hide: true }, { k: 'y', l: 'y', t: 'num', hide: true }, { k: 'w', l: 'w', t: 'num', hide: true }, { k: 'rot', l: 'rot', t: 'num', hide: true }, { k: 'z', l: 'z', t: 'num', hide: true }, { k: 'orig', l: 'orig', hide: true }, { k: 'crop', l: 'crop', hide: true }
   ],
   links: ['goals', 'projects', 'tasks'],
   sub: function (r) { return j([r.focus ? '<span class="chip warm">Q focus</span>' : '', esc(r.vision || '')]); }

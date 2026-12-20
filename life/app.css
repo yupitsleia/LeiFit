@@ -566,3 +566,4 @@ svg.line .tgt{stroke:var(--esp);stroke-dasharray:4 4;stroke-width:1}
 .btn.danger{background:var(--danger);border-color:var(--danger);color:var(--white)}
 .vmarq{position:absolute;border:1.5px dashed var(--esp);background:var(--sky-tint);opacity:.7;pointer-events:none;z-index:9999;border-radius:var(--r-xs)}
 .vcanvas.multi .vt.sel .vrs,.vcanvas.multi .vt.sel .vrot,.vcanvas.multi .vt.sel .vedit,.vcanvas.multi .vt.sel .vcrop{display:none}
+.vbrow{gap:8px;margin-top:8px}.vbrow input{flex:1}

@@ -563,27 +563,45 @@ function vPiece(r) {
     + '<span class="vrot" title="Drag to rotate" aria-hidden="true"></span><span class="vrs" title="Drag to resize" aria-hidden="true"></span>'
     + '<button class="vedit" data-act="open" data-c="vision" data-id="' + esc(r.id) + '" aria-label="Edit picture">✎</button><button class="vcrop" data-act="vcrop" data-id="' + esc(r.id) + '" aria-label="Crop picture">✂</button></figure>';
 }
-function vAreas() { return L.all('areas').slice().sort(function (a, b) { return (L.num(a.order) - L.num(b.order)) || String(a.name).localeCompare(b.name); }); }
+var VB_DEF = [{ id: 'career', name: 'My career' }, { id: 'life', name: 'My life' }, { id: 'partner', name: 'My future partner' }];
+function vBoards() { var b = L.settings().vboards; return b && b.length ? b : VB_DEF; }
 function vBoard() {
-  var st = L.vs.vb = L.vs.vb || {}; var ar = vAreas();
-  if (st.cur == null || (st.cur && !L.get('areas', st.cur))) { var withPics = ar.filter(function (x) { return L.all('vision').some(function (r) { return r.area === x.id; }); })[0]; st.cur = withPics ? withPics.id : (L.all('vision').some(function (r) { return !r.area; }) || !ar.length ? '' : ar[0].id); }
+  var st = L.vs.vb = L.vs.vb || {}, bs = vBoards();
+  if (st.cur == null || (st.cur && !bs.some(function (x) { return x.id === st.cur; }))) { var pics = L.all('vision'), hasB = pics.some(function (r) { return r.board && bs.some(function (x) { return x.id === r.board; }); }); st.cur = bs.length && (hasB || !pics.some(function (r) { return !r.board; })) ? bs[0].id : ''; }
   return st.cur;
 }
+L.acts.vbedit = function () {
+  var bs = vBoards().map(function (x) { return { id: x.id, name: x.name }; });
+  var m = L.modal('<h2>Boards</h2><p class="mut sm">Rename, add or remove boards. Pictures on a removed board move to Unsorted.</p><div id="vbl"></div><button class="btn ghost sm mt" id="vbadd">+ Board</button><div class="row mt"><span class="grow"></span><button class="btn ghost" id="vbc">Cancel</button><button class="btn" id="vbs">Save</button></div>');
+  var box = m.el.querySelector('#vbl');
+  function draw() { box.innerHTML = bs.map(function (x, i) { return '<div class="row vbrow"><input type="text" data-i="' + i + '" value="' + esc(x.name) + '" placeholder="Board name"><button class="btn ghost sm" data-rm="' + i + '" aria-label="Remove">×</button></div>'; }).join(''); }
+  draw();
+  box.addEventListener('input', function (e) { var i = e.target.dataset.i; if (i != null) bs[+i].name = e.target.value; });
+  box.addEventListener('click', function (e) { var i = e.target.dataset.rm; if (i != null) { bs.splice(+i, 1); draw(); } });
+  m.el.querySelector('#vbadd').onclick = function () { bs.push({ id: L.uid(), name: '' }); draw(); var ins = box.querySelectorAll('input'); ins[ins.length - 1].focus(); };
+  m.el.querySelector('#vbc').onclick = m.close;
+  m.el.querySelector('#vbs').onclick = function () {
+    bs = bs.filter(function (x) { return String(x.name).trim(); }).map(function (x) { return { id: x.id, name: String(x.name).trim() }; });
+    var ids = bs.map(function (x) { return x.id; });
+    L.all('vision').forEach(function (r) { if (r.board && ids.indexOf(r.board) < 0) { r.board = ''; L.save('vision', r, true); } });
+    L.saveSettings({ vboards: bs }); m.close(); L.render(); L.flash('Saved');
+  };
+};
 function vAdd(photo, x, y) {
   var w = 24, z = vMaxZ() + 1;
-  L.save('vision', { photo: photo, caption: '', area: vBoard() || '', x: x != null ? L.clamp(x - w / 2, 0, 100 - w) : vRand(4, 70), y: y != null ? L.clamp(y - 12, 0, 80) : vRand(4, 55), w: w, rot: vRand(-7, 7), z: z }, true);
+  L.save('vision', { photo: photo, caption: '', board: vBoard() || '', x: x != null ? L.clamp(x - w / 2, 0, 100 - w) : vRand(4, 70), y: y != null ? L.clamp(y - 12, 0, 80) : vRand(4, 55), w: w, rot: vRand(-7, 7), z: z }, true);
 }
 PLAN.vision = function () {
   var cur = vBoard(), all = L.all('vision').filter(function (x) { return x.photo; });
-  var rs = all.filter(function (x) { return (x.area || '') === cur; }).sort(C.vision.sort);
+  var rs = all.filter(function (x) { return (x.board || '') === cur; }).sort(C.vision.sort);
   rs.forEach(function (r, i) { if (r.x == null) { r.x = 3 + (i % 4) * 24; r.y = 4 + Math.floor(i / 4) * 34; r.w = 21; r.rot = vRand(-6, 6); r.z = i + 1; L.save('vision', r, true); } });
-  var cnt = function (id) { return all.filter(function (x) { return (x.area || '') === id; }).length; };
-  var tabs = vAreas().map(function (a) { var n = cnt(a.id); return '<button class="chipbtn' + (cur === a.id ? ' on' : '') + '" data-act="vbset" data-id="' + esc(a.id) + '">' + esc(a.name) + (n ? ' <small>' + n + '</small>' : '') + '</button>'; }).join('');
-  var un = cnt(''); if (un || !vAreas().length) tabs += '<button class="chipbtn' + (cur === '' ? ' on' : '') + '" data-act="vbset" data-id="">Unsorted' + (un ? ' <small>' + un + '</small>' : '') + '</button>';
-  var preset = esc(JSON.stringify({ area: cur }));
-  var h = '<div class="vtabs">' + tabs + '<a class="more sm" href="#/plan/areas">Edit areas →</a></div>';
+  var cnt = function (id) { return all.filter(function (x) { return (x.board || '') === id; }).length; };
+  var tabs = vBoards().map(function (a) { var n = cnt(a.id); return '<button class="chipbtn' + (cur === a.id ? ' on' : '') + '" data-act="vbset" data-id="' + esc(a.id) + '">' + esc(a.name) + (n ? ' <small>' + n + '</small>' : '') + '</button>'; }).join('');
+  var un = cnt(''); if (un || !vBoards().length) tabs += '<button class="chipbtn' + (cur === '' ? ' on' : '') + '" data-act="vbset" data-id="">Unsorted' + (un ? ' <small>' + un + '</small>' : '') + '</button>';
+  var preset = esc(JSON.stringify({ board: cur }));
+  var h = '<div class="vtabs">' + tabs + '<button class="btn ghost sm" data-act="vbedit">Edit boards</button></div>';
   h += '<div class="row wrap vbar"><p class="lead grow sm">Drag to move, corner to resize, top dot to rotate. Drag on empty space to select several, Ctrl+A selects all, Delete removes. Paste (Ctrl+V) or drop images onto the board.</p><button class="btn ghost" data-act="vshuffle">Shuffle</button><button class="btn ghost" data-act="vmulti">Add several</button><button class="btn" data-act="new" data-c="vision" data-preset="' + preset + '">+ Picture</button></div>';
-  h += '<div class="vselbar" id="vselbar" hidden><b id="vseln"></b><span class="grow"></span><label class="sm mut">Move to <select id="vselmove"><option value="">…</option>' + vAreas().map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>'; }).join('') + '<option value="__none">Unsorted</option></select></label><button class="btn ghost sm" data-act="vselclear">Clear</button><button class="btn sm danger" data-act="vseldel">Delete</button></div>';
+  h += '<div class="vselbar" id="vselbar" hidden><b id="vseln"></b><span class="grow"></span><label class="sm mut">Move to <select id="vselmove"><option value="">…</option>' + vBoards().map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>'; }).join('') + '<option value="__none">Unsorted</option></select></label><button class="btn ghost sm" data-act="vselclear">Clear</button><button class="btn sm danger" data-act="vseldel">Delete</button></div>';
   return h + '<div class="vcanvas" id="vcanvas">' + rs.map(vPiece).join('') + (rs.length ? '' : '<p class="vempty">Paste or drop pictures for this part of your life here.</p>') + '</div>';
 };
 L.acts.vbset = function (el) { (L.vs.vb = L.vs.vb || {}).cur = el.dataset.id; L.render(); };
@@ -605,7 +623,7 @@ L.acts.vseldel = vDeleteSel;
 document.addEventListener('change', function (e) {
   if (e.target.id !== 'vselmove' || !e.target.value) return;
   var to = e.target.value === '__none' ? '' : e.target.value, s = vSel();
-  s.forEach(function (t) { var r = L.get('vision', t.dataset.id); if (r) { r.area = to; L.save('vision', r, true); } });
+  s.forEach(function (t) { var r = L.get('vision', t.dataset.id); if (r) { r.board = to; L.save('vision', r, true); } });
   L.render(); L.flash('Moved ' + s.length);
 });
 /* crop: draws the chosen area to a new image; keeps the first original in r.orig so Reset works */
@@ -649,7 +667,7 @@ L.acts.vcrop = function (el) {
   };
 };
 L.acts.vshuffle = function () {
-  var cb = vBoard(); L.all('vision').filter(function (r) { return (r.area || '') === cb; }).forEach(function (r) { r.rot = vRand(-9, 9); r.x = L.clamp(L.num(r.x) + vRand(-3, 3), 0, 100 - (L.num(r.w) || 22)); r.y = L.clamp(L.num(r.y) + vRand(-3, 3), 0, 85); L.save('vision', r, true); });
+  var cb = vBoard(); L.all('vision').filter(function (r) { return (r.board || '') === cb; }).forEach(function (r) { r.rot = vRand(-9, 9); r.x = L.clamp(L.num(r.x) + vRand(-3, 3), 0, 100 - (L.num(r.w) || 22)); r.y = L.clamp(L.num(r.y) + vRand(-3, 3), 0, 85); L.save('vision', r, true); });
   L.render();
 };
 (function () {
