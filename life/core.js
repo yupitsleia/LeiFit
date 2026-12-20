@@ -290,12 +290,15 @@ L.lineChart = function (pts, opts) {
   var t0 = parse(pts[0].x).getTime(), t1 = parse(pts[pts.length - 1].x).getTime(); if (t1 === t0) t1 = t0 + 1;
   var X = function (s) { return 30 + 360 * (parse(s).getTime() - t0) / (t1 - t0); }, Y = function (v) { return 10 + 140 * (mx - v) / (mx - mn); };
   var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p.x).toFixed(1) + ' ' + Y(+p.y).toFixed(1); }).join(' ');
-  var s = '<svg class="line" viewBox="0 0 400 175" preserveAspectRatio="none">';
-  s += '<text x="2" y="14" class="ax">' + (+mx.toFixed(1)) + '</text><text x="2" y="150" class="ax">' + (+mn.toFixed(1)) + '</text>';
-  if (opts.target != null && opts.target !== '') s += '<line x1="30" x2="390" y1="' + Y(+opts.target) + '" y2="' + Y(+opts.target) + '" class="tgt"/><text x="392" y="' + (Y(+opts.target) - 4) + '" class="ax" text-anchor="end">target ' + opts.target + '</text>';
-  s += '<path d="' + d + '" class="ln"/>';
-  pts.forEach(function (p) { s += '<circle cx="' + X(p.x) + '" cy="' + Y(+p.y) + '" r="3.5" class="pt"><title>' + L.fdate(p.x) + ': ' + p.y + '</title></circle>'; });
-  s += '<text x="30" y="170" class="ax">' + L.fdate(pts[0].x) + '</text><text x="390" y="170" class="ax" text-anchor="end">' + L.fdate(pts[pts.length - 1].x) + '</text></svg>';
+  // lines in a stretchy SVG; dots and labels in HTML so they never get squashed
+  var pc = function (v, of) { return (100 * v / of).toFixed(2) + '%'; };
+  var s = '<div class="lchart"><svg class="line" viewBox="0 0 400 175" preserveAspectRatio="none" aria-hidden="true">';
+  if (opts.target != null && opts.target !== '') s += '<line x1="30" x2="390" y1="' + Y(+opts.target) + '" y2="' + Y(+opts.target) + '" class="tgt"/>';
+  s += '<path d="' + d + '" class="ln"/></svg>';
+  pts.forEach(function (p) { s += '<i class="lpt" style="left:' + pc(X(p.x), 400) + ';top:' + pc(Y(+p.y), 175) + '" title="' + L.fdate(p.x) + ': ' + p.y + '"></i>'; });
+  s += '<span class="lax" style="left:0;top:0">' + (+mx.toFixed(1)) + '</span><span class="lax" style="left:0;top:' + pc(150, 175) + '">' + (+mn.toFixed(1)) + '</span>';
+  if (opts.target != null && opts.target !== '') s += '<span class="lax" style="right:2%;top:calc(' + pc(Y(+opts.target), 175) + ' - 16px)">target ' + opts.target + '</span>';
+  s += '<span class="lax" style="left:' + pc(30, 400) + ';bottom:0">' + L.fdate(pts[0].x) + '</span><span class="lax" style="right:' + pc(10, 400) + ';bottom:0">' + L.fdate(pts[pts.length - 1].x) + '</span></div>';
   return s;
 };
 

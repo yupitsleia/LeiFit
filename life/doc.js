@@ -128,7 +128,7 @@ L.docPage = function (c, id) {
   var cover = spec.img && rec[spec.img];
   var tb = function (cmd, label, title, extra) { return '<button type="button" data-cmd="' + cmd + '" title="' + esc(title) + '"' + (extra || '') + '>' + label + '</button>'; };
   var h = '<div class="docpage" data-c="' + c + '" data-id="' + esc(id) + '">' +
-    '<div class="dtop"><a href="' + home.h + '" class="dback">← ' + esc(home.name) + '</a><span class="dcrumb">/ <span id="dCrumb">' + esc(rec.title || 'Untitled') + '</span></span><span class="grow"></span>' +
+    '<div class="dtop"><a href="' + home.h + '" class="dicon dback" title="Back to ' + esc(home.name) + '" aria-label="Back to ' + esc(home.name) + '">←</a><span class="grow"></span>' +
     '<span class="dsave" id="dSave">Saved</span>' +
     '<button type="button" class="dicon" data-cmd="undo" title="Undo (Ctrl+Z)">↶</button><button type="button" class="dicon" data-cmd="redo" title="Redo (Ctrl+Y)">↷</button>' +
     '<button type="button" class="dicon ddel" id="dDel">Delete</button></div>' +
@@ -194,7 +194,7 @@ function bind(c, id) {
   document.addEventListener('click', function (e) { var mm = document.getElementById('dCovM'); if (mm && !mm.hidden && !e.target.closest('#dCoverW')) mm.hidden = true; });
 
   var grow = function () { title.style.height = 'auto'; title.style.height = title.scrollHeight + 'px'; };
-  grow(); setTimeout(grow, 60);
+  grow(); setTimeout(grow, 60); if (document.fonts && document.fonts.ready) document.fonts.ready.then(grow); window.addEventListener('resize', function () { if (document.body.contains(title)) grow(); });
 
   /* saving */
   var timer = null, dirty = false;
@@ -206,7 +206,6 @@ function bind(c, id) {
     rec[bk] = serialize(body);
     L.visibleFields(spec, rec).forEach(function (f) { var el = document.getElementById('f_' + f.k); if (el && f.k !== 'title' && f.k !== bk) rec[f.k] = L.readInput(f, el); });
     L.save(c, rec, true);
-    document.getElementById('dCrumb').textContent = rec.title || 'Untitled';
     setState('Saved');
   };
   var later = function (ms) { dirty = true; setState('Saving…'); clearTimeout(timer); timer = setTimeout(doSave, ms || 700); };
@@ -248,7 +247,7 @@ function bind(c, id) {
     if (cur && cur.tagName === tag.toUpperCase() && tag !== 'p') tag = 'p';
     document.execCommand('formatBlock', false, '<' + tag + '>'); keep(); later(); paintTool();
   };
-  var blockOf = function () { var s = window.getSelection(); if (!s.rangeCount) return null; var n = s.anchorNode; while (n && n !== body) { if (n.nodeType === 1 && /^(P|H1|H2|H3|BLOCKQUOTE|LI|DIV|PRE)$/.test(n.tagName)) return n; n = n.parentNode; } return null; };
+  var blockOf = function () { var s = window.getSelection(); if (!s.rangeCount || !body.contains(s.anchorNode)) return null; var n = s.anchorNode; while (n && n !== body) { if (n.nodeType === 1 && /^(P|H1|H2|H3|BLOCKQUOTE|LI|DIV|PRE)$/.test(n.tagName)) return n; n = n.parentNode; } return null; };
 
   tool.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -271,6 +270,8 @@ function bind(c, id) {
 
   function paintTool() {
     if (!document.body.contains(tool)) return;
+    var sl = window.getSelection();
+    if (!sl.rangeCount || !body.contains(sl.anchorNode)) { tool.querySelectorAll('button.on').forEach(function (b) { b.classList.remove('on'); }); return; }
     ['bold', 'italic', 'underline', 'strikeThrough', 'insertUnorderedList', 'insertOrderedList'].forEach(function (k) {
       var b = tool.querySelector('[data-cmd="' + k + '"]'); var on = false; try { on = document.queryCommandState(k); } catch (e) { }
       if (b) b.classList.toggle('on', !!on);

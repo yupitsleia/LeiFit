@@ -208,8 +208,10 @@ C.vision = { label: 'Vision board', one: 'Picture', title: 'caption', titleFn: f
   ],
   sort: function (a, b) { return (L.num(a.order) - L.num(b.order)) || String(b.created || '').localeCompare(a.created || ''); }
 };
+/* first line of a document body, for list cards (L.docText lives in doc.js, loaded later) */
+function docSnip(v) { if (!v || !L.docText) return ''; var t = L.docText(v); return t ? '<span class="snip">' + esc(t.length > 120 ? t.slice(0, 118) + '…' : t) + '</span>' : ''; }
 C.dkb = { label: 'Design knowledge', one: 'Entry', title: 'title', views: ['list', 'gallery'], img: 'image', filters: ['cat', 'tags'],
-  doc: { body: 'desc', home: { h: '#/career/dkb', m: 'career', name: 'Design knowledge' } },
+  doc: { key: 'dkb', body: 'desc', home: { h: '#/career/dkb', m: 'career', name: 'Design knowledge' } },
   open: function (r) { L.docOpen('dkb', r.id); }, create: function (pre) { L.docNew('dkb', pre); },
   fields: [
     { k: 'title', l: 'Title', req: true },
@@ -217,7 +219,7 @@ C.dkb = { label: 'Design knowledge', one: 'Entry', title: 'title', views: ['list
     { k: 'desc', l: 'Notes', t: 'long', rows: 5 }, { k: 'link', l: 'Reference link', t: 'url' }, { k: 'image', l: 'Cover image', t: 'image' },
     { k: 'project', l: 'Related portfolio project', t: 'ref', r: 'pprojects' }, { k: 'tags', l: 'Tags', t: 'tags' }
   ],
-  sub: function (r) { return j([L.chip(r.cat), (r.tags || []).map(function (t) { return '#' + esc(t); }).join(' ')]); }
+  sub: function (r) { return j([L.chip(r.cat), (r.tags || []).map(function (t) { return '#' + esc(t); }).join(' '), 'edited ' + L.fdate(String(r.updated || r.created || '').slice(0, 10))]) + docSnip(r.desc); }
 };
 
 /* ---------- Finance ---------- */
@@ -335,7 +337,7 @@ C.measure = { label: 'Body measurements', one: 'Measurement', title: 'date', tit
 /* ---------- Knowledge ---------- */
 var KCAT = ['Inbox', 'Philosophy', 'Psychology', 'Culture', 'Architecture', 'Art & Design', 'History', 'Science', 'Society', 'Literature', 'Other Topics'];
 C.kb = { label: 'Knowledge', one: 'Knowledge entry', title: 'title', views: ['list', 'gallery', 'table'], img: 'image', filters: ['cat', 'tags'],
-  doc: { body: 'notes', home: { h: '#/kb', m: 'kb', name: 'Knowledge Hub' } },
+  doc: { key: 'kb', body: 'notes', home: { h: '#/kb', m: 'kb', name: 'Knowledge Hub' } },
   open: function (r) { L.docOpen('kb', r.id); }, create: function (pre) { L.docNew('kb', pre); },
   fields: [
     { k: 'title', l: 'Title', req: true }, { k: 'cat', l: 'Category', t: 'select', o: KCAT, def: 'Inbox' }, { k: 'subcat', l: 'Subcategory' },
@@ -344,7 +346,7 @@ C.kb = { label: 'Knowledge', one: 'Knowledge entry', title: 'title', views: ['li
   ],
   cols: ['title', 'cat', 'subcat', 'added'],
   sort: function (a, b) { return String(b.added || b.created).localeCompare(a.added || a.created); },
-  sub: function (r) { return j([L.chip(r.cat, r.cat === 'Inbox' ? 'butter' : ''), esc(r.subcat || ''), (r.tags || []).slice(0, 4).map(function (t) { return '#' + esc(t); }).join(' ')]); }
+  sub: function (r) { return j([L.chip(r.cat, r.cat === 'Inbox' ? 'butter' : ''), esc(r.subcat || ''), (r.tags || []).slice(0, 4).map(function (t) { return '#' + esc(t); }).join(' '), 'edited ' + L.fdate(String(r.updated || r.created || '').slice(0, 10))]) + docSnip(r.summary || r.notes); }
 };
 
 /* ---------- Life admin ---------- */

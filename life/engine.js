@@ -176,8 +176,11 @@ L.collView = function (key, c, opts) {
   var views = opts.views || spec.views || ['list'];
   if (views.indexOf(st.view) < 0) st.view = views[0];
   var filters = (opts.filters || spec.filters || []).map(function (k) { return spec.fields.filter(function (f) { return f.k === k; })[0]; }).filter(Boolean);
+  // search + filters only earn their place once there is something to sift (8+ records), or one is already in use
+  var many = (opts.where ? L.all(c).filter(opts.where) : L.all(c)).length > 8 || st.q || Object.keys(st.f).some(function (k) { return st.f[k]; });
+  if (!many) filters = [];
   var h = '<div class="cv" id="cv-' + key + '"><div class="tools">';
-  h += '<input class="search" type="search" placeholder="Search ' + esc(spec.label.toLowerCase()) + '…" value="' + esc(st.q) + '" data-search="' + key + '">';
+  if (many) h += '<input class="search" type="search" placeholder="Search ' + esc(spec.label.toLowerCase()) + '…" value="' + esc(st.q) + '" data-search="' + key + '">';
   filters.forEach(function (f) {
     var opts2 = f.t === 'ref' ? L.all(f.r).map(function (r) { return [r.id, titleOf(f.r, r)]; }) : (typeof f.o === 'function' ? f.o() : f.o || []).map(function (o) { return [o, o]; });
     if (f.t === 'tags') { var all = {}; L.all(c).forEach(function (r) { (r[f.k] || []).forEach(function (t) { all[t] = 1; }); }); opts2 = Object.keys(all).sort().map(function (o) { return [o, o]; }); }
@@ -214,7 +217,7 @@ L.collBody = function (key, c, opts) {
   if (st.view === 'gallery') return galleryView(c, rows);
   return listView(c, rows, opts);
 };
-L.refreshView = function (key) { var o = L._cvOpts && L._cvOpts[key]; var b = document.getElementById('cvb-' + key); if (o && b) { b.innerHTML = L.collBody(key, o.c, o.opts); L.loadImgs(b); } };
+L.refreshView = function (key) { var dp = document.querySelector('.docpage'); if (dp) { L.after = function () { var i = document.querySelector('[data-search="' + key + '"]'); if (i && L.vs[key].q) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) { } } }; location.hash = L.C[dp.dataset.c].doc.home.h; return; } var o = L._cvOpts && L._cvOpts[key]; var b = document.getElementById('cvb-' + key); if (o && b) { b.innerHTML = L.collBody(key, o.c, o.opts); L.loadImgs(b); } };
 
 function cardHtml(c, r, opts) {
   var spec = L.C[c], p = L.prog(c, r), sub = spec.sub ? spec.sub(r) : '';
