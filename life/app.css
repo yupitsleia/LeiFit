@@ -569,3 +569,5 @@ svg.line .tgt{stroke:var(--esp);stroke-dasharray:4 4;stroke-width:1}
 .vcanvas.multi .vt.sel .vrs,.vcanvas.multi .vt.sel .vrot,.vcanvas.multi .vt.sel .vedit,.vcanvas.multi .vt.sel .vcrop{display:none}
 .vbrow{gap:8px;margin-top:8px}.vbrow input{flex:1}
 .pvbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:10000;background:var(--esp);color:var(--ivory);padding:8px 16px;border-radius:var(--r-pill);font-size:var(--fs-small);box-shadow:0 6px 20px rgba(var(--esp-rgb),.25)}.pvbar a{color:var(--cloudysky)}
+/* Year bar (time still to come) = plain light sky, no hatch — Leia 2026-12-20 */
+.yhero .ytrack{background-color:var(--ptrack);background-image:none;box-shadow:none}
