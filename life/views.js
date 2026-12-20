@@ -187,14 +187,37 @@ function habitsHtml(d) {
   if (!hs.length) return '<p class="mut sm">No habits for this day. <a href="#/plan/habits">Set up your habits</a></p>';
   return '<div class="habits">' + hs.map(function (h) { return '<label class="hab' + (lg[h.id] ? ' on' : '') + '"><input type="checkbox" data-act="habit" data-d="' + d + '" data-id="' + esc(h.id) + '"' + (lg[h.id] ? ' checked' : '') + '><span>' + esc(h.name) + '</span></label>'; }).join('') + '</div>';
 }
-function top3Html(mon, editable) {
+/* Week plant (Leia 20/12): the Top 3 grows from seed → sprout → bud → flower as the week's goals get done.
+   It animates only when the stage changes, so it rewards a tick without moving all the time. */
+var PLANT_PREV = {};
+var PLANT_NAMES = ['Seed planted', 'Sprouting', 'Budding', 'In bloom'];
+function plantHtml(mon, done, set) {
+  var st = set ? Math.round(3 * done / set) : 0; if (st === 3 && done < set) st = 2;
+  var prev = PLANT_PREV[mon]; PLANT_PREV[mon] = st;
+  var from = prev == null ? st : prev;
+  var petals = ''; for (var i = 0; i < 6; i++) petals += '<g transform="rotate(' + (i * 60) + ' 60 36)"><ellipse class="pt" cx="60" cy="23" rx="7.5" ry="12.5" style="--d:' + (i * 70) + 'ms"/></g>';
+  return '<figure class="plant s' + from + '"' + (from !== st ? ' data-to="' + st + '"' : '') + ' role="img" aria-label="Week plant: ' + PLANT_NAMES[st] + ', ' + done + ' of ' + (set || 3) + ' done">' +
+    '<svg viewBox="0 0 120 120" aria-hidden="true">' +
+    '<g class="spark"><circle cx="28" cy="34" r="2.2"/><circle cx="94" cy="28" r="1.8"/><circle cx="88" cy="62" r="2"/><circle cx="32" cy="66" r="1.6"/></g>' +
+    '<rect class="stem" x="58.6" y="36" width="2.8" height="64" rx="1.4"/>' +
+    '<g class="lv1"><path d="M60 84 C50 84 44 78 43 72 C51 72 58 76 60 84Z"/><path d="M60 82 C70 82 76 76 77 70 C69 70 62 74 60 82Z"/></g>' +
+    '<g class="lv2"><path d="M60 66 C47 66 39 58 38 50 C49 50 58 56 60 66Z"/><path d="M60 62 C73 62 81 54 82 46 C71 46 62 52 60 62Z"/></g>' +
+    '<g class="bud"><path transform="translate(0 8)" d="M60 46 C54 46 52 40 54 34 C56 30 58 30 60 26 C62 30 64 30 66 34 C68 40 66 46 60 46Z"/></g>' +
+    '<g class="flower">' + petals + '<circle class="fc" cx="60" cy="36" r="7.5"/></g>' +
+    '<path class="soil" d="M16 104 C30 96 90 96 104 104 L104 108 C90 112 30 112 16 108Z"/>' +
+    '<ellipse class="seed" cx="60" cy="96.5" rx="5.5" ry="3.8"/>' +
+    '</svg><figcaption>' + PLANT_NAMES[st] + '</figcaption></figure>';
+}
+setInterval(function () { var ps = document.querySelectorAll('.plant[data-to]'); for (var i = 0; i < ps.length; i++) { var p = ps[i], to = p.getAttribute('data-to'); p.removeAttribute('data-to'); p.className = 'plant s' + to + ' grew'; } }, 60);
+function top3Html(mon, editable, noPlant) {
   var w = weekTop(mon), items = (w.items || []).slice(0, 3);
-  var h = '<ol class="top3">';
+  var setN = items.filter(function (x) { return x && x.t; }).length, doneN = items.filter(function (x) { return x && x.t && x.done; }).length;
+  var h = (noPlant ? '' : '<div class="t3wrap">') + '<ol class="top3">';
   for (var i = 0; i < 3; i++) {
     var it = items[i] || { t: '' };
     h += '<li class="' + (it.done ? 'done' : '') + '"><input type="checkbox" data-act="t3tick" data-w="' + mon + '" data-i="' + i + '"' + (it.done ? ' checked' : '') + (it.t ? '' : ' disabled') + '><input class="t3" data-w="' + mon + '" data-i="' + i + '" value="' + esc(it.t) + '" placeholder="Priority ' + (i + 1) + '"></li>';
   }
-  return h + '</ol>';
+  return h + '</ol>' + (noPlant ? '' : plantHtml(mon, doneN, setN) + '</div>');
 }
 L.acts.t3tick = function (el, e) { e.stopPropagation(); var w = weekTop(el.dataset.w); w.items = w.items || []; var it = w.items[+el.dataset.i] || { t: '' }; it.done = el.checked; w.items[+el.dataset.i] = it; L.save('weekly', w); };
 document.addEventListener('change', function (e) {
@@ -947,7 +970,7 @@ function weeklyReview(mon) {
   h += '<div class="fld wide"><span>4. Area check-ins</span>' + (areas.length ? areas.map(function (a) { var v = ac[a.id] || {}; return '<div class="acheck"><b>' + esc(a.name) + '</b><span>' + esc(a.check) + '</span><div class="seg sm" data-ac="' + esc(a.id) + '">' + ['Yes', 'A bit', 'No'].map(function (o) { return '<button type="button" class="' + (v.a === o ? 'on' : '') + '">' + o + '</button>'; }).join('') + '</div></div>'; }).join('') : '<p class="mut sm">Add a weekly check-in question to your areas (e.g. Family: "Did I call Mom?") (Career → Goals & projects → Areas).</p>') + '</div>';
   h += q('drop', '5. What will I stop or drop next week?', '', 2);
   var nmon = L.addDays(mon, 7);
-  h += '<div class="fld wide"><span>6. Next week\'s Top 3 (' + L.dm(nmon) + ')</span>' + top3Html(nmon) + '</div>';
+  h += '<div class="fld wide"><span>6. Next week\'s Top 3 (' + L.dm(nmon) + ')</span>' + top3Html(nmon, false, true) + '</div>';
   h += '<label class="fld"><span>How was the week overall?</span><div class="rate" id="rvRate" data-v="' + (r.rate || 0) + '">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-n="' + n + '" class="' + (n <= (r.rate || 0) ? 'on' : '') + '">★</button>'; }).join('') + '</div></label>';
   h += '</div><div class="row end mt"><button class="btn" data-act="saverv" data-id="' + id + '">Save review</button></div></section>';
   L.after = function () { bindReview(); };
