@@ -209,10 +209,12 @@ C.vision = { label: 'Vision board', one: 'Picture', title: 'caption', titleFn: f
   sort: function (a, b) { return (L.num(a.order) - L.num(b.order)) || String(b.created || '').localeCompare(a.created || ''); }
 };
 C.dkb = { label: 'Design knowledge', one: 'Entry', title: 'title', views: ['list', 'gallery'], img: 'image', filters: ['cat', 'tags'],
+  doc: { body: 'desc', home: { h: '#/career/dkb', m: 'career', name: 'Design knowledge' } },
+  open: function (r) { L.docOpen('dkb', r.id); }, create: function (pre) { L.docNew('dkb', pre); },
   fields: [
     { k: 'title', l: 'Title', req: true },
     { k: 'cat', l: 'Category', t: 'select', o: ['Branding & Strategy', 'Typography', 'Logo Design', 'Visual Identity Systems', 'Print Production', 'Packaging', 'Color Theory', 'Layout & Composition', 'Design Resources', 'Software & Tools'] },
-    { k: 'desc', l: 'Notes', t: 'long', rows: 5 }, { k: 'link', l: 'Reference link', t: 'url' }, { k: 'image', l: 'Image', t: 'image' },
+    { k: 'desc', l: 'Notes', t: 'long', rows: 5 }, { k: 'link', l: 'Reference link', t: 'url' }, { k: 'image', l: 'Cover image', t: 'image' },
     { k: 'project', l: 'Related portfolio project', t: 'ref', r: 'pprojects' }, { k: 'tags', l: 'Tags', t: 'tags' }
   ],
   sub: function (r) { return j([L.chip(r.cat), (r.tags || []).map(function (t) { return '#' + esc(t); }).join(' ')]); }
@@ -333,10 +335,12 @@ C.measure = { label: 'Body measurements', one: 'Measurement', title: 'date', tit
 /* ---------- Knowledge ---------- */
 var KCAT = ['Inbox', 'Philosophy', 'Psychology', 'Culture', 'Architecture', 'Art & Design', 'History', 'Science', 'Society', 'Literature', 'Other Topics'];
 C.kb = { label: 'Knowledge', one: 'Knowledge entry', title: 'title', views: ['list', 'gallery', 'table'], img: 'image', filters: ['cat', 'tags'],
+  doc: { body: 'notes', home: { h: '#/kb', m: 'kb', name: 'Knowledge Hub' } },
+  open: function (r) { L.docOpen('kb', r.id); }, create: function (pre) { L.docNew('kb', pre); },
   fields: [
     { k: 'title', l: 'Title', req: true }, { k: 'cat', l: 'Category', t: 'select', o: KCAT, def: 'Inbox' }, { k: 'subcat', l: 'Subcategory' },
     { k: 'summary', l: 'Summary', t: 'long', rows: 3 }, { k: 'notes', l: 'My notes', t: 'long', rows: 5 }, { k: 'link', l: 'Source / reference', t: 'url' },
-    { k: 'image', l: 'Image', t: 'image' }, { k: 'tags', l: 'Tags', t: 'tags' }, { k: 'related', l: 'Related entries', t: 'refs', r: 'kb', noBack: true }, { k: 'added', l: 'Date added', t: 'date', def: L.today }
+    { k: 'image', l: 'Cover image', t: 'image' }, { k: 'tags', l: 'Tags', t: 'tags' }, { k: 'related', l: 'Related entries', t: 'refs', r: 'kb', noBack: true }, { k: 'added', l: 'Date added', t: 'date', def: L.today }
   ],
   cols: ['title', 'cat', 'subcat', 'added'],
   sort: function (a, b) { return String(b.added || b.created).localeCompare(a.added || a.created); },

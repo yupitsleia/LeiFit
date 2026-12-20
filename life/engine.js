@@ -106,9 +106,10 @@ function bindInputs(root) {
     });
   });
 }
-L.bindInputs = bindInputs;
+L.bindInputs = bindInputs; L.inputFor = inputFor; L.readInput = readInput;
 
 function visibleFields(spec, rec) { return spec.fields.filter(function (f) { return !f.hide && (!f.when || f.when(rec)); }); }
+L.visibleFields = visibleFields;
 
 L.form = function (c, rec, preset, onSaved) {
   var spec = L.C[c]; var isNew = !rec || !rec.id;

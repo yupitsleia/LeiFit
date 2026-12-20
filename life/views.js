@@ -21,7 +21,8 @@ var MODS = [
 ];
 L.MODS = MODS;
 
-function route() { var h = (location.hash || '#/dash').slice(2).split('/'); var m = MODS.filter(function (x) { return x.id === h[0]; })[0] || MODS[0]; var tab = m.tabs ? (m.tabs.filter(function (t) { return t[0] === h[1]; })[0] || m.tabs[0])[0] : ''; return { m: m, tab: tab, arg: h[2] }; }
+function route() { var h = (location.hash || '#/dash').slice(2).split('/');
+  if (h[0] === 'doc' && L.C[h[1]] && L.C[h[1]].doc) { var dh = L.C[h[1]].doc.home; return { m: MODS.filter(function (x) { return x.id === dh.m; })[0] || MODS[0], tab: '', doc: { c: h[1], id: h[2] } }; } var m = MODS.filter(function (x) { return x.id === h[0]; })[0] || MODS[0]; var tab = m.tabs ? (m.tabs.filter(function (t) { return t[0] === h[1]; })[0] || m.tabs[0])[0] : ''; return { m: m, tab: tab, arg: h[2] }; }
 
 /* ---------------- shell ---------------- */
 var readyOnce = false;
@@ -84,6 +85,10 @@ L.render = function () {
   if (!readyOnce) return;
   if (pulledOnce && (location.hash || '').indexOf('#/add/') === 0) { importLink(); return; }
   var r = route();
+  // a doc page that is already open keeps its cursor: don't redraw it
+  var openDoc = document.querySelector('.docpage');
+  if (r.doc && openDoc && openDoc.dataset.c === r.doc.c && openDoc.dataset.id === r.doc.id && L.get(r.doc.c, r.doc.id)) return;
+  L.docLeave();
   // sidebar
   $('side').innerHTML = '<div class="brand"><span class="script">Leia\'s</span><b>Journey</b><small>2027</small></div><nav>' + MODS.map(function (m) { return '<a href="#/' + m.id + '" class="' + (m === r.m ? 'on' : '') + '"><i>' + m.ic + '</i>' + esc(m.name) + '</a>'; }).join('') + '</nav><div class="sidefoot"><button class="btn cap" data-act="capture">+ Quick capture</button></div>';
   // bottom nav (phone)
@@ -94,11 +99,11 @@ L.render = function () {
     return '<a href="#/' + b[0] + '" class="' + (r.m.id === b[0] ? 'on' : '') + '"><i>' + b[2] + '</i>' + b[1] + '</a>';
   }).join('');
   var h = '';
-  if (r.m.id !== 'dash') {
+  if (!r.doc && r.m.id !== 'dash') {
     h += '<header class="phead"><h1>' + esc(r.m.name) + '</h1></header>';
     if (r.m.tabs) h += '<div class="tabs">' + r.m.tabs.map(function (t) { return '<a href="#/' + r.m.id + '/' + t[0] + '" class="' + (t[0] === r.tab ? 'on' : '') + '">' + esc(t[1]) + '</a>'; }).join('') + '</div>';
   }
-  var fn = SCREENS[r.m.id];
+  var fn = r.doc ? function () { return L.docPage(r.doc.c, r.doc.id); } : SCREENS[r.m.id];
   try { h += fn ? fn(r.tab, r.arg) : ''; } catch (e) { h += '<div class="card err">Something broke on this screen: ' + esc(e.message) + '</div>'; console.error(e); }
   var main = $('main'); main.innerHTML = h; L.loadImgs(main); fitAll(main); var hw = main.querySelector('.htwrap'); if (hw) hw.scrollLeft = hw.scrollWidth;
   if (L.after) { var a = L.after; L.after = null; a(); }
