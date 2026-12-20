@@ -111,13 +111,20 @@ L.docNew = function (c, pre) {
 
 function homeOf(c) { return L.C[c].doc.home; }
 
+var ICON_IMG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4 18l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+function coverHtml(v) {
+  var menu = '<div class="dcmenu" id="dCovM" hidden><button type="button" data-cov="up">' + (v ? 'Replace picture' : 'Upload picture') + '</button><button type="button" data-cov="link">Paste image link</button>' + (v ? '<button type="button" data-cov="rm" class="dcrm">Remove cover</button>' : '') + '</div>';
+  if (!v) return '<div class="dcovadd"><button type="button" class="dcovbtn ghosty" data-cov="menu">' + ICON_IMG + '<span>Add cover</span></button>' + menu + '</div>';
+  return '<div class="dcover"><img data-img="' + esc(v) + '" alt=""><p class="dcoverr" hidden>This link is not a picture. Use ' + ICON_IMG + ' to replace it.</p>' +
+    '<button type="button" class="dcovbtn" data-cov="menu" title="Change cover" aria-label="Change cover">' + ICON_IMG + '</button>' + menu + '</div>';
+}
 L.docPage = function (c, id) {
   var spec = L.C[c], rec = L.get(c, id);
   var home = homeOf(c);
   if (!spec || !spec.doc) return '<div class="card">This page can\'t open here.</div>';
   if (!rec) return '<div class="card">This entry was deleted. <a href="' + home.h + '">Back to ' + esc(home.name) + '</a></div>';
   var bk = spec.doc.body;
-  var props = L.visibleFields(spec, rec).filter(function (f) { return f.k !== 'title' && f.k !== bk; });
+  var props = L.visibleFields(spec, rec).filter(function (f) { return f.k !== 'title' && f.k !== bk && f.k !== spec.img; });
   var cover = spec.img && rec[spec.img];
   var tb = function (cmd, label, title, extra) { return '<button type="button" data-cmd="' + cmd + '" title="' + esc(title) + '"' + (extra || '') + '>' + label + '</button>'; };
   var h = '<div class="docpage" data-c="' + c + '" data-id="' + esc(id) + '">' +
@@ -126,7 +133,7 @@ L.docPage = function (c, id) {
     '<button type="button" class="dicon" data-cmd="undo" title="Undo (Ctrl+Z)">↶</button><button type="button" class="dicon" data-cmd="redo" title="Redo (Ctrl+Y)">↷</button>' +
     '<button type="button" class="dicon ddel" id="dDel">Delete</button></div>' +
     '<div class="dgrid"><article class="dpaper">' +
-    '<div class="dcover" id="dCover"' + (cover ? '' : ' hidden') + '>' + (cover ? '<img data-img="' + esc(cover) + '" alt="">' : '') + '</div>' +
+    '<div id="dCoverW">' + coverHtml(cover) + '</div><input type="file" accept="image/*" id="dCovF" hidden>' +
     '<textarea class="dtitle" id="dTitle" rows="1" placeholder="Untitled" aria-label="Title">' + esc(rec.title || '') + '</textarea>' +
     '<div class="dtool" id="dTool" role="toolbar" aria-label="Formatting">' +
       '<span class="dgrp">' + tb('p', 'Text', 'Normal text') + tb('h1', 'H1', 'Big heading') + tb('h2', 'H2', 'Medium heading') + tb('h3', 'H3', 'Small heading') + '</span>' +
@@ -157,6 +164,34 @@ function bind(c, id) {
   try { document.execCommand('styleWithCSS', false, false); document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) { }
   L.bindInputs(props);
   L.loadImgs(page);
+  var covW = document.getElementById('dCoverW'), covF = document.getElementById('dCovF');
+  var wireCover = function () {
+    var im = covW.querySelector('.dcover img');
+    if (im) im.addEventListener('error', function () { im.hidden = true; covW.querySelector('.dcoverr').hidden = false; });
+  };
+  var setCover = function (v) {
+    var rec = L.get(c, id); if (!rec) return;
+    rec[spec.img] = v || ''; L.save(c, rec, true);
+    covW.innerHTML = coverHtml(v); L.loadImgs(covW); wireCover(); setState('Saved');
+  };
+  wireCover();
+  covW.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cov]'); if (!b) return;
+    var menu = document.getElementById('dCovM'), k = b.dataset.cov;
+    if (k === 'menu') { menu.hidden = !menu.hidden; return; }
+    menu.hidden = true;
+    if (k === 'up') covF.click();
+    if (k === 'rm') setCover('');
+    if (k === 'link') {
+      var m = L.modal('<h2>Cover picture link</h2><form class="frm"><label class="fld wide"><span>Image address <small>a link that ends in .jpg / .png, not a post link</small></span><input id="dCovU" type="url" inputmode="url" placeholder="https://…"></label></form><div class="row end mt"><button class="btn ghost" data-x>Cancel</button><button class="btn" data-ok>Use picture</button></div>');
+      var inp = m.el.querySelector('#dCovU'); setTimeout(function () { inp.focus(); }, 30);
+      var ok = function () { var u = inp.value.trim(); m.close(); if (!u) return; if (!/^https:/i.test(u)) u = 'https://' + u.replace(/^http:\/\//i, ''); setCover(u); };
+      m.el.querySelector('[data-x]').onclick = m.close; m.el.querySelector('[data-ok]').onclick = ok;
+      inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); ok(); } });
+    }
+  });
+  covF.addEventListener('change', function () { var f = covF.files[0]; covF.value = ''; if (!f) return; L.shrink(f, 1600, 0.8).then(function (d) { setCover(L.saveImg(d)); }).catch(function () { L.flash('Could not read that image'); }); });
+  document.addEventListener('click', function (e) { var mm = document.getElementById('dCovM'); if (mm && !mm.hidden && !e.target.closest('#dCoverW')) mm.hidden = true; });
 
   var grow = function () { title.style.height = 'auto'; title.style.height = title.scrollHeight + 'px'; };
   grow(); setTimeout(grow, 60);
@@ -172,8 +207,6 @@ function bind(c, id) {
     L.visibleFields(spec, rec).forEach(function (f) { var el = document.getElementById('f_' + f.k); if (el && f.k !== 'title' && f.k !== bk) rec[f.k] = L.readInput(f, el); });
     L.save(c, rec, true);
     document.getElementById('dCrumb').textContent = rec.title || 'Untitled';
-    var cv = document.getElementById('dCover'), im = spec.img && rec[spec.img];
-    if (im) { cv.hidden = false; cv.innerHTML = '<img data-img="' + esc(im) + '" alt="">'; L.loadImgs(cv); } else { cv.hidden = true; cv.innerHTML = ''; }
     setState('Saved');
   };
   var later = function (ms) { dirty = true; setState('Saving…'); clearTimeout(timer); timer = setTimeout(doSave, ms || 700); };
