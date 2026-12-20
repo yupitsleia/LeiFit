@@ -177,7 +177,7 @@ L.collView = function (key, c, opts) {
   if (views.indexOf(st.view) < 0) st.view = views[0];
   var filters = (opts.filters || spec.filters || []).map(function (k) { return spec.fields.filter(function (f) { return f.k === k; })[0]; }).filter(Boolean);
   // search + filters only earn their place once there is something to sift (8+ records), or one is already in use
-  var many = (opts.where ? L.all(c).filter(opts.where) : L.all(c)).length > 8 || st.q || Object.keys(st.f).some(function (k) { return st.f[k]; });
+  var many = (opts.where ? L.all(c).filter(opts.where) : L.all(c)).length > 8 || st.q || filters.some(function (f) { return st.f[f.k]; });
   if (!many) filters = [];
   var h = '<div class="cv" id="cv-' + key + '"><div class="tools">';
   if (many) h += '<input class="search" type="search" placeholder="Search ' + esc(spec.label.toLowerCase()) + '…" value="' + esc(st.q) + '" data-search="' + key + '">';
@@ -186,7 +186,7 @@ L.collView = function (key, c, opts) {
     if (f.t === 'tags') { var all = {}; L.all(c).forEach(function (r) { (r[f.k] || []).forEach(function (t) { all[t] = 1; }); }); opts2 = Object.keys(all).sort().map(function (o) { return [o, o]; }); }
     h += '<select data-filter="' + key + '" data-k="' + f.k + '"><option value="">' + esc(f.l) + ': all</option>' + opts2.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (st.f[f.k] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
   });
-  if (views.length > 1) h += '<div class="seg">' + views.map(function (v) { return '<button data-act="view" data-k="' + key + '" data-v="' + v + '" class="' + (st.view === v ? 'on' : '') + '">' + ({ list: 'List', table: 'Table', board: 'Board', calendar: 'Calendar', gallery: 'Gallery' })[v] + '</button>'; }).join('') + '</div>';
+  if (views.length > 1) h += '<div class="seg">' + views.map(function (v) { return '<button data-act="view" data-k="' + key + '" data-v="' + v + '" class="' + (st.view === v ? 'on' : '') + '">' + ({ list: 'List', table: 'Table', board: 'Board', calendar: 'Calendar', gallery: 'Gallery', shelf: 'Shelf' })[v] + '</button>'; }).join('') + '</div>';
   h += '<span class="grow"></span>' + (opts.noAdd ? '' : '<button class="btn" data-act="new" data-c="' + c + '" data-preset="' + esc(JSON.stringify(opts.preset || {})) + '">+ ' + esc(opts.addLabel || 'New ' + spec.one.toLowerCase()) + '</button>');
   h += '</div><div class="cvb" id="cvb-' + key + '">' + L.collBody(key, c, opts) + '</div></div>';
   L._cvOpts = L._cvOpts || {}; L._cvOpts[key] = { c: c, opts: opts };
@@ -214,6 +214,7 @@ L.collBody = function (key, c, opts) {
   if (!rows.length) return L.empty(st.q || Object.keys(st.f).some(function (k) { return st.f[k]; }) ? 'Nothing matches' : (opts.emptyTitle || spec.empty || 'Nothing here yet'), opts.emptySub || spec.emptySub);
   if (st.view === 'table') return tableView(c, rows, opts);
   if (st.view === 'board') return boardView(c, rows, opts);
+  if (spec.viewFns && spec.viewFns[st.view]) return spec.viewFns[st.view](c, rows, key, opts);
   if (st.view === 'gallery') return galleryView(c, rows);
   return listView(c, rows, opts);
 };

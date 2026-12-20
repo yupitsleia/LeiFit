@@ -674,3 +674,22 @@ a.snapc:hover{background:var(--hover)}
 .snip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;color:var(--mut);font-size:var(--fs-small);line-height:1.45}
 .gcard .snip{display:none}
 @media (max-width:760px){.mslim ol{grid-template-columns:1fr}.snapg{grid-template-columns:1fr}.snapc+.snapc{border-left:0;border-top:1px solid var(--line)}}
+
+/* ---------- Knowledge shelf (folders of covers) ---------- */
+.shelf{margin:0 0 26px}
+.shtab{display:inline-block;background:var(--paper);border:1px solid var(--line);border-bottom:0;border-radius:var(--r-md) var(--r-md) 0 0;padding:10px 22px 6px;position:relative;top:1px;z-index:1}
+.shtab h3{margin:0;font:800 var(--fs-title)/1.2 var(--head);letter-spacing:-.02em;color:var(--esp)}
+.shbody{background:var(--paper);border:1px solid var(--line);border-radius:0 var(--r) var(--r) var(--r);box-shadow:var(--sh);padding:20px 22px 20px}
+.shcount{margin:0 0 12px;text-align:right;font-size:var(--fs-small);color:var(--mut)}
+.shrow{display:flex;gap:18px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.shit{flex:none;width:150px;display:flex;flex-direction:column;gap:4px;color:var(--esp);text-decoration:none;cursor:pointer}
+.shcov{width:150px;aspect-ratio:3/4;border-radius:var(--r-sm);overflow:hidden;background:var(--sky2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
+.shcov img{width:100%;height:100%;object-fit:cover;display:block}
+.shcov span{font:800 var(--fs-display)/1 var(--head);color:var(--cloudysky)}
+.shit:hover .shcov{transform:translateY(-3px);box-shadow:0 8px 18px rgba(var(--esp-rgb),.14)}
+.shit b{margin-top:6px;font:700 var(--fs-body)/1.3 var(--head);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.shit small{font-size:var(--fs-small);color:var(--mut)}
+.shadd{flex:none;align-self:flex-start;width:150px;aspect-ratio:3/4;border:1.5px dashed var(--line2);border-radius:var(--r-sm);background:transparent;color:var(--mut);font:600 var(--fs-small)/1 var(--sans);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.shadd span{font-size:var(--fs-title);font-weight:400}
+.shadd:hover{border-color:var(--esp);color:var(--esp);background:var(--hover)}
+@media (max-width:760px){.shbody{padding:10px 14px 16px}.shit,.shcov,.shadd{width:118px}.shtab{padding:8px 16px 4px}.shtab h3{font-size:var(--fs-lead)}}

@@ -1118,10 +1118,24 @@ L.acts.bgoal = function () { L.form('bodygoal', L.get('bodygoal', 'main') || nul
 /* ===== Knowledge ===== */
 SCREENS.kb = function () {
   var all = L.all('kb'), cats = {}; all.forEach(function (x) { cats[x.cat || 'Other Topics'] = (cats[x.cat || 'Other Topics'] || 0) + 1; });
-  var st = L.vs.kb = L.vs.kb || { q: '', f: {}, view: 'list' };
+  var st = L.vs.kb = L.vs.kb || { q: '', f: {}, view: 'shelf' };
   var h = '<div class="catpills"><button data-act="kbc" data-v="" class="' + (!st.f.cat ? 'on' : '') + '">All <small>' + all.length + '</small></button>' + C.kb.fields[1].o.map(function (c) { return cats[c] ? '<button data-act="kbc" data-v="' + esc(c) + '" class="' + (st.f.cat === c ? 'on' : '') + '">' + esc(c) + ' <small>' + cats[c] + '</small></button>' : ''; }).join('') + '</div>';
   return h + L.collView('kb', 'kb', { filters: ['tags'] });
 };
+/* Shelf: one folder per category, covers in a row (layout after her "Fav Books" reference; app palette only) */
+C.kb.viewFns = { shelf: function (c, rows) {
+  var groups = {}; rows.forEach(function (r) { var k = r.cat || 'Other Topics'; (groups[k] = groups[k] || []).push(r); });
+  var order = C.kb.fields[1].o.concat(Object.keys(groups).filter(function (k) { return C.kb.fields[1].o.indexOf(k) < 0; }));
+  return order.filter(function (k) { return groups[k]; }).map(function (k) {
+    var rs = groups[k];
+    return '<section class="shelf"><div class="shtab"><h3>' + esc(k) + '</h3></div><div class="shbody"><div class="shrow">' +
+      rs.map(function (r) {
+        var im = r.image, meta = [r.subcat, L.fdate(String(r.added || r.updated || r.created || '').slice(0, 10))].filter(Boolean).map(esc).join(' · ');
+        return '<a class="shit" data-act="open" data-c="kb" data-id="' + esc(r.id) + '"><div class="shcov">' + (im ? '<img data-img="' + esc(im) + '" alt="">' : '<span>' + esc(String(r.title || '?').slice(0, 1)) + '</span>') + '</div><b>' + esc(r.title || 'Untitled') + '</b>' + (meta ? '<small>' + meta + '</small>' : '') + '</a>';
+      }).join('') +
+      '<button class="shadd" data-act="new" data-c="kb" data-preset="' + esc(JSON.stringify({ cat: k })) + '" aria-label="Add to ' + esc(k) + '"><span>+</span>Add</button></div></div></section>';
+  }).join('');
+} };
 L.acts.kbc = function (el) { L.vs.kb.f.cat = el.dataset.v; L.render(); };
 
 /* ===== Life admin ===== */

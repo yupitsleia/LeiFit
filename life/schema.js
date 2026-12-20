@@ -336,7 +336,7 @@ C.measure = { label: 'Body measurements', one: 'Measurement', title: 'date', tit
 
 /* ---------- Knowledge ---------- */
 var KCAT = ['Inbox', 'Philosophy', 'Psychology', 'Culture', 'Architecture', 'Art & Design', 'History', 'Science', 'Society', 'Literature', 'Other Topics'];
-C.kb = { label: 'Knowledge', one: 'Knowledge entry', title: 'title', views: ['list', 'gallery', 'table'], img: 'image', filters: ['cat', 'tags'],
+C.kb = { label: 'Knowledge', one: 'Knowledge entry', title: 'title', views: ['shelf', 'list', 'table'], img: 'image', filters: ['cat', 'tags'],
   doc: { key: 'kb', body: 'notes', home: { h: '#/kb', m: 'kb', name: 'Knowledge Hub' } },
   open: function (r) { L.docOpen('kb', r.id); }, create: function (pre) { L.docNew('kb', pre); },
   fields: [
