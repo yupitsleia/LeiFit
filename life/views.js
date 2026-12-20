@@ -214,7 +214,7 @@ setInterval(function () { var ps = document.querySelectorAll('.plant[data-to]');
 function dayPlant(d) {
   var ts = L.all('tasks').filter(function (x) { return x.due === d && x.status !== 'Cancelled'; }), dn = ts.filter(function (x) { return x.status === 'Done'; }).length;
   if (!ts.length) return '<figure class="plant dayp none" aria-label="No tasks this day"><svg viewBox="0 0 120 120" aria-hidden="true"><path class="soil" d="M16 104 C30 96 90 96 104 104 L104 108 C90 112 30 112 16 108Z"/></svg></figure>';
-  return plantHtml('D-' + d, dn, ts.length, 'dayp');
+  return plantHtml('D-' + d, dn, ts.length, 'dayp fd' + ((L.parse(d).getDay() + 6) % 7));
 }
 function top3Html(mon, editable, noPlant) {
   var w = weekTop(mon), items = (w.items || []).slice(0, 3);

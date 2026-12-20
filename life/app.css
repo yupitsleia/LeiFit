@@ -818,3 +818,12 @@ a.snapc:hover{background:var(--hover)}
 .card.tdtasks>.dayp{position:absolute;right:150px;top:4px}
 .card.tdtasks>.dayp svg{width:52px;height:52px}
 @media (max-width:760px){.card.tdtasks>.dayp{right:120px;top:2px}.wday .dayp{margin-top:6px;align-items:flex-start}}
+/* 7 days, 7 flower colours (Leia 20/12) */
+.plant .pt,.plant .bud{fill:var(--pc,var(--rosemist))}.plant .pt{stroke:var(--pcl,var(--rose-line))}.plant .fc{fill:var(--pcc,var(--butter))}
+.plant.fd0{--pc:#F5BAD5;--pcl:#e9a3c3}
+.plant.fd1{--pc:#BAD6FD;--pcl:#9dbfef}
+.plant.fd2{--pc:#F7E594;--pcl:#e6cf6a;--pcc:#d9963f}
+.plant.fd3{--pc:#D9C6F5;--pcl:#c3aceb}
+.plant.fd4{--pc:#F8C9A8;--pcl:#eeb088}
+.plant.fd5{--pc:#F4A6A6;--pcl:#e48c8c}
+.plant.fd6{--pc:#E3C9B8;--pcl:#cfa892;--pcc:#F5BAD5}
