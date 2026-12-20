@@ -845,3 +845,11 @@ a.snapc:hover{background:var(--hover)}
 .ygarden.full p b{color:var(--esp)}
 .ygarden.full .gday .flower{animation:bloomsway 1.4s ease-in-out calc(var(--i,0) * 120ms) 1}
 @media (prefers-reduced-motion:reduce){.ygarden.full .gday .flower{animation:none}}
+/* Goals 2027 */
+.g27h{display:flex;align-items:center;gap:18px}.g27h h2{margin:0}
+.g27{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.g27c{display:flex;gap:14px;align-items:center;text-decoration:none;color:var(--esp);cursor:pointer}
+.g27c .grow{display:flex;flex-direction:column;gap:3px;min-width:0}.g27c b{font-family:var(--head);font-size:var(--fs-lead)}
+.g27c:hover{border-color:var(--sky-line)}
+.g27c.done{background:var(--done-bg);border-color:var(--done-line)}
+@media (max-width:760px){.g27h{flex-wrap:wrap}.g27h .btn{width:100%}}

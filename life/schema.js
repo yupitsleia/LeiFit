@@ -24,12 +24,12 @@ C.areas = { label: 'Life areas', one: 'Area', title: 'name', views: ['list'],
   links: ['goals', 'projects', 'tasks'],
   sub: function (r) { return j([r.focus ? '<span class="chip warm">Q focus</span>' : '', esc(r.vision || '')]); }
 };
-C.goals = { label: 'Goals', one: 'Goal', title: 'name', views: ['list', 'table'], filters: ['area', 'status', 'horizon'],
+C.goals = { label: 'Goals', one: 'Goal', title: 'name', quick: ['area', 'metric'], views: ['list', 'table'], filters: ['area', 'status', 'horizon'],
   fields: [
     { k: 'name', l: 'Goal', req: true },
     { k: 'area', l: 'Area', t: 'ref', r: 'areas' },
     { k: 'horizon', l: 'Horizon', t: 'select', o: ['Year', 'Quarter', 'Month'], def: 'Quarter' },
-    { k: 'start', l: 'Start', t: 'date', def: L.today },
+    { k: 'start', l: 'From', t: 'date', def: L.today, range: 'target' },
     { k: 'target', l: 'Target date', t: 'date' },
     { k: 'metric', l: 'How I will measure it', ph: 'e.g. 4 case studies live' },
     { k: 'status', l: 'Status', t: 'select', o: ['Not started', 'Active', 'Done', 'Dropped'], def: 'Active' },
