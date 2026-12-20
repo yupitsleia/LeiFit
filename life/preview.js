@@ -19,7 +19,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     var b = document.createElement('div'); b.className = 'pvbar';
     var d = new RealDate(target), mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    b.innerHTML = 'Preview as <b>' + d.getDate() + ' ' + mon[d.getMonth()] + ' ' + d.getFullYear() + '</b> · nothing is saved · <a href="' + location.pathname + location.hash + '">Exit</a>';
+    b.innerHTML = 'Preview as <b>' + ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + String(d.getFullYear()).slice(2) + '</b> · nothing is saved · <a href="' + location.pathname + location.hash + '">Exit</a>';
     document.body.appendChild(b);
   });
 })();

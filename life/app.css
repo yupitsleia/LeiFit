@@ -90,7 +90,7 @@ input[type=checkbox]:disabled{opacity:.4}
 .yban{height:150px;background:url(banner.jpg) center/auto 100% repeat-x;border-bottom:1px solid var(--line)}
 .ybody{display:flex;align-items:center;gap:36px;padding:24px 36px 28px}
 .ytxt{flex:1;min-width:0}
-.ydate{margin:0 0 6px;font-size:var(--fs-body);color:var(--esp2)}
+.ydate{margin:0 0 6px;font-size:var(--fs-body);color:var(--esp2)}.ydate b{display:block;margin-top:2px;font-size:var(--fs-lead);font-weight:700;color:var(--esp)}
 .yhero h1{font-family:var(--head);font-weight:800;font-size:var(--fs-hero);letter-spacing:-.035em;line-height:1.04;color:var(--wine);text-wrap:balance}
 .ytrack{position:relative;height:14px;margin:22px 0 0;background:var(--ptrack);border-radius:var(--r-pill);overflow:hidden}
 .yfill{position:absolute;left:0;top:0;bottom:0;min-width:14px;background:var(--pfill);border-radius:var(--r-pill)}

@@ -19,8 +19,9 @@ L.daysBetween = function (a, b) { return Math.round((parse(b) - parse(a)) / 864e
 var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 var DOW = L.DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 L.MON = MON;
-L.dm = function (s) { var d = parse(s); return d ? MON[d.getMonth()] + ' ' + d.getDate() : ''; };
-L.fdate = function (s) { var d = parse(s); if (!d) return ''; var t = new Date(); return MON[d.getMonth()] + ' ' + d.getDate() + (d.getFullYear() !== t.getFullYear() ? ', ' + d.getFullYear() : ''); };
+L.dmy = function (d) { return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2); };
+L.dm = function (s) { var d = parse(s); return d ? L.dmy(d) : ''; };
+L.fdate = function (s) { var d = parse(s); return d ? L.dmy(d) : ''; };
 L.fmonth = function (k) { var p = k.split('-'); return MON[+p[1] - 1] + ' ' + p[0]; };
 L.rel = function (s) {
   if (!s) return ''; var n = L.daysBetween(L.today(), s);

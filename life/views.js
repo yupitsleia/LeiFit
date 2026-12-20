@@ -237,11 +237,11 @@ SCREENS.dash = function () {
   var dayN = Math.floor((new Date(y, d.getMonth(), d.getDate()) - y0) / 864e5) + 1, pct = Math.round(100 * dayN / daysIn);
   var weeksLeft = Math.ceil((daysIn - dayN) / 7);
   var focus = L.all('areas').filter(function (a) { return a.focus; });
-  var dateTxt = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()] + ' ' + d.getDate() + ' ' + L.MON[d.getMonth()];
+  var dateTxt = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()] + ', ' + d.getDate() + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()];
   var pre = y < 2027, left = Math.round((new Date(2027, 0, 1) - new Date(y, d.getMonth(), d.getDate())) / 864e5);
   var yearGoalsSet = L.all('goals').filter(function (g) { return g.horizon === 'Year'; }).length;
   var h = '<section class="yhero"><div class="yban" role="img" aria-label="Leia\'s journey 2027"></div><div class="ybody"><div class="ytxt">';
-  h += '<p class="ydate">' + greet + ', Leia. ' + dateTxt + '.</p>';
+  h += '<p class="ydate">' + greet + ', Leia<b>' + dateTxt + '</b></p>';
   h += pre ? '<h1>2027 starts in ' + left + ' day' + (left === 1 ? '' : 's') + '.</h1>' : '<h1>This is your ' + y + '.</h1>';
   var months = 'JFMAMJJASOND'.split(''), track = '<div class="ytrack" role="img" aria-label="' + pct + '% of ' + y + ' has passed"><div class="yfill" style="width:' + pct + '%"></div></div><div class="ymonths" aria-hidden="true">' + months.map(function (m, i) { return '<span class="' + (i === d.getMonth() ? 'on' : '') + '">' + m + '</span>'; }).join('') + '</div>';
   h += track;
