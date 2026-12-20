@@ -827,3 +827,21 @@ a.snapc:hover{background:var(--hover)}
 .plant.fd4{--pc:#b2f9e7;--pcl:#7fdcc4;--pcc:#F7E594}
 .plant.fd5{--pc:#ffe7ff;--pcl:#e9b6e9;--pcc:#f4adcf}
 .plant.fd6{--pc:#F7E594;--pcl:#dcc55f;--pcc:#e8a05a}
+/* dashboard hero: this week's garden under the month ring */
+.ybody{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"txt ring" "txt garden";column-gap:36px;row-gap:14px;align-items:center}
+.ybody>.ytxt{grid-area:txt}.ybody>.yring{grid-area:ring;justify-self:center;align-self:end}.ybody>.ygarden{grid-area:garden;align-self:start}
+.ygarden{display:flex;flex-direction:column;align-items:center;gap:4px}
+.gcells{display:flex;gap:2px}
+.gday{display:flex;flex-direction:column;align-items:center;text-decoration:none;border-radius:8px;padding:2px 1px}
+.gday small{font-size:var(--fs-micro);font-weight:700;color:var(--mut)}
+.gday.now small{color:var(--esp)}
+.gday:hover{background:var(--sky2)}
+.ygarden .plant.dayp{padding:0;margin:0}
+.ygarden .plant.dayp svg{width:34px;height:34px}
+.ygarden p{margin:0}
+@media (max-width:760px){.ybody{grid-template-areas:"txt ring" "garden garden";align-items:start}.ybody>.yring{align-self:start}.ygarden{width:100%;padding-top:10px;border-top:1px solid var(--line)}.gcells{width:100%;justify-content:space-between}.ygarden .plant.dayp svg{width:38px;height:38px}}
+.ygarden .plant.dayp svg{width:40px;height:40px}
+.ygarden.full{background:linear-gradient(180deg,transparent,var(--butter2));border-radius:14px;padding:4px 6px 6px}
+.ygarden.full p b{color:var(--esp)}
+.ygarden.full .gday .flower{animation:bloomsway 1.4s ease-in-out calc(var(--i,0) * 120ms) 1}
+@media (prefers-reduced-motion:reduce){.ygarden.full .gday .flower{animation:none}}

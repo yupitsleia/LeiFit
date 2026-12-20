@@ -287,12 +287,22 @@ SCREENS.dash = function () {
   h += '<p class="ymeta">' + (pre ? 'Day ' + dayN + ' of ' + daysIn + ' in ' + y + ' · ' + (yearGoalsSet ? '<a href="#/career/goals">' + yearGoalsSet + ' year goals set</a>' : '<a href="#/career/goals">Set your 2027 goals</a>') : 'Day ' + dayN + ' of ' + daysIn + ' · ' + weeksLeft + ' weeks left') + (focus.length ? ' · Q' + (pre ? 1 : Math.floor(d.getMonth() / 3) + 1) + ' focus: <b>' + focus.map(function (a) { return esc(a.name); }).join(', ') + '</b>' : '') + '</p>';
   h += monthSlim();
   var dim = new Date(y, d.getMonth() + 1, 0).getDate();
-  h += '</div>' + yStamp(Math.round(100 * d.getDate() / dim), MONTHS[d.getMonth()], dim - d.getDate()) + '</div></section>';
+  h += '</div>' + yStamp(Math.round(100 * d.getDate() / dim), MONTHS[d.getMonth()], dim - d.getDate()) + weekGarden() + '</div></section>';
   h += '<div class="dash">';
   widgetOrder().forEach(function (w) { if (w.on && WID[w.k]) { var x = WID[w.k](); if (x) h += x; } });
   h += '</div><p class="center mt"><a href="#/settings" class="mut sm">Customize dashboard</a> · <button class="linkbtn" data-act="capture">+ Quick capture</button></p>';
   return h;
 };
+// The week's 7 day-flowers on the dashboard hero (Leia 20/12)
+function weekGarden() {
+  var mon = L.monday(), t = L.today(), n = 0, cells = '';
+  for (var i = 0; i < 7; i++) {
+    var d = L.addDays(mon, i), ts = L.all('tasks').filter(function (x) { return x.due === d && x.status !== 'Cancelled'; });
+    if (ts.length && ts.every(function (x) { return x.status === 'Done'; })) n++;
+    cells += '<a class="gday' + (d === t ? ' now' : '') + '" href="#/plan/week">' + dayPlant(d) + '<small>' + 'MTWTFSS'[i] + '</small></a>';
+  }
+  return '<div class="ygarden' + (n === 7 ? ' full' : '') + '"><div class="gcells">' + cells + '</div><p class="sm mut">' + (n === 7 ? '<b>Full garden!</b> All 7 days done' : n + ' of 7 flowers this week') + '</p></div>';
+}
 function yStamp(p, mon, left) {
   var r = 54, c = 2 * Math.PI * r;
   return '<div class="yring" role="img" aria-label="' + p + '% of ' + mon + ' done, ' + left + ' days left"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="' + r + '" fill="none" stroke="var(--ptrack)" stroke-width="13"/><circle cx="66" cy="66" r="' + r + '" fill="none" stroke="var(--pfill)" stroke-width="13" stroke-linecap="round" stroke-dasharray="' + (c * p / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 66 66)"/></svg><div><b>' + left + '<i>d</i></b><span>left in ' + mon + '</span></div></div>';
