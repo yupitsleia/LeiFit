@@ -562,7 +562,7 @@ svg.line .tgt{stroke:var(--esp);stroke-dasharray:4 4;stroke-width:1}
 .mbigbtn .medit{font-size:var(--fs-body);font-weight:600;color:var(--mut);opacity:0;transition:opacity .15s}
 .mbigbtn:hover .medit,.mbigbtn:focus-visible .medit{opacity:1}
 @media (hover:none){.mbigbtn .medit{opacity:.7}}
-.vtabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px}.vtabs .chipbtn small{color:var(--mut);margin-left:2px}.vtabs .more{margin-left:6px}
+.vtabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px}.vtabs .grow{flex:1}.vhint{margin:0 0 4px}.vtabs .chipbtn small{color:var(--mut);margin-left:2px}.vtabs .more{margin-left:6px}
 .vselbar{display:flex;align-items:center;gap:10px;margin-top:12px;padding:8px 12px;border-radius:var(--r-md);background:var(--sky-tint);flex-wrap:wrap}.vselbar[hidden]{display:flex;visibility:hidden}.vselbar select{width:auto;padding:2px 28px 2px 8px;font-size:var(--fs-small);height:30px}.vselbar .btn{padding-top:4px;padding-bottom:4px}
 .btn.danger{background:var(--danger);border-color:var(--danger);color:var(--white)}
 .vmarq{position:absolute;border:1.5px dashed var(--esp);background:var(--sky-tint);opacity:.7;pointer-events:none;z-index:9999;border-radius:var(--r-xs)}

@@ -599,10 +599,20 @@ PLAN.vision = function () {
   var tabs = vBoards().map(function (a) { var n = cnt(a.id); return '<button class="chipbtn' + (cur === a.id ? ' on' : '') + '" data-act="vbset" data-id="' + esc(a.id) + '">' + esc(a.name) + (n ? ' <small>' + n + '</small>' : '') + '</button>'; }).join('');
   var un = cnt(''); if (un || !vBoards().length) tabs += '<button class="chipbtn' + (cur === '' ? ' on' : '') + '" data-act="vbset" data-id="">Unsorted' + (un ? ' <small>' + un + '</small>' : '') + '</button>';
   var preset = esc(JSON.stringify({ board: cur }));
-  var h = '<div class="vtabs">' + tabs + '<button class="btn ghost sm" data-act="vbedit">Edit boards</button></div>';
-  h += '<div class="row wrap vbar"><p class="lead grow sm">Drag to move, corner to resize, top dot to rotate. Drag on empty space to select several, Ctrl+A selects all, Delete removes. Paste (Ctrl+V) or drop images onto the board.</p><button class="btn ghost" data-act="vshuffle">Shuffle</button><button class="btn ghost" data-act="vmulti">Add several</button><button class="btn" data-act="new" data-c="vision" data-preset="' + preset + '">+ Picture</button></div>';
+  var h = '<div class="vtabs">' + tabs + '<button class="btn ghost sm" data-act="vbedit">Edit boards</button><span class="grow"></span><button class="btn sm" data-act="vmulti">+ Pictures</button></div>';
+  h += '<p class="mut sm vhint">Drag to move, corner to resize, top dot to rotate. Drag on empty space to select several, Ctrl+A selects all, Delete removes. Paste (Ctrl+V) or drop images onto the board.</p>';
   h += '<div class="vselbar" id="vselbar" hidden><b id="vseln"></b><span class="grow"></span><label class="sm mut">Move to <select id="vselmove"><option value="">…</option>' + vBoards().map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>'; }).join('') + '<option value="__none">Unsorted</option></select></label><button class="btn ghost sm" data-act="vselclear">Clear</button><button class="btn sm danger" data-act="vseldel">Delete</button></div>';
   return h + '<div class="vcanvas" id="vcanvas">' + rs.map(vPiece).join('') + (rs.length ? '' : '<p class="vempty">Paste or drop pictures for this part of your life here.</p>') + '</div>';
+};
+L.acts.vmulti = function () {
+  var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+  inp.onchange = function () {
+    var fs = Array.prototype.slice.call(inp.files || []); if (!fs.length) return; L.flash('Adding ' + fs.length + '…');
+    var chain = Promise.resolve(), n = 0;
+    fs.forEach(function (f) { chain = chain.then(function () { return L.shrink(f, 1000, 0.72).then(function (d) { vAdd(L.saveImg(d)); n++; }).catch(function () {}); }); });
+    chain.then(function () { L.render(); L.flash('Added ' + n + ' picture' + (n === 1 ? '' : 's') + '. Drag them where you like'); });
+  };
+  inp.click();
 };
 L.acts.vbset = function (el) { (L.vs.vb = L.vs.vb || {}).cur = el.dataset.id; L.render(); };
 function vSel() { var cv = document.getElementById('vcanvas'); return cv ? Array.prototype.slice.call(cv.querySelectorAll('.vt.sel')) : []; }
