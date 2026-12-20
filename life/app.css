@@ -733,3 +733,4 @@ a.snapc:hover{background:var(--hover)}
 .wday .mrow.k-work,.wday .mrow.k-home,.wday .mrow.k-personal{margin:0 0 6px}
 .mrow input[type=checkbox]{background:var(--paper)}
 .btn.ghost.danger{color:var(--esp2);border-color:transparent;background:transparent}.btn.ghost.danger:hover{color:var(--danger);background:var(--rose-tint-2)}
+.htab .htc small{display:block;font-size:var(--fs-micro);color:var(--mut)}

@@ -572,6 +572,15 @@ function habitCard(x, i, weeks) {
     '<span class="hstat"><b>' + st + '</b> day streak</span><span class="hstat"><b>' + (tot ? Math.round(100 * on / tot) + '%' : '–') + '</b> last 4 wks</span></div>' +
     '<div class="hmonths" aria-hidden="true">' + months + '</div><div class="hmgrid" role="group" aria-label="' + esc(x.name) + ', last ' + weeks + ' weeks">' + cells + '</div></article>';
 }
+function streakOf(x) {
+  var t = L.today(), born = String(x.created || '').slice(0, 10), st = 0;
+  for (var k = 0; k <= 400; k++) {
+    var dd = L.addDays(t, -k), sch = (x.days || []).indexOf(L.DOW[(L.parse(dd).getDay() + 6) % 7]) >= 0, dn = (hlog(dd).done || {})[x.id];
+    if (born && dd < born && !dn) break;
+    if (dn) st++; else if (sch && k > 0) break;
+  }
+  return st;
+}
 function habitTable(hs) {
   var t = L.today(), days = []; for (var k = 29; k >= 0; k--) days.push(L.addDays(t, -k));
   var h = '<div class="htwrap"><table class="htab"><thead><tr><th class="htn"><span class="sr">Habit</span></th>' + days.map(function (d) { var dt = L.parse(d); return '<th class="' + (d === t ? 'now' : '') + (dt.getDate() === 1 ? ' m1' : '') + '"><small>' + 'MTWTFSS'[(dt.getDay() + 6) % 7] + '</small>' + dt.getDate() + '</th>'; }).join('') + '<th class="htc"><span class="sr">Days done</span></th></tr></thead><tbody>';
@@ -582,7 +591,7 @@ function habitTable(hs) {
       if (born && d < born && !done) sched = false; if (done) n++;
       row += '<td><button class="hd ' + (done ? 'on' : sched ? 'off' : 'rest') + (d === t ? ' now' : '') + '" data-act="hday" data-d="' + d + '" data-id="' + esc(x.id) + '" aria-pressed="' + (done ? 'true' : 'false') + '" aria-label="' + esc(x.name) + ', ' + L.fdate(d) + (done ? ': done' : '') + '"></button></td>';
     });
-    h += '<tr style="--hc:' + col[0] + ';--ht:' + col[1] + '"' + (x.active === false ? ' class="paused"' : '') + '><th class="htn"><a data-act="open" data-c="habits" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>' + (x.why ? '<small>' + esc(x.why) + '</small>' : '') + '</th>' + row + '<td class="htc"><b>' + n + '</b> day' + (n === 1 ? '' : 's') + '</td></tr>';
+    h += '<tr style="--hc:' + col[0] + ';--ht:' + col[1] + '"' + (x.active === false ? ' class="paused"' : '') + '><th class="htn"><a data-act="open" data-c="habits" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>' + (x.why ? '<small>' + esc(x.why) + '</small>' : '') + '</th>' + row + '<td class="htc"><b>' + n + '</b>/30' + (streakOf(x) > 1 ? '<small>' + streakOf(x) + ' day streak</small>' : '') + '</td></tr>';
   });
   return h + '</tbody></table></div>';
 }
@@ -593,8 +602,8 @@ PLAN.habits = function () {
   if (!hs.length) h += '<p class="mut sm">No habits yet. Add things like Workout, Deep work 5h, Study, Journal.</p>';
   else {
     h = h.replace('<div class="ch"><h3>Habits</h3>', '<div class="ch"><h3>Last 30 days</h3>');
-    h += habitTable(hs) + '</section><section class="card"><div class="ch"><h3>The long view</h3><span class="mut sm">' + weeks + ' weeks</span></div>';
-    h += '<div class="hcards">' + hs.map(function (x, i) { return habitCard(x, i, weeks); }).join('') + '</div><p class="hkey mut sm"><i class="hm on"></i> done <i class="hm off"></i> missed <i class="hm rest"></i> rest day</p>';
+    // One month only (Leia 20/12): the year-long grid is gone; streak sits in the table row.
+    h += habitTable(hs) + '<p class="hkey mut sm"><i class="hm on"></i> done <i class="hm off"></i> missed <i class="hm rest"></i> rest day</p>';
   }
   return h + '</section>';
 };
