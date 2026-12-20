@@ -808,3 +808,13 @@ a.snapc:hover{background:var(--hover)}
 .plant .seed{transition:opacity .4s}.plant.s2 .seed,.plant.s3 .seed{opacity:0}
 .plant.s0 .seed{animation:seedwob 2.4s ease-in-out 1}
 @keyframes seedwob{0%,100%{transform:none}50%{transform:translateY(-1px)}}
+/* one plant per day (week columns + Today) */
+.wday{display:flex;flex-direction:column}
+.wday .dayp{margin-top:auto;padding-top:6px}
+.plant.dayp svg{width:56px;height:56px}
+.plant.dayp figcaption{display:none}
+.plant.dayp.none svg{opacity:.35}
+.card.tdtasks{position:relative}
+.card.tdtasks>.dayp{position:absolute;right:150px;top:4px}
+.card.tdtasks>.dayp svg{width:52px;height:52px}
+@media (max-width:760px){.card.tdtasks>.dayp{right:120px;top:2px}.wday .dayp{margin-top:6px;align-items:flex-start}}

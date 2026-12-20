@@ -191,12 +191,13 @@ function habitsHtml(d) {
    It animates only when the stage changes, so it rewards a tick without moving all the time. */
 var PLANT_PREV = {};
 var PLANT_NAMES = ['Seed planted', 'Sprouting', 'Budding', 'In bloom'];
-function plantHtml(mon, done, set) {
-  var st = set ? Math.round(3 * done / set) : 0; if (st === 3 && done < set) st = 2;
+function plantStage(done, set) { return !set || !done ? 0 : done >= set ? 3 : done / set < 0.5 ? 1 : 2; }
+function plantHtml(mon, done, set, cls) {
+  var st = plantStage(done, set);
   var prev = PLANT_PREV[mon]; PLANT_PREV[mon] = st;
   var from = prev == null ? st : prev;
   var petals = ''; for (var i = 0; i < 6; i++) petals += '<g transform="rotate(' + (i * 60) + ' 60 36)"><ellipse class="pt" cx="60" cy="23" rx="7.5" ry="12.5" style="--d:' + (i * 70) + 'ms"/></g>';
-  return '<figure class="plant s' + from + '"' + (from !== st ? ' data-to="' + st + '"' : '') + ' role="img" aria-label="Week plant: ' + PLANT_NAMES[st] + ', ' + done + ' of ' + (set || 3) + ' done">' +
+  return '<figure class="plant s' + from + (cls ? ' ' + cls : '') + '"' + (from !== st ? ' data-to="' + st + '"' : '') + ' role="img" aria-label="' + (cls ? 'Day' : 'Week') + ' plant: ' + PLANT_NAMES[st] + ', ' + done + ' of ' + (set || 3) + ' done">' +
     '<svg viewBox="0 0 120 120" aria-hidden="true">' +
     '<g class="spark"><circle cx="28" cy="34" r="2.2"/><circle cx="94" cy="28" r="1.8"/><circle cx="88" cy="62" r="2"/><circle cx="32" cy="66" r="1.6"/></g>' +
     '<rect class="stem" x="58.6" y="36" width="2.8" height="64" rx="1.4"/>' +
@@ -208,7 +209,13 @@ function plantHtml(mon, done, set) {
     '<ellipse class="seed" cx="60" cy="96.5" rx="5.5" ry="3.8"/>' +
     '</svg><figcaption>' + PLANT_NAMES[st] + '</figcaption></figure>';
 }
-setInterval(function () { var ps = document.querySelectorAll('.plant[data-to]'); for (var i = 0; i < ps.length; i++) { var p = ps[i], to = p.getAttribute('data-to'); p.removeAttribute('data-to'); p.className = 'plant s' + to + ' grew'; } }, 60);
+setInterval(function () { var ps = document.querySelectorAll('.plant[data-to]'); for (var i = 0; i < ps.length; i++) { var p = ps[i], to = p.getAttribute('data-to'); p.removeAttribute('data-to'); p.className = p.className.replace(/\bs\d\b/, 's' + to) + ' grew'; } }, 60);
+// One plant per day: the day's tasks (planned for it) decide how far it grows. No tasks = bare soil.
+function dayPlant(d) {
+  var ts = L.all('tasks').filter(function (x) { return x.due === d && x.status !== 'Cancelled'; }), dn = ts.filter(function (x) { return x.status === 'Done'; }).length;
+  if (!ts.length) return '<figure class="plant dayp none" aria-label="No tasks this day"><svg viewBox="0 0 120 120" aria-hidden="true"><path class="soil" d="M16 104 C30 96 90 96 104 104 L104 108 C90 112 30 112 16 108Z"/></svg></figure>';
+  return plantHtml('D-' + d, dn, ts.length, 'dayp');
+}
 function top3Html(mon, editable, noPlant) {
   var w = weekTop(mon), items = (w.items || []).slice(0, 3);
   var setN = items.filter(function (x) { return x && x.t; }).length, doneN = items.filter(function (x) { return x && x.t && x.done; }).length;
@@ -544,7 +551,7 @@ PLAN.today = function () {
   var done = L.all('tasks').filter(function (x) { return x.status === 'Done' && x.doneAt === d && x.due !== d; });
   var ev = L.all('events').filter(function (x) { return x.date === d || (x.end && x.date <= d && x.end >= d); }).sort(C.events.sort);
   h += '<div class="cols2"><div>';
-  h += '<section class="card"><div class="ch"><h3>Tasks</h3><button class="btn ghost sm" data-act="new" data-c="tasks" data-preset=\'{"due":"' + d + '"}\'>Full form</button></div>';
+  h += '<section class="card tdtasks">' + dayPlant(d) + '<div class="ch"><h3>Tasks</h3><button class="btn ghost sm" data-act="new" data-c="tasks" data-preset=\'{"due":"' + d + '"}\'>Full form</button></div>';
   h += L.qaddHtml({ due: d });
   if (over.length) h += '<h4 class="gh warn">Overdue</h4><div class="mini">' + over.map(taskRow).join('') + '</div><p class="sm mt"><button class="btn ghost sm" data-act="rollover">Move all overdue to today</button></p>';
   h += due.length || doneHere.length ? '<div class="mini">' + due.concat(doneHere).map(taskRow).join('') + '</div>' : '<p class="mut sm">Nothing planned for this day.</p>';
@@ -574,14 +581,14 @@ PLAN.week = function () {
   var done = L.all('tasks').filter(function (x) { return x.status === 'Done' && x.doneAt >= mon && x.doneAt <= sun; }).length;
   var hp = habitPct(mon, t < sun ? (t < mon ? mon : t) : sun);
   var spent = L.sum(L.all('expense').filter(function (x) { return x.date >= mon && x.date <= sun; }), function (x) { return L.toVnd(x.amount, x.cur); });
-  h += '<div class="cols2 wk"><section class="card"><div class="ch"><h3>Week Top 3</h3></div>' + top3Html(mon) + '</section><section class="card"><div class="ch"><h3>Week summary</h3><a class="more" href="#/plan/review/W-' + mon + '">Review →</a></div><div class="stats"><div><small>Tasks done</small><b>' + done + '</b></div><div><small>Planned</small><b>' + tasks.length + '</b></div><div><small>Habits</small><b>' + (hp == null ? '—' : hp + '%') + '</b></div><div><small>Spent</small><b>' + L.money(spent) + '</b></div></div></section></div>';
+  h += '<div class="cols2 wk"><section class="card"><div class="ch"><h3>Week Top 3</h3></div>' + top3Html(mon) + '</section><section class="card"><div class="ch"><h3>Week summary</h3><a class="more" href="#/plan/review/W-' + mon + '">Review →</a></div><div class="stats"><div><small>Flowers</small><b>' + (function () { var n = 0; for (var k = 0; k < 7; k++) { var dd = L.addDays(mon, k), ts = L.all('tasks').filter(function (x) { return x.due === dd && x.status !== 'Cancelled'; }); if (ts.length && ts.every(function (x) { return x.status === 'Done'; })) n++; } return n; })() + '/7</b></div><div><small>Tasks done</small><b>' + done + '</b></div><div><small>Planned</small><b>' + tasks.length + '</b></div><div><small>Habits</small><b>' + (hp == null ? '—' : hp + '%') + '</b></div><div><small>Spent</small><b>' + L.money(spent) + '</b></div></div></section></div>';
   h += '<div class="week">';
   for (var i = 0; i < 7; i++) {
     var d = L.addDays(mon, i), dt = tasks.filter(function (x) { return x.due === d; }).sort(C.tasks.sort), ev = L.all('events').filter(function (x) { return x.date === d; }).sort(C.events.sort);
     var hs = habitsFor(d), lg = hlog(d).done || {}, hd = hs.filter(function (x) { return lg[x.id]; }).length;
     h += '<div class="wday' + (d === t ? ' today' : '') + '"><div class="wdh"><b>' + L.DOW[i] + '</b> ' + L.parse(d).getDate() + (hs.length ? '<small class="hdots">' + hd + '/' + hs.length + '</small>' : '') + '<button class="addc" data-act="new" data-c="tasks" data-preset=\'{"due":"' + d + '"}\'>+</button></div>';
     h += ev.map(function (e) { return '<a class="evt sm" data-act="open" data-c="events" data-id="' + esc(e.id) + '">' + (e.time ? e.time + ' ' : '') + esc(e.name) + '</a>'; }).join('');
-    h += '<div class="mini">' + dt.map(taskRow).join('') + '</div></div>';
+    h += '<div class="mini">' + dt.map(taskRow).join('') + '</div>' + dayPlant(d) + '</div>';
   }
   h += '</div>';
   var dl = upcoming(30).filter(function (x) { return x.d >= mon && x.d <= sun && x.kind !== 'Task' && x.kind !== 'Event'; });
