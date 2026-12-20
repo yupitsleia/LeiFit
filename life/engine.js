@@ -388,7 +388,7 @@ L.parseTask = function (txt) {
   return r;
 };
 L.qaddHtml = function (preset) {
-  return '<form class="qadd" data-preset="' + esc(JSON.stringify(preset || {})) + '"><input class="qin" placeholder="Add a task and press Enter" aria-label="Add a task"><small class="qhint">mai · fri · 24/12 · !high · #health</small></form>';
+  return '<form class="qadd" data-preset="' + esc(JSON.stringify(preset || {})) + '"><input class="qin" placeholder="Add a task and press Enter" aria-label="Add a task" title="Shortcuts: mai, fri, 24/12, +3 for the date · !high, !low · #area"></form>';
 };
 document.addEventListener('submit', function (e) {
   var f = e.target; if (!f.classList || !f.classList.contains('qadd')) return; e.preventDefault();

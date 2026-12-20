@@ -706,7 +706,7 @@ a.snapc:hover{background:var(--hover)}
 .dfx .dnat::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 /* one-line add */
 .qadd{position:relative;margin:0 0 14px}
-.qadd .qin{width:100%;padding-right:230px}
+.qadd .qin{width:100%}
 .qadd .qhint{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--esp2);opacity:.7;pointer-events:none;font-size:var(--fs-small)}
 .card .qadd{margin:4px 0 10px}
 @media (max-width:760px){.qadd .qin{padding-right:12px}.qadd .qhint{position:static;transform:none;display:block;margin-top:4px}}
