@@ -5,9 +5,9 @@ var L = window.L, C = L.C, esc = L.esc, $ = L.$;
 
 var MODS = [
   { id: 'dash', name: 'Dashboard', ic: '⌂' },
-  { id: 'plan', name: 'Planner', ic: '▦', tabs: [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['tasks', 'Tasks'], ['goals', 'Goals & projects'], ['areas', 'Life areas'], ['habits', 'Habits'], ['review', 'Review'], ['inbox', 'Inbox']] },
+  { id: 'plan', name: 'Planner', ic: '▦', tabs: [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['tasks', 'Tasks'], ['habits', 'Habits'], ['review', 'Review'], ['inbox', 'Inbox']] },
   { id: 'vision', name: 'Vision board', ic: '✧' },
-  { id: 'career', name: 'Career', ic: '✎', tabs: [['portfolio', 'Portfolio'], ['freelance', 'Freelance'], ['clients', 'Clients'], ['docs', 'Documents'], ['dkb', 'Design knowledge']] },
+  { id: 'career', name: 'Career', ic: '✎', tabs: [['portfolio', 'Portfolio'], ['goals', 'Goals & projects'], ['freelance', 'Freelance'], ['clients', 'Clients'], ['docs', 'Documents'], ['dkb', 'Design knowledge']] },
   { id: 'finance', name: 'Finance', ic: '₫', tabs: [['overview', 'Overview'], ['expense', 'Expenses'], ['income', 'Income'], ['budgets', 'Budgets'], ['savings', 'Savings'], ['debts', 'Debts']] },
   { id: 'side', name: 'Side Hustle', ic: '◈', tabs: [['streams', 'Income streams'], ['perf', 'Performance'], ['ideas', 'Ideas & research']] },
   { id: 'health', name: 'Health', ic: '♡' },
@@ -254,7 +254,7 @@ SCREENS.dash = function () {
   h += pre ? '<h1>2027 starts in ' + left + ' day' + (left === 1 ? '' : 's') + '.</h1>' : '<h1>This is your ' + y + '.</h1>';
   var months = 'JFMAMJJASOND'.split(''), track = '<div class="ytrack" role="img" aria-label="' + pct + '% of ' + y + ' has passed"><div class="yfill" style="width:' + pct + '%"></div></div><div class="ymonths" aria-hidden="true">' + months.map(function (m, i) { return '<span class="' + (i === d.getMonth() ? 'on' : '') + '">' + m + '</span>'; }).join('') + '</div>';
   h += track;
-  h += '<p class="ymeta">' + (pre ? 'Day ' + dayN + ' of ' + daysIn + ' in ' + y + ' · ' + (yearGoalsSet ? '<a href="#/plan/goals">' + yearGoalsSet + ' year goals set</a>' : '<a href="#/plan/goals">Set your 2027 goals</a>') : 'Day ' + dayN + ' of ' + daysIn + ' · ' + weeksLeft + ' weeks left') + ' · ' + (focus.length ? 'Q' + (pre ? 1 : Math.floor(d.getMonth() / 3) + 1) + ' focus: <b>' + focus.map(function (a) { return esc(a.name); }).join(', ') + '</b>' : '<a href="#/plan/areas">Pick 3 focus areas</a>') + '</p>';
+  h += '<p class="ymeta">' + (pre ? 'Day ' + dayN + ' of ' + daysIn + ' in ' + y + ' · ' + (yearGoalsSet ? '<a href="#/career/goals">' + yearGoalsSet + ' year goals set</a>' : '<a href="#/career/goals">Set your 2027 goals</a>') : 'Day ' + dayN + ' of ' + daysIn + ' · ' + weeksLeft + ' weeks left') + (focus.length ? ' · Q' + (pre ? 1 : Math.floor(d.getMonth() / 3) + 1) + ' focus: <b>' + focus.map(function (a) { return esc(a.name); }).join(', ') + '</b>' : '') + '</p>';
   h += monthSlim();
   var dim = new Date(y, d.getMonth() + 1, 0).getDate();
   h += '</div>' + yStamp(Math.round(100 * d.getDate() / dim), MONTHS[d.getMonth()], dim - d.getDate()) + '</div></section>';
@@ -288,10 +288,10 @@ WID.yearstats = function () {
   var wkP = wkDone + wkOpen ? 100 * wkDone / (wkDone + wkOpen) : 0;
   var st = habitStreak(), nm = nextMilestone(st), hasHabits = L.all('habits').length > 0;
   return '<section class="srow w3">' +
-    statCard('Your goals', gs.length ? avg + '%' : '–', avg, gs.length ? 'Average across ' + gs.length + ' goal' + (gs.length > 1 ? 's' : '') : 'Set your first goal →', '#/plan/goals', 'trose', gs.length ? 'Your goals: ' + avg + '% on average' : 'No goals yet. Set your first goal') +
+    statCard('Your goals', gs.length ? avg + '%' : '–', avg, gs.length ? 'Average across ' + gs.length + ' goal' + (gs.length > 1 ? 's' : '') : 'Set your first goal →', '#/career/goals', 'trose', gs.length ? 'Your goals: ' + avg + '% on average' : 'No goals yet. Set your first goal') +
     statCard('Habit streak', st + ' day' + (st === 1 ? '' : 's'), 100 * st / nm, hasHabits ? 'Every habit done · next: ' + nm + ' days' : 'Add a habit to start →', '#/plan/habits', 'tsky') +
     statCard('Moves done', moves, wkP, wkDone + ' this week' + (wkOpen ? ' · ' + wkOpen + ' to go' : ''), '#/plan/tasks', 'tbutter', 'Moves done in ' + y + ': ' + moves + '. ' + wkDone + ' this week') +
-    statCard('Goals achieved', gs.length ? done + ' of ' + gs.length : '0', gs.length ? 100 * done / gs.length : 0, gs.length ? (open ? open + ' still in progress' : 'Every goal done. Wow.') : 'Your wins land here', '#/plan/goals', 'twine') +
+    statCard('Goals achieved', gs.length ? done + ' of ' + gs.length : '0', gs.length ? 100 * done / gs.length : 0, gs.length ? (open ? open + ' still in progress' : 'Every goal done. Wow.') : 'Your wins land here', '#/career/goals', 'twine') +
     '</section>';
 };
 function fitText(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
@@ -381,7 +381,7 @@ WID.closest = function () {
   var gs = yearGoals().filter(function (g) { return g.status === 'Active'; }).map(function (g) { return { g: g, p: L.prog('goals', g) || 0 }; }).filter(function (x) { return x.p < 100; }).sort(function (a, b) { return b.p - a.p; });
   var c = gs[0], d = new Date(), mk = L.monthKey();
   var h = '<div class="stack">';
-  h += '<a class="card pc" ' + (c ? 'data-act="open" data-c="goals" data-id="' + esc(c.g.id) + '"' : 'href="#/plan/goals"') + '><h3 class="nmh">Closest to the finish</h3>' + (c ? '<b class="ct">' + esc(c.g.name) + '</b><p class="sm">' + (c.g.next ? 'Next: ' + esc(c.g.next) + ' · ' : '') + c.p + '% done</p><span class="sbar"><i style="width:' + c.p + '%"></i></span>' : '<b class="ct">No active goals</b><p class="sm">Set your first goal →</p>') + '</a>';
+  h += '<a class="card pc" ' + (c ? 'data-act="open" data-c="goals" data-id="' + esc(c.g.id) + '"' : 'href="#/career/goals"') + '><h3 class="nmh">Closest to the finish</h3>' + (c ? '<b class="ct">' + esc(c.g.name) + '</b><p class="sm">' + (c.g.next ? 'Next: ' + esc(c.g.next) + ' · ' : '') + c.p + '% done</p><span class="sbar"><i style="width:' + c.p + '%"></i></span>' : '<b class="ct">No active goals</b><p class="sm">Set your first goal →</p>') + '</a>';
   var mg = L.all('goals').filter(function (g) { return g.status !== 'Dropped' && (g.horizon === 'Month' && (!g.target || g.target.slice(0, 7) === mk)); });
   var seg = ''; for (var i = 0; i < 12; i++) { var k = d.getFullYear() + '-' + (i < 9 ? '0' : '') + (i + 1); seg += '<i class="' + (i < d.getMonth() ? (L.get('reviews', 'M-' + k) ? 'rv' : 'past') : i === d.getMonth() ? 'now' : '') + '" title="' + L.MON[i] + '"></i>'; }
   h += '<a class="card pc" href="#/plan/month"><h3 class="nmh">This month · ' + L.MON[d.getMonth()] + '</h3><b class="ct">' + (mg.length ? esc(mg[0].name) : 'No month goal yet') + '</b><p class="sm">' + (mg.length > 1 ? '+' + (mg.length - 1) + ' more · ' : '') + (mg.length ? mg.filter(function (g) { return g.status === 'Done'; }).length + '/' + mg.length + ' done' : 'Add one in Month view →') + '</p><span class="msegs">' + seg + '</span></a>';
@@ -413,7 +413,7 @@ WID.review = function () {
 };
 WID.goals = function () {
   var g = L.all('goals').filter(function (x) { return x.status === 'Active'; });
-  var h = '<section class="card"><div class="ch"><h3>Active goals</h3><a href="#/plan/goals" class="more">All →</a></div>';
+  var h = '<section class="card"><div class="ch"><h3>Active goals</h3><a href="#/career/goals" class="more">All →</a></div>';
   if (!g.length) return h + '<p class="mut sm">No active goals. <a href="#" data-act="new" data-c="goals">Set one</a></p></section>';
   return h + '<div class="goals">' + g.slice(0, 6).map(function (x) { var p = L.prog('goals', x); return '<a class="gl" data-act="open" data-c="goals" data-id="' + esc(x.id) + '">' + L.ring(p || 0, 44) + '<span><b>' + esc(x.name) + '</b><small>' + esc(x.next ? 'Next: ' + x.next : L.refName('areas', x.area)) + '</small></span></a>'; }).join('') + '</div></section>';
 };
@@ -421,7 +421,7 @@ WID.projects = function () {
   var act = function (c, st) { return L.all(c).filter(st); };
   var pp = act('projects', function (x) { return x.status === 'Active'; }), port = act('pprojects', function (x) { return x.status === 'In Progress' || x.status === 'Selected'; }), fl = act('fprojects', function (x) { return ['Completed', 'Final Payment', 'Archived'].indexOf(x.stage) < 0; }), sh = act('streams', function (x) { return ['Building', 'Launching', 'Active', 'Validating', 'Researching'].indexOf(x.status) >= 0; });
   var block = function (title, c, rows, href) { return '<div class="pblk"><h4><a href="' + href + '">' + title + '</a> <small>' + rows.length + '</small></h4>' + (rows.length ? '<div class="mini">' + rows.slice(0, 4).map(function (r) { return L.miniRow(c, r); }).join('') + '</div>' : '<p class="mut sm">None active</p>') + '</div>'; };
-  return '<section class="card w2"><div class="ch"><h3>Projects</h3></div><div class="pgrid">' + block('Life projects', 'projects', pp, '#/plan/goals') + block('Portfolio', 'pprojects', port, '#/career/portfolio') + block('Freelance', 'fprojects', fl, '#/career/freelance') + block('Side hustle', 'streams', sh, '#/side') + '</div></section>';
+  return '<section class="card w2"><div class="ch"><h3>Projects</h3></div><div class="pgrid">' + block('Life projects', 'projects', pp, '#/career/goals') + block('Portfolio', 'pprojects', port, '#/career/portfolio') + block('Freelance', 'fprojects', fl, '#/career/freelance') + block('Side hustle', 'streams', sh, '#/side') + '</div></section>';
 };
 WID.finance = function () {
   var mk = L.monthKey(), m = monthTotals(mk);
@@ -527,16 +527,8 @@ PLAN.tasks = function () { return L.collView('tasks', 'tasks', { views: ['list',
 PLAN.goals = function () {
   var h = '<h3 class="sh">Goals</h3>' + L.collView('goals', 'goals', { filters: ['area', 'horizon', 'status'], where: function (g) { return (L.vs.goals && L.vs.goals.f.status) || g.status !== 'Dropped'; }, groupBy: 'horizon' });
   h += '<h3 class="sh mt2">Projects</h3>' + L.collView('projects', 'projects', { filters: ['area', 'goal', 'kind'] });
-  return h;
-};
-PLAN.areas = function () {
-  var areas = L.all('areas').sort(C.areas.sort), nf = areas.filter(function (a) { return a.focus; }).length;
-  var h = '<p class="lead">Each area gets one sentence about who you want to be. Then pick <b>at most 3</b> to focus on this quarter. The rest just need to not fall apart.</p>';
-  if (nf > 3) h += '<p class="warn">You have ' + nf + ' focus areas. Three is the limit; more than that and nothing gets real attention.</p>';
-  h += '<div class="areas">' + areas.map(function (a) {
-    var g = L.all('goals').filter(function (x) { return x.area === a.id && x.status === 'Active'; }), ot = openTasks().filter(function (x) { return x.area === a.id; });
-    return '<div class="card area c' + (a.color || 'Pink') + (a.focus ? ' focus' : '') + '" data-act="open" data-c="areas" data-id="' + esc(a.id) + '"><div class="row"><b>' + esc(a.name) + '</b><span class="grow"></span>' + (a.focus ? L.chip('Q focus', 'warm') : '') + '</div><p class="vision">' + (a.vision ? '“' + esc(a.vision) + '”' : '<span class="mut">Tap to write who you want to be here</span>') + '</p><small class="mut">' + g.length + ' active goals · ' + ot.length + ' open tasks</small></div>';
-  }).join('') + '<button class="card area add" data-act="new" data-c="areas">+ Add area</button></div>';
+  // Areas are only labels for goals/projects/tasks now: a quiet chip row to rename/add, no page of their own.
+  h += '<div class="arow mt2"><span class="mut sm">Areas</span>' + L.all('areas').sort(C.areas.sort).map(function (a) { return '<button class="chip" data-act="open" data-c="areas" data-id="' + esc(a.id) + '">' + esc(a.name) + '</button>'; }).join('') + '<button class="chip ghost" data-act="new" data-c="areas">+ Add</button></div>';
   return h;
 };
 // Only the app palette: Cloudy Sky, Rose Mist, Butter Cream, Espresso (done colour, light tint for missed days)
@@ -870,7 +862,7 @@ function weeklyReview(mon) {
   h += '<div class="frm mt">' + q('wins', '1. What went well? What am I proud of?', '') + q('miss', '2. What did not go to plan, and why?', 'Be honest, not harsh') + q('learn', '3. What did I learn?', '', 2);
   var areas = L.all('areas').filter(function (a) { return a.check; }).sort(C.areas.sort);
   var ac = r.areas || {};
-  h += '<div class="fld wide"><span>4. Area check-ins</span>' + (areas.length ? areas.map(function (a) { var v = ac[a.id] || {}; return '<div class="acheck"><b>' + esc(a.name) + '</b><span>' + esc(a.check) + '</span><div class="seg sm" data-ac="' + esc(a.id) + '">' + ['Yes', 'A bit', 'No'].map(function (o) { return '<button type="button" class="' + (v.a === o ? 'on' : '') + '">' + o + '</button>'; }).join('') + '</div></div>'; }).join('') : '<p class="mut sm">Add a weekly check-in question to your areas (e.g. Family: "Did I call Mom?") in <a href="#/plan/areas">Life areas</a>.</p>') + '</div>';
+  h += '<div class="fld wide"><span>4. Area check-ins</span>' + (areas.length ? areas.map(function (a) { var v = ac[a.id] || {}; return '<div class="acheck"><b>' + esc(a.name) + '</b><span>' + esc(a.check) + '</span><div class="seg sm" data-ac="' + esc(a.id) + '">' + ['Yes', 'A bit', 'No'].map(function (o) { return '<button type="button" class="' + (v.a === o ? 'on' : '') + '">' + o + '</button>'; }).join('') + '</div></div>'; }).join('') : '<p class="mut sm">Add a weekly check-in question to your areas (e.g. Family: "Did I call Mom?") (Career → Goals & projects → Areas).</p>') + '</div>';
   h += q('drop', '5. What will I stop or drop next week?', '', 2);
   var nmon = L.addDays(mon, 7);
   h += '<div class="fld wide"><span>6. Next week\'s Top 3 (' + L.dm(nmon) + ')</span>' + top3Html(nmon) + '</div>';
@@ -916,6 +908,7 @@ function monthlyReview(mk) {
 
 /* ===== Career ===== */
 SCREENS.career = function (tab) {
+  if (tab === 'goals') return PLAN.goals();
   if (tab === 'portfolio') {
     var ph = L.all('pphases').sort(C.pphases.sort), ps = L.all('pprojects');
     var done = ps.filter(function (p) { return p.status === 'Completed'; }).length;
