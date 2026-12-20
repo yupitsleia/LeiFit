@@ -734,3 +734,16 @@ a.snapc:hover{background:var(--hover)}
 .mrow input[type=checkbox]{background:var(--paper)}
 .btn.ghost.danger{color:var(--esp2);border-color:transparent;background:transparent}.btn.ghost.danger:hover{color:var(--danger);background:var(--rose-tint-2)}
 .htab .htc small{display:block;font-size:var(--fs-micro);color:var(--mut)}
+/* habits by month: one card per habit, 10 squares a row */
+.hmons{display:grid;gap:14px}
+.hmon .ch h3 a{color:var(--esp);text-decoration:none}.hmon .ch b{color:var(--esp);font-family:var(--head)}
+.hqgrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px;max-width:560px}
+.hq{aspect-ratio:1;border-radius:var(--r-sm);border:1px solid var(--hairline-2);background:var(--ht);color:var(--esp2);font-size:var(--fs-micro);font-weight:600;display:flex;align-items:flex-start;justify-content:flex-start;padding:4px 5px;cursor:pointer;min-width:0}
+.hq.on{background:var(--hc);border-color:rgba(var(--esp-rgb),.28);color:var(--esp)}
+.hq.rest{background:transparent;border-style:dashed}
+.hq.fut{background:transparent;opacity:.45;cursor:default}
+.hq.now{box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--esp)}
+.hq:not(:disabled):hover{border-color:var(--esp2)}
+.hmon.paused{opacity:.6}
+@media (max-width:760px){.hqgrid{gap:5px}.hq{padding:2px 3px;font-size:10px}}
+@media (min-width:1100px){.hmons{grid-template-columns:1fr 1fr}.hqgrid{max-width:none}}

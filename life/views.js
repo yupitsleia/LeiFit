@@ -596,17 +596,24 @@ function habitTable(hs) {
   return h + '</tbody></table></div>';
 }
 PLAN.habits = function () {
-  var hs = L.all('habits').sort(C.habits.sort), mob = window.innerWidth <= 760, avail = window.innerWidth - (mob ? 90 : 236 + 150), weeks = Math.max(10, Math.min(53, Math.floor(avail / (mob ? 19 : 19))));
-  var h = '<p class="lead">Tap a day when you did it. A missed day is just a gap.</p>';
-  h += '<section class="card"><div class="ch"><h3>Habits</h3><button class="btn sm" data-act="new" data-c="habits" data-preset=\'{"order":' + (hs.length + 1) + ',"color":"' + HCOLS[hs.length % HCOLS.length] + '"}\'>+ Habit</button></div>';
-  if (!hs.length) h += '<p class="mut sm">No habits yet. Add things like Workout, Deep work 5h, Study, Journal.</p>';
-  else {
-    h = h.replace('<div class="ch"><h3>Habits</h3>', '<div class="ch"><h3>Last 30 days</h3>');
-    // One month only (Leia 20/12): the year-long grid is gone; streak sits in the table row.
-    h += habitTable(hs) + '<p class="hkey mut sm"><i class="hm on"></i> done <i class="hm off"></i> missed <i class="hm rest"></i> rest day</p>';
-  }
-  return h + '</section>';
+  // One card per habit, one month at a time, days wrap in rows of 10 (Leia 20/12: no sideways scrolling).
+  var hs = L.all('habits').sort(C.habits.sort), vs = L.vs.hmon = L.vs.hmon || { m: L.today().slice(0, 7) }, mk = vs.m, t = L.today();
+  var y = +mk.slice(0, 4), mo = +mk.slice(5, 7), dim = new Date(y, mo, 0).getDate();
+  var h = '<div class="daynav"><button class="btn ghost sm" data-act="hmon" data-n="-1" aria-label="Previous month">‹</button><b>' + MONTHS[mo - 1] + ' ' + y + '</b><button class="btn ghost sm" data-act="hmon" data-n="1" aria-label="Next month"' + (mk >= t.slice(0, 7) ? ' disabled' : '') + '>›</button><span class="grow"></span><button class="btn sm" data-act="new" data-c="habits" data-preset=\'{"order":' + (hs.length + 1) + ',"color":"' + HCOLS[hs.length % HCOLS.length] + '"}\'>+ Habit</button></div>';
+  if (!hs.length) return h + '<section class="card"><p class="mut sm">No habits yet. Add things like Workout, Deep work 5h, Study, Journal.</p></section>';
+  h += '<div class="hmons">' + hs.map(function (x, i) {
+    var col = habitColor(x, i), born = String(x.created || '').slice(0, 10), n = 0, cells = '';
+    for (var dn = 1; dn <= dim; dn++) {
+      var d = mk + '-' + ('0' + dn).slice(-2), w = L.DOW[(L.parse(d).getDay() + 6) % 7], sched = (x.days || []).indexOf(w) >= 0, done = (hlog(d).done || {})[x.id], fut = d > t;
+      if (born && d < born && !done) sched = false; if (done) n++;
+      cells += '<button class="hq ' + (fut ? 'fut' : done ? 'on' : sched ? 'off' : 'rest') + (d === t ? ' now' : '') + '"' + (fut ? ' disabled' : ' data-act="hday" data-d="' + d + '" data-id="' + esc(x.id) + '"') + ' aria-pressed="' + (done ? 'true' : 'false') + '" aria-label="' + esc(x.name) + ', ' + L.fdate(d) + (done ? ': done' : '') + '">' + dn + '</button>';
+    }
+    var st = streakOf(x);
+    return '<section class="card hmon' + (x.active === false ? ' paused' : '') + '" style="--hc:' + col[0] + ';--ht:' + col[1] + '"><div class="ch"><h3><a data-act="open" data-c="habits" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a></h3><span class="mut sm"><b>' + n + '</b>/' + dim + (st > 1 ? ' · ' + st + ' day streak' : '') + '</span></div><div class="hqgrid">' + cells + '</div></section>';
+  }).join('') + '</div>';
+  return h;
 };
+L.acts.hmon = function (el) { var v = L.vs.hmon, d = new Date(+v.m.slice(0, 4), +v.m.slice(5, 7) - 1 + (+el.dataset.n), 1); v.m = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); L.render(); };
 function visionTile(r) {
   var g = r.goal ? L.get('goals', r.goal) : null;
   return '<figure class="vtile" data-act="open" data-c="vision" data-id="' + esc(r.id) + '"><img data-img="' + esc(r.photo) + '" alt="' + esc(r.caption || '') + '">' + (r.caption || g ? '<figcaption>' + (r.caption ? '<b>' + esc(r.caption) + '</b>' : '') + (g ? '<small>→ ' + esc(g.name) + '</small>' : '') + '</figcaption>' : '') + '</figure>';
