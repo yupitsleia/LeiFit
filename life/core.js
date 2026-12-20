@@ -117,6 +117,14 @@ L.saveSettings = function (patch) { var s = Object.assign({}, L.settings(), patc
 /* images live in their own rows so records stay small */
 L.saveImg = function (dataUrl) { var id = L.uid(); IMG[id] = dataUrl; enqueue({ op: 'img', c: '_img', id: id }); return 'img:' + id; };
 L.imgSrc = function (v) { if (!v) return ''; if (String(v).indexOf('img:') !== 0) return v; var id = v.slice(4); return IMG[id] || ''; };
+// Same store for uploaded files (PDF, Word, …): resolve the data URL, fetching it once if needed.
+L.getImg = function (v) {
+  return new Promise(function (res, rej) {
+    if (!v || String(v).indexOf('img:') !== 0) return res(v || '');
+    var id = v.slice(4); if (IMG[id]) return res(IMG[id]); if (!sb) return rej(new Error('offline'));
+    sb.from('docs').select('data').eq('path', pathOf('_img', id)).maybeSingle().then(function (r) { if (r.data && r.data.data) { IMG[id] = r.data.data.d; res(IMG[id]); } else rej(new Error('missing')); }, rej);
+  });
+};
 var imgWait = {};
 L.loadImgs = function (root) {
   (root || document).querySelectorAll('img[data-img]').forEach(function (im) {

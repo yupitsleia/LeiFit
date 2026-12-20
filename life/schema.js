@@ -197,12 +197,16 @@ C.fprojects = { label: 'Freelance projects', one: 'Freelance project', title: 'n
 };
 C.cdocs = { label: 'Documents & templates', one: 'Document', title: 'name', views: ['list', 'table'], filters: ['cat'],
   fields: [
-    { k: 'name', l: 'Name', req: true },
     { k: 'cat', l: 'Category', t: 'select', o: ['Client Inquiry Form', 'Project Brief Template', 'Proposal', 'Service Agreement / Contract', 'Invoice', 'Payment Receipt', 'Email Template', 'Client Onboarding', 'Brand Guidelines Template', 'Design Presentation Template', 'License / Certification', 'Tool Subscription'] },
-    { k: 'desc', l: 'Description', t: 'long', rows: 2 }, { k: 'link', l: 'File / link', t: 'url' }, { k: 'upd', l: 'Last updated', t: 'date', def: L.today }, { k: 'note', l: 'Notes', t: 'long', rows: 2 }
+    { k: 'file', l: 'File', t: 'file', w: true, help: 'PDF, Word, image… up to 5 MB' },
+    { k: 'name', l: 'Name', ph: 'Optional: the category is used if empty' },
+    { k: 'link', l: 'Or a link', t: 'url', help: 'Drive, Figma, Canva' }, { k: 'desc', l: 'Description', t: 'long', rows: 2 }, { k: 'upd', l: 'Last updated', t: 'date', def: L.today }, { k: 'note', l: 'Notes', t: 'long', rows: 2 }
   ],
-  cols: ['name', 'cat', 'upd', 'link'],
-  sub: function (r) { return j([L.chip(r.cat), r.upd ? 'updated ' + L.fdate(r.upd) : '']); }
+  quick: ['cat', 'file', 'name'],
+  // Leia 20/12: the name is often just the category, so it is optional; an uploaded file's name is the next best title.
+  beforeSave: function (r) { if (!String(r.name || '').trim()) r.name = r.cat || (r.file && r.file.name ? r.file.name.replace(/\.[^.]+$/, '') : 'Untitled'); },
+  cols: ['name', 'cat', 'file', 'upd', 'link'],
+  sub: function (r) { return j([r.cat && r.cat !== r.name ? L.chip(r.cat) : '', r.file && r.file.ref ? L.fmtVal({ t: 'file' }, r.file) : '', r.upd ? 'updated ' + L.fdate(r.upd) : '']); }
 };
 C.vision = { label: 'Vision board', one: 'Picture', title: 'caption', titleFn: function (r) { return r.caption || 'Picture'; }, views: ['gallery'], img: 'photo',
   fields: [

@@ -27,6 +27,7 @@ function fmtVal(f, v, rec) {
     case 'select': return L.chip(v, L.tone(v));
     case 'url': return '<a href="' + esc(v) + '" target="_blank" rel="noopener" class="lnk" data-stop>Open ↗</a>';
     case 'image': return '<img data-img="' + esc(v) + '" class="thumb" alt="">';
+    case 'file': return v && v.ref ? '<a class="lnk fchip" data-act="openfile" data-v="' + esc(v.ref) + '" data-n="' + esc(v.name || 'file') + '">' + esc(v.name || 'File') + '</a>' : '';
     case 'checklist': var d = (v || []).filter(function (x) { return x.done; }).length; return d + '/' + (v || []).length;
     case 'long': return esc(String(v).slice(0, 140)) + (String(v).length > 140 ? '…' : '');
     case 'num': return esc((+v).toLocaleString('en-US'));
@@ -63,6 +64,8 @@ function inputFor(f, v, rec) {
       return '<div class="pills" id="' + id + '">' + its.map(function (r) { return '<label><input type="checkbox" value="' + esc(r.id) + '"' + (v.indexOf(r.id) >= 0 ? ' checked' : '') + '><span>' + esc(titleOf(f.r, r)) + '</span></label>'; }).join('') + '</div>';
     case 'image':
       return '<div class="imgin" id="' + id + '" data-v="' + esc(v || '') + '">' + (v ? '<img data-img="' + esc(v) + '" alt="">' : '') + '<label class="btn ghost sm">' + (v ? 'Change' : 'Add image') + '<input type="file" accept="image/*" hidden></label>' + (v ? ' <button type="button" class="btn ghost sm" data-rm>Remove</button>' : '') + '<input type="url" placeholder="…or paste an image link" value="' + esc(v && v.indexOf('img:') ? v : '') + '"></div>';
+    case 'file':
+      return '<div class="filein" id="' + id + '" data-v="' + esc(v && v.ref ? JSON.stringify(v) : '') + '">' + (v && v.ref ? '<a class="fchip" data-act="openfile" data-v="' + esc(v.ref) + '" data-n="' + esc(v.name || 'file') + '">' + esc(v.name || 'File') + '</a><span class="mut sm">' + (v.size ? Math.max(1, Math.round(v.size / 1024)) + ' KB' : '') + '</span>' : '<span class="mut sm">No file yet</span>') + '<span class="grow"></span><label class="btn ghost sm">' + (v && v.ref ? 'Replace' : 'Upload file') + '<input type="file" hidden></label>' + (v && v.ref ? '<button type="button" class="btn ghost sm" data-rmf>Remove</button>' : '') + '</div>';
     case 'checklist':
       v = v || [];
       return '<div class="clist" id="' + id + '">' + v.map(function (x) { return clRow(x); }).join('') + '<button type="button" class="btn ghost sm" data-add>+ Add item</button></div>';
@@ -81,6 +84,7 @@ function readInput(f, el) {
     case 'multi': case 'refs': return Array.prototype.map.call(el.querySelectorAll('input:checked'), function (x) { return x.value; });
     case 'tags': return el.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
     case 'image': return el.getAttribute('data-v') || '';
+    case 'file': try { return JSON.parse(el.getAttribute('data-v') || '""'); } catch (e) { return ''; }
     case 'checklist': return Array.prototype.map.call(el.querySelectorAll('.clr'), function (r) { var i = r.querySelectorAll('input'); return { t: i[1].value.trim(), done: i[0].checked }; }).filter(function (x) { return x.t; });
     default: return el.value.trim();
   }
@@ -91,6 +95,18 @@ function bindInputs(root) {
   });
   root.querySelectorAll('[data-money]').forEach(function (i) {
     i.addEventListener('blur', function () { if (i.value !== '') i.value = L.num(i.value).toLocaleString('en-US'); });
+  });
+  root.querySelectorAll('.filein').forEach(function (box) {
+    var fi = box.querySelector('input[type=file]'), rm = box.querySelector('[data-rmf]');
+    if (fi) fi.onchange = function () {
+      var fl = fi.files[0]; if (!fl) return;
+      if (fl.size > 5 * 1024 * 1024) { L.flash('That file is over 5 MB. Put it in Google Drive and paste the link instead.'); return; }
+      var rd = new FileReader();
+      rd.onload = function () { var v = { ref: L.saveImg(rd.result), name: fl.name, size: fl.size, type: fl.type }; var nb = document.createElement('div'); nb.innerHTML = inputFor({ k: box.id.slice(2), t: 'file' }, v); var nw = nb.firstChild; box.parentNode.replaceChild(nw, box); bindInputs(nw.parentNode); L.flash('Uploaded ' + fl.name); };
+      rd.onerror = function () { L.flash('Could not read that file'); };
+      rd.readAsDataURL(fl);
+    };
+    if (rm) rm.onclick = function () { var nb = document.createElement('div'); nb.innerHTML = inputFor({ k: box.id.slice(2), t: 'file' }, ''); var nw = nb.firstChild; box.parentNode.replaceChild(nw, box); bindInputs(nw.parentNode); };
   });
   root.querySelectorAll('.imgin').forEach(function (box) {
     var file = box.querySelector('input[type=file]'), url = box.querySelector('input[type=url]'), rm = box.querySelector('[data-rm]');
@@ -292,6 +308,18 @@ L.monthGrid = function (mk, cellFn, key) {
 };
 
 /* ---------- delegated events ---------- */
+L.acts.openfile = function (el, e) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  var name = el.dataset.n || 'file';
+  L.getImg(el.dataset.v).then(function (d) {
+    var m = String(d).match(/^data:([^;,]*)(;base64)?,(.*)$/); if (!m) throw new Error('bad');
+    var bin = m[2] ? atob(m[3]) : decodeURIComponent(m[3]), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([arr], { type: m[1] || 'application/octet-stream' }));
+    var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener';
+    if (!/pdf|image|text/.test(m[1])) a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }).catch(function () { L.flash('Could not open the file (are you online?)'); });
+};
 L.acts.open = function (el) { var c = el.dataset.c, r = L.get(c, el.dataset.id); if (!r) return; if (L.C[c].open) L.C[c].open(r); else L.form(c, r); };
 L.acts['new'] = function (el) { var pre = {}; try { pre = JSON.parse(el.dataset.preset || '{}'); } catch (e) { } if (L.C[el.dataset.c].create) L.C[el.dataset.c].create(pre); else L.form(el.dataset.c, null, pre); };
 L.acts.view = function (el) { L.vs[el.dataset.k].view = el.dataset.v; L.render(); };
