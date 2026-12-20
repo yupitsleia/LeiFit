@@ -526,7 +526,7 @@ PLAN.month = function () {
 L._monthState = function () { return L.vs.month; };
 var oldMon = L.acts.mon; L.acts.mon = function (el) { if (el.dataset.k === 'month') L.vs.month = L.vs.month || { month: L.monthKey() }; oldMon(el); };
 
-PLAN.tasks = function () { return L.qaddHtml() + (L.collView('tasks', 'tasks', { views: ['list', 'board', 'table', 'calendar'], filters: ['cat', 'area', 'pri', 'status'], where: L.vs.tasks && L.vs.tasks.f && L.vs.tasks.f.status ? null : function (x) { return x.status !== 'Cancelled'; } })).replace('<button class="btn" data-act="new" data-c="tasks"', '<button class="btn ghost" data-act="new" data-c="tasks"') + '<p class="mut sm mt">Tip: tasks with a repeat create the next one automatically when you tick them.</p>'; };
+PLAN.tasks = function () { return L.qaddHtml() + (L.collView('tasks', 'tasks', { views: ['list', 'board', 'table', 'calendar'], filters: ['cat', 'area', 'pri', 'status'], where: L.vs.tasks && L.vs.tasks.f && L.vs.tasks.f.status ? null : function (x) { return x.status !== 'Cancelled'; } })).replace('<button class="btn" data-act="new" data-c="tasks"', '<button class="btn ghost" data-act="new" data-c="tasks"'); };
 PLAN.goals = function () {
   var h = '<h3 class="sh">Goals</h3>' + L.collView('goals', 'goals', { filters: ['area', 'horizon', 'status'], where: function (g) { return (L.vs.goals && L.vs.goals.f.status) || g.status !== 'Dropped'; }, groupBy: 'horizon' });
   h += '<h3 class="sh mt2">Projects</h3>' + L.collView('projects', 'projects', { filters: ['area', 'goal', 'kind'] });

@@ -732,3 +732,4 @@ a.snapc:hover{background:var(--hover)}
 .mrow.done,.card.rec.done{background:var(--done-bg)!important;border-color:var(--done-line)!important}
 .wday .mrow.k-work,.wday .mrow.k-home,.wday .mrow.k-personal{margin:0 0 6px}
 .mrow input[type=checkbox]{background:var(--paper)}
+.btn.ghost.danger{color:var(--esp2);border-color:transparent;background:transparent}.btn.ghost.danger:hover{color:var(--danger);background:var(--rose-tint-2)}
