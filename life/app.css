@@ -505,7 +505,7 @@ svg.line .tgt{stroke:var(--esp);stroke-dasharray:4 4;stroke-width:1}
 @media (max-width:760px){.buds{grid-template-columns:1fr;gap:18px}}
 
 /* progress bars: one style everywhere = sky fill + hatched remainder + % label */
-.bar,.sbar,.ytrack,.scard .sbar,.scard.twine .sbar,.card.pc .sbar{background-color:var(--paper);background-image:var(--progress-hatch);box-shadow:inset 0 0 0 1px var(--line);border-radius:var(--r-pill);overflow:hidden}
+.bar,.sbar,.ytrack,.scard .sbar,.scard.twine .sbar,.card.pc .sbar{background-color:var(--ptrack);background-image:none;box-shadow:none;border-radius:var(--r-pill);overflow:hidden}
 .bar i,.sbar i,.scard .sbar i,.scard.twine .sbar i,.card.pc .sbar i,.yfill{background:var(--pfill);border-radius:var(--r-pill)}
 .bar,.sbar{height:10px}
 .bud.over .yfill{background:var(--esp)}
@@ -569,5 +569,3 @@ svg.line .tgt{stroke:var(--esp);stroke-dasharray:4 4;stroke-width:1}
 .vcanvas.multi .vt.sel .vrs,.vcanvas.multi .vt.sel .vrot,.vcanvas.multi .vt.sel .vedit,.vcanvas.multi .vt.sel .vcrop{display:none}
 .vbrow{gap:8px;margin-top:8px}.vbrow input{flex:1}
 .pvbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:10000;background:var(--esp);color:var(--ivory);padding:8px 16px;border-radius:var(--r-pill);font-size:var(--fs-small);box-shadow:0 6px 20px rgba(var(--esp-rgb),.25)}.pvbar a{color:var(--cloudysky)}
-/* Year bar (time still to come) = plain light sky, no hatch — Leia 2026-12-20 */
-.yhero .ytrack{background-color:var(--ptrack);background-image:none;box-shadow:none}
