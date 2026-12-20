@@ -58,7 +58,7 @@ C.projects = { label: 'Projects', one: 'Project', title: 'name', views: ['board'
     { k: 'goal', l: 'Goal', t: 'ref', r: 'goals' },
     { k: 'kind', l: 'Type', t: 'select', o: ['Personal', 'Career', 'Side hustle', 'Study', 'Home', 'Other'] },
     { k: 'status', l: 'Status', t: 'select', o: ['Not started', 'Active', 'On hold', 'Done'], def: 'Active' },
-    { k: 'deadline', l: 'Deadline', t: 'date' },
+    { k: 'start', l: 'From', t: 'date', range: 'deadline' }, { k: 'deadline', l: 'To', t: 'date' },
     { k: 'pct', l: 'Manual progress %', t: 'pct', help: 'used only if it has no tasks' },
     { k: 'note', l: 'Notes', t: 'long' }
   ],
@@ -70,7 +70,7 @@ C.projects = { label: 'Projects', one: 'Project', title: 'name', views: ['board'
     if (t.length) return pctOf(t.filter(function (x) { return x.status === 'Done'; }).length, t.length);
     return r.pct === '' || r.pct == null ? null : +r.pct;
   },
-  sub: function (r) { return j([L.chip(L.refName('areas', r.area)), r.deadline ? due(r.deadline, r.status === 'Done') : '']); }
+  sub: function (r) { return j([L.chip(L.refName('areas', r.area)), r.deadline ? (r.start ? L.fdate(r.start).slice(0, 5) + ' → ' : '') + due(r.deadline, r.status === 'Done') : '']); }
 };
 var REPEAT = ['None', 'Daily', 'Weekdays', 'Weekly', 'Monthly'];
 C.tasks = { label: 'Tasks', one: 'Task', title: 'name', quick: ['due', 'cat'],
@@ -145,7 +145,7 @@ C.notes = { label: 'Inbox', one: 'Note', title: 'text', views: ['list'],
 C.pphases = { label: 'Portfolio roadmap', one: 'Phase', title: 'name', views: ['list'],
   fields: [
     { k: 'name', l: 'Phase', req: true, ph: 'Phase 01 — Portfolio preparation' }, { k: 'goal', l: 'Objective', t: 'long', rows: 2 },
-    { k: 'deadline', l: 'Deadline', t: 'date' }, { k: 'status', l: 'Status', t: 'select', o: ['Not Started', 'In Progress', 'Completed'], def: 'Not Started' },
+    { k: 'start', l: 'From', t: 'date', range: 'deadline' }, { k: 'deadline', l: 'To', t: 'date' }, { k: 'status', l: 'Status', t: 'select', o: ['Not Started', 'In Progress', 'Completed'], def: 'Not Started' },
     { k: 'steps', l: 'Tasks', t: 'checklist' }, { k: 'order', l: 'Order', t: 'num', help: '1, 2, 3…' }
   ],
   links: ['pprojects'],
@@ -156,20 +156,20 @@ C.pphases = { label: 'Portfolio roadmap', one: 'Phase', title: 'name', views: ['
     var ps = L.all('pprojects').filter(function (p) { return p.phase === r.id; }); if (ps.length) parts.push(L.sum(ps, function (p) { return L.prog('pprojects', p) || 0; }) / ps.length);
     return parts.length ? L.sum(parts) / parts.length : 0;
   },
-  sub: function (r) { return j([L.chip(r.status, L.tone(r.status)), r.deadline ? due(r.deadline, r.status === 'Completed') : '']); }
+  sub: function (r) { return j([L.chip(r.status, L.tone(r.status)), r.deadline ? (r.start ? L.fdate(r.start).slice(0, 5) + ' → ' : '') + due(r.deadline, r.status === 'Completed') : '']); }
 };
 C.pprojects = { label: 'Portfolio projects', one: 'Portfolio project', title: 'name', views: ['board', 'gallery', 'table'], group: 'status', img: 'cover', filters: ['type', 'status', 'phase'],
   fields: [
     { k: 'name', l: 'Project', req: true }, { k: 'type', l: 'Type', t: 'select', o: ['Branding', 'Visual Identity', 'Packaging', 'Logo', 'Other'] },
     { k: 'origin', l: 'Origin', t: 'select', o: ['Old Project', 'New Project'] }, { k: 'status', l: 'Status', t: 'select', o: ['To Review', 'Selected', 'In Progress', 'Completed'], def: 'To Review' },
     { k: 'work', l: 'Required work', t: 'multi', o: ['Logo', 'Full Identity', 'Case Study', 'Mockups', 'Redesign', 'Copy'] },
-    { k: 'pri', l: 'Priority', t: 'select', o: ['Low', 'Medium', 'High'] }, { k: 'deadline', l: 'Deadline', t: 'date' },
+    { k: 'pri', l: 'Priority', t: 'select', o: ['Low', 'Medium', 'High'] }, { k: 'start', l: 'From', t: 'date', range: 'deadline' }, { k: 'deadline', l: 'To', t: 'date' },
     { k: 'phase', l: 'Roadmap phase', t: 'ref', r: 'pphases' }, { k: 'pct', l: 'Progress %', t: 'pct' },
     { k: 'link', l: 'Project link', t: 'url' }, { k: 'cover', l: 'Cover image', t: 'image' }, { k: 'note', l: 'Notes', t: 'long' }
   ],
   cols: ['name', 'type', 'origin', 'status', 'pri', 'deadline'],
   prog: function (r) { return r.status === 'Completed' ? 100 : (r.pct === '' || r.pct == null ? 0 : +r.pct); },
-  sub: function (r) { return j([esc(r.type || ''), r.origin === 'Old Project' ? 'Old' : r.origin ? 'New' : '', r.pri === 'High' ? L.chip('High', 'warm') : '', r.deadline ? due(r.deadline, r.status === 'Completed') : '']); }
+  sub: function (r) { return j([esc(r.type || ''), r.origin === 'Old Project' ? 'Old' : r.origin ? 'New' : '', r.pri === 'High' ? L.chip('High', 'warm') : '', r.deadline ? (r.start ? L.fdate(r.start).slice(0, 5) + ' → ' : '') + due(r.deadline, r.status === 'Completed') : '']); }
 };
 C.clients = { label: 'Clients', one: 'Client', title: 'name', views: ['list', 'table'],
   fields: [{ k: 'name', l: 'Client / company', req: true }, { k: 'contact', l: 'Contact person' }, { k: 'email', l: 'Email / contact' }, { k: 'country', l: 'Country / location' }, { k: 'web', l: 'Website / social', t: 'url' }, { k: 'note', l: 'Notes', t: 'long' }],
@@ -187,13 +187,13 @@ C.fprojects = { label: 'Freelance projects', one: 'Freelance project', title: 'n
     { k: 'budget', l: 'Fee', t: 'money' }, { k: 'cur', l: 'Currency', t: 'select', o: CUR, def: 'VND' },
     { k: 'pay', l: 'Payment', t: 'select', o: ['Unpaid', 'Deposit Paid', 'Partially Paid', 'Fully Paid'], def: 'Unpaid' },
     { k: 'paid', l: 'Amount received', t: 'money' },
-    { k: 'start', l: 'Start', t: 'date' }, { k: 'deadline', l: 'Deadline', t: 'date' },
+    { k: 'start', l: 'From', t: 'date', range: 'deadline' }, { k: 'deadline', l: 'To', t: 'date' },
     { k: 'next', l: 'Next action' }, { k: 'follow', l: 'Follow up on', t: 'date' },
     { k: 'brief', l: 'Brief', t: 'long' }, { k: 'files', l: 'Project files', t: 'url' }, { k: 'note', l: 'Notes', t: 'long', rows: 2 }
   ],
   cols: ['name', 'client', 'stage', 'budget', 'pay', 'deadline'],
   links: ['income'],
-  sub: function (r) { return j([esc(L.refName('clients', r.client)), r.budget ? L.money(r.budget, r.cur) : '', r.pay && r.pay !== 'Unpaid' ? L.chip(r.pay, L.tone(r.pay)) : '', r.follow ? 'follow up ' + due(r.follow, false) : r.deadline ? due(r.deadline, ['Completed', 'Final Payment', 'Archived'].indexOf(r.stage) >= 0) : '', r.next ? '→ ' + esc(r.next) : '']); }
+  sub: function (r) { return j([esc(L.refName('clients', r.client)), r.budget ? L.money(r.budget, r.cur) : '', r.pay && r.pay !== 'Unpaid' ? L.chip(r.pay, L.tone(r.pay)) : '', r.follow ? 'follow up ' + due(r.follow, false) : r.deadline ? (r.start ? L.fdate(r.start).slice(0, 5) + ' → ' : '') + due(r.deadline, ['Completed', 'Final Payment', 'Archived'].indexOf(r.stage) >= 0) : '', r.next ? '→ ' + esc(r.next) : '']); }
 };
 C.cdocs = { label: 'Documents & templates', one: 'Document', title: 'name', views: ['list', 'table'], filters: ['cat'],
   fields: [

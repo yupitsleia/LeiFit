@@ -140,7 +140,10 @@ L.form = function (c, rec, preset, onSaved) {
     if (extra.length >= 2) quick = extra.map(function (f) { return f.k; });
   }
   var h = '<h2>' + (isNew ? 'New ' + esc(spec.one) : esc(titleOf(c, rec))) + '</h2>' + (spec.formNote ? '<p class="note">' + spec.formNote + '</p>' : '') + '<form class="frm" autocomplete="off">';
+  var ends = {}; fs.forEach(function (f) { if (f.range) ends[f.range] = f; });
   fs.forEach(function (f) {
+    if (ends[f.k]) return; // drawn together with its start date
+    if (f.range) { var e = spec.fields.filter(function (x) { return x.k === f.range; })[0]; h += '<div class="fld wide' + (quick && quick.indexOf(f.k) >= 0 ? ' fmore' : '') + '"><span>Dates</span><div class="drange">' + inputFor(f, rec[f.k], rec) + '<span class="mut" aria-hidden="true">→</span>' + inputFor(e, rec[e.k], rec) + '</div></div>'; return; }
     h += '<label class="fld' + (quick && quick.indexOf(f.k) >= 0 ? ' fmore' : '') + (f.w || ['long', 'multi', 'refs', 'image', 'checklist'].indexOf(f.t) >= 0 ? ' wide' : '') + '"><span>' + esc(f.l) + (f.req ? ' *' : '') + (f.help ? ' <small>' + esc(f.help) + '</small>' : '') + '</span>' + inputFor(f, rec[f.k], rec) + '</label>';
   });
   h += '</form>' + (quick ? '<button type="button" class="btn ghost sm fmorebtn" data-more>More details (' + quick.length + ')</button>' : '') + '<div class="row end mt">' + (isNew ? '' : '<button class="btn ghost danger" data-del>Delete</button><span class="grow"></span>') + '<button class="btn ghost" data-cancel>Cancel</button><button class="btn" data-ok>' + (isNew ? 'Add' : 'Save') + '</button></div>';
@@ -158,6 +161,8 @@ L.form = function (c, rec, preset, onSaved) {
     var miss = null;
     spec.fields.forEach(function (f) { var el = m.el.querySelector('#f_' + f.k); if (!el) return; var v = readInput(f, el); rec[f.k] = v; if (f.req && (v === '' || v == null)) miss = f.l; });
     if (miss) { L.flash(miss + ' is required'); return; }
+    var bad = spec.fields.filter(function (f) { return f.range && rec[f.k] && rec[f.range] && rec[f.range] < rec[f.k]; })[0];
+    if (bad) { L.flash('The end date is before the start date'); return; }
     if (spec.beforeSave) spec.beforeSave(rec, isNew);
     var saved = L.save(c, rec);
     if (spec.afterSave) spec.afterSave(saved, isNew);
