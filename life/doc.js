@@ -131,7 +131,7 @@ L.docPage = function (c, id) {
     '<div class="dtop"><a href="' + home.h + '" class="dicon dback" title="Back to ' + esc(home.name) + '" aria-label="Back to ' + esc(home.name) + '">←</a><span class="grow"></span>' +
     '<span class="dsave" id="dSave">Saved</span>' +
     '<button type="button" class="dicon" data-cmd="undo" title="Undo (Ctrl+Z)">↶</button><button type="button" class="dicon" data-cmd="redo" title="Redo (Ctrl+Y)">↷</button>' +
-    '<button type="button" class="dicon ddel" id="dDel">Delete</button></div>' +
+    '<button type="button" class="dicon ddel" id="dDel" title="Delete this entry" aria-label="Delete this entry"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 7h16M9 7V4.8c0-.4.4-.8.8-.8h4.4c.4 0 .8.4.8.8V7M6.5 7l.9 12.2c.1.5.5.8 1 .8h7.2c.5 0 .9-.3 1-.8L17.5 7M10 11v5M14 11v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>' +
     '<div class="dgrid"><article class="dpaper">' +
     '<div id="dCoverW">' + coverHtml(cover) + '</div><input type="file" accept="image/*" id="dCovF" hidden>' +
     '<textarea class="dtitle" id="dTitle" rows="1" placeholder="Untitled" aria-label="Title">' + esc(rec.title || '') + '</textarea>' +
