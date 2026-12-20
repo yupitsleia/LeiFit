@@ -134,7 +134,7 @@ L.docPage = function (c, id) {
     '<button type="button" class="dicon ddel" id="dDel" title="Delete this entry" aria-label="Delete this entry"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 7h16M9 7V4.8c0-.4.4-.8.8-.8h4.4c.4 0 .8.4.8.8V7M6.5 7l.9 12.2c.1.5.5.8 1 .8h7.2c.5 0 .9-.3 1-.8L17.5 7M10 11v5M14 11v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>' +
     '<div class="dgrid"><article class="dpaper">' +
     '<div id="dCoverW">' + coverHtml(cover) + '</div><input type="file" accept="image/*" id="dCovF" hidden>' +
-    '<textarea class="dtitle" id="dTitle" rows="1" placeholder="Untitled" aria-label="Title">' + esc(rec.title || '') + '</textarea>' +
+    '<textarea class="dtitle" id="dTitle" rows="1" placeholder="' + esc(spec.doc.titlePh ? spec.doc.titlePh(rec) : 'Untitled') + '" aria-label="Title">' + esc(rec.title || '') + '</textarea>' +
     '<div class="dtool" id="dTool" role="toolbar" aria-label="Formatting">' +
       '<span class="dgrp">' + tb('p', 'Text', 'Normal text') + tb('h1', 'H1', 'Big heading') + tb('h2', 'H2', 'Medium heading') + tb('h3', 'H3', 'Small heading') + '</span>' +
       '<span class="dgrp">' + tb('bold', '<b>B</b>', 'Bold (Ctrl+B)') + tb('italic', '<i>I</i>', 'Italic (Ctrl+I)') + tb('underline', '<u>U</u>', 'Underline (Ctrl+U)') + tb('strikeThrough', '<s>S</s>', 'Strikethrough') + '</span>' +
@@ -145,7 +145,7 @@ L.docPage = function (c, id) {
       '<span class="dgrp">' + tb('link', 'Link', 'Add link (Ctrl+K)') + tb('image', 'Image', 'Insert picture') + tb('removeFormat', 'Clear', 'Clear formatting') + '</span>' +
       '<input type="file" accept="image/*" id="dImg" hidden multiple>' +
     '</div>' +
-    '<div class="dbody" id="dBody" contenteditable="true" spellcheck="true" data-ph="Start writing… (tip: select text to style it)">' + L.docHtml(rec[bk]) + '</div>' +
+    '<div class="dbody" id="dBody" contenteditable="true" spellcheck="true" data-ph="' + esc(spec.doc.bodyPh || 'Start writing… (tip: select text to style it)') + '">' + L.docHtml(rec[bk]) + '</div>' +
     '</article><aside class="dside"><h4>Details</h4><div class="frm dprops" id="dProps">' +
     props.map(function (f) { return '<label class="fld"><span>' + esc(f.l) + (f.help ? ' <small>' + esc(f.help) + '</small>' : '') + '</span>' + L.inputFor(f, rec[f.k], rec) + '</label>'; }).join('') +
     '</div>' + L.linkedHtml(c, rec) + '<p class="mut sm dmeta">Last edited ' + L.fdate((rec.updated || rec.created || '').slice(0, 10)) + '</p></aside></div></div>';

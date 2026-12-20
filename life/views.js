@@ -542,7 +542,7 @@ PLAN.today = function () {
 L.acts.day = function (el) { var vs = L.vs.day; var n = +el.dataset.n; vs.d = n === 0 ? L.today() : L.addDays(vs.d, n); L.render(); };
 L.acts.rollover = function () { var t = L.today(); openTasks().filter(function (x) { return x.due && x.due < t; }).forEach(function (x) { x.due = t; L.save('tasks', x, true); }); L.render(); L.flash('Moved to today'); };
 L.acts.journal = function (el) { L.openJournal(el.dataset.d || L.today()); };
-L.openJournal = function (d) { var j = L.all('journal').filter(function (x) { return x.date === d; })[0]; L.form('journal', j || null, { date: d }); };
+L.openJournal = function (d) { C.journal.create({ date: d }); };
 
 PLAN.week = function () {
   var vs = L.vs.week = L.vs.week || { mon: L.monday() }, mon = vs.mon, sun = L.addDays(mon, 6), t = L.today();
@@ -1277,7 +1277,7 @@ SCREENS.journal = function (tab) {
   if (tab === 'write') {
     var t = L.today(), j = L.all('journal').filter(function (x) { return x.date === t; })[0];
     var streak = 0; for (var d = (j ? t : L.addDays(t, -1)); L.all('journal').some(function (x) { return x.date === d; }); d = L.addDays(d, -1)) streak++;
-    var h = '<section class="card jhero"><div><p class="date">' + L.fdate(t) + '</p><h2>Dear diary,</h2><p class="sm">' + (streak ? streak + '-day streak. ' : '') + 'Write as little or as much as you like. No field is required.</p></div><button class="btn" data-act="journal" data-d="' + t + '">' + (j ? 'Continue today\'s entry' : 'Start today\'s entry') + '</button></section>';
+    var h = '<section class="card jhero"><div><p class="date">' + L.fdate(t) + '</p><h2>Dear diary,</h2><p class="sm">' + (streak ? streak + '-day streak. ' : '') + 'Write as little or as much as you like.</p></div><button class="btn" data-act="journal" data-d="' + t + '">' + (j ? 'Continue today\'s entry' : 'Start today\'s entry') + '</button></section>';
     var prompts = ['What went well today?', 'What could have been better?', 'What did I learn?', 'What am I grateful for?', 'What is on my mind right now?', 'What do I want to improve?'];
     h += '<section class="card"><div class="ch"><h3>Prompt of the day</h3></div><p class="quote">' + prompts[new Date().getDate() % prompts.length] + '</p></section>';
     var recent = L.all('journal').sort(C.journal.sort).slice(0, 5);
@@ -1292,6 +1292,7 @@ SCREENS.journal = function (tab) {
     var h2 = '<div class="daynav"><button class="btn ghost sm" data-act="jrm" data-n="-1">‹</button><b>' + L.fmonth(mk) + '</b><button class="btn ghost sm" data-act="jrm" data-n="1">›</button></div>';
     h2 += '<section class="card"><div class="stats"><div><small>Entries</small><b>' + es.length + '</b></div><div><small>Avg mood</small><b>' + (mood.length ? (L.sum(mood, function (x) { return x.mood; }) / mood.length).toFixed(1) : '—') + '</b></div></div>' + (mood.length > 1 ? L.lineChart(mood.map(function (x) { return { x: x.date, y: x.mood }; })) : '') + '</section>';
     var sec = function (k, title) { var xs = es.filter(function (x) { return x[k]; }); return xs.length ? '<section class="card"><div class="ch"><h3>' + title + '</h3></div>' + xs.map(function (x) { return '<p class="refl"><small>' + L.dm(x.date) + '</small> ' + esc(x[k]) + '</p>'; }).join('') + '</section>' : ''; };
+    if (es.length) h2 += '<section class="card"><div class="ch"><h3>Pages this month</h3></div><div class="list">' + es.slice().reverse().map(function (r) { return L.cardHtml('journal', r); }).join('') + '</div></section>';
     h2 += sec('high', 'Highlights') + sec('grat', 'Gratitude') + sec('learn', 'Lessons learned') + sec('chal', 'Challenges') + sec('improve', 'What I want to improve');
     if (!es.length) h2 += L.empty('No entries this month');
     var wks = L.all('reviews').filter(function (r) { return r.id.slice(0, 2) === 'W-' && r.id.slice(2, 9) === mk; });

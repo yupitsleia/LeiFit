@@ -462,16 +462,28 @@ C.itin = { label: 'Itinerary', one: 'Itinerary item', title: 'activity', views: 
 };
 
 /* ---------- Journal ---------- */
-C.journal = { label: 'Journal', one: 'Journal entry', title: 'title', titleFn: function (r) { return L.fdate(r.date); }, views: ['list', 'calendar'], date: 'date', img: 'photo',
+// Journal pages open like Knowledge Hub (Leia 20/12): one free page per day. Older entries written in the
+// prompt boxes are turned into headings + text the first time they are opened; the old fields stay as data.
+var JPROMPTS = [['high', 'Highlights'], ['feel', 'Thoughts & feelings'], ['chal', 'Challenges'], ['learn', 'Lessons learned'], ['grat', 'Gratitude'], ['improve', 'What I want to improve'], ['note', 'Other notes']];
+function jBody(r) {
+  if (r.body) return r.body;
+  return JPROMPTS.filter(function (p) { return r[p[0]]; }).map(function (p) { return '<h3>' + esc(p[1]) + '</h3>' + String(r[p[0]]).split(/\n+/).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join(''); }).join('');
+}
+L.jText = function (r) { return L.docText ? L.docText(jBody(r)) : ''; };
+C.journal = { label: 'Journal', one: 'Journal entry', title: 'title', titleFn: function (r) { return r.title || L.fdate(r.date); }, views: ['list', 'calendar'], date: 'date', img: 'photo',
+  doc: { key: 'jarch', body: 'body', home: { h: '#/journal/archive', m: 'journal', name: 'Journal' }, bodyPh: 'Dear diary…', titlePh: function (r) { var d = L.parse(r.date || L.today()); return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()] + ', ' + L.fdate(r.date || L.today()); } },
+  open: function (r) { if (!r.body && JPROMPTS.some(function (p) { return r[p[0]]; })) { r.body = jBody(r); L.save('journal', r, true); } L.docOpen('journal', r.id); },
+  create: function (pre) { var d = (pre && pre.date) || L.today(), ex = L.all('journal').filter(function (x) { return x.date === d; })[0]; if (ex) C.journal.open(ex); else L.docNew('journal', Object.assign({ date: d }, pre || {})); },
   fields: [
     { k: 'date', l: 'Date', t: 'date', def: L.today, req: true }, { k: 'title', l: 'Title' }, { k: 'mood', l: 'Mood', t: 'rating' },
-    { k: 'high', l: 'Highlights', t: 'long', rows: 3, ph: 'What went well today?' }, { k: 'feel', l: 'Thoughts & feelings', t: 'long', rows: 4, ph: 'What is on my mind?' },
-    { k: 'chal', l: 'Challenges', t: 'long', rows: 2, ph: 'What could have been better?' }, { k: 'learn', l: 'Lessons learned', t: 'long', rows: 2, ph: 'What did I learn?' },
-    { k: 'grat', l: 'Gratitude', t: 'long', rows: 2, ph: 'What am I grateful for?' }, { k: 'improve', l: 'What I want to improve', t: 'long', rows: 2 },
-    { k: 'note', l: 'Other notes', t: 'long', rows: 2 }, { k: 'photo', l: 'Photo', t: 'image' }
+    { k: 'body', l: 'Entry', t: 'long', hide: true },
+    { k: 'high', l: 'Highlights', t: 'long', hide: true }, { k: 'feel', l: 'Thoughts & feelings', t: 'long', hide: true },
+    { k: 'chal', l: 'Challenges', t: 'long', hide: true }, { k: 'learn', l: 'Lessons learned', t: 'long', hide: true },
+    { k: 'grat', l: 'Gratitude', t: 'long', hide: true }, { k: 'improve', l: 'What I want to improve', t: 'long', hide: true },
+    { k: 'note', l: 'Other notes', t: 'long', hide: true }, { k: 'photo', l: 'Photo', t: 'image' }
   ],
   sort: function (a, b) { return String(b.date).localeCompare(a.date); },
-  sub: function (r) { var t = r.high || r.feel || r.note || ''; return j([r.mood ? ['', '😞', '😕', '😐', '🙂', '😄'][r.mood] : '', esc(String(t).slice(0, 90))]); }
+  sub: function (r) { return j([r.title ? L.fdate(r.date) : '', r.mood ? ['', '😞', '😕', '😐', '🙂', '😄'][r.mood] : '', docSnip(jBody(r))]); }
 };
 
 /* ---------- reviews & weekly top 3 (custom screens) ---------- */
