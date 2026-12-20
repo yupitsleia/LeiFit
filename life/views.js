@@ -232,7 +232,7 @@ var SCREENS = {};
 
 /* ===== Dashboard ===== */
 /* 2026-12-20 slimmed (Leia): one path per day. Month priorities live in the hero. */
-var WIDGETS = [['nextmove', 'Your next move'], ['top3', 'This week\'s Top 3'], ['today', 'Today: tasks, habits, events'], ['review', 'Weekly review reminder'], ['vision', 'Vision board'], ['snapshot', 'Snapshot: money, progress, coming up'], ['goals', 'Active goals'], ['projects', 'Project overview']];
+var WIDGETS = [['nextmove', 'Your next move'], ['top3', 'This week\'s Top 3'], ['today', 'Today: tasks, habits, events'], ['review', 'Weekly review reminder'], ['vision', 'Vision board'], ['snapshot', 'Snapshot: money, reading, coming up'], ['board', 'My progress: habits and tasks'], ['goals', 'Active goals'], ['projects', 'Project overview']];
 var WID_OFF = { goals: 1, projects: 1 };
 L.WIDGETS = WIDGETS;
 function widgetOrder() { var s = L.settings().widgets; var all = WIDGETS.map(function (w) { return w[0]; }); if (!s || !L.settings().dashV2) return all.map(function (k) { return { k: k, on: !WID_OFF[k] }; }); var seen = {}; var out = s.filter(function (x) { if (all.indexOf(x.k) < 0 || seen[x.k]) return false; seen[x.k] = 1; return true; }); all.forEach(function (k, i) { if (!seen[k]) out.splice(Math.min(i, out.length), 0, { k: k, on: !WID_OFF[k] }); }); return out; }
@@ -336,11 +336,74 @@ WID.snapshot = function () {
   var notes = L.all('notes').length, ideas = L.all('kb').filter(function (x) { return x.cat === 'Inbox'; }).length;
   var h = '<section class="card w3 snap"><div class="snapg">';
   h += '<a class="snapc" href="#/finance"><small>Left to spend</small>' + (f.inc ? '<b class="' + (f.left < 0 ? 'neg' : '') + '">' + L.money(f.left) + '</b><span class="sm mut">about ' + L.money(f.safe) + ' a day' + (f.bill ? ' · next bill: ' + esc(f.bill.name) + ' ' + L.rel(f.bill.renew) : '') + '</span>' : '<b>–</b><span class="sm mut">Log this period\'s income to see it</span>') + '</a>';
-  h += '<div class="snapc"><small>Progress</small><div class="pp2"><a href="#/health"><b>' + (b && b.w ? b.w + ' kg' : '–') + '</b><span class="sm mut">weight</span></a><a href="#/journal/archive"><b>' + jn + '</b><span class="sm mut">journal day' + (jn === 1 ? '' : 's') + ' this month</span></a></div>';
+  // Weight and journal moved to My progress (no double info); only what you're reading/learning stays here.
+  h += '<div class="snapc"><small>Reading & learning</small>' + (prog.length ? '' : '<p class="mut sm"><a href="#/hobby/reading">Nothing in progress</a></p>');
   prog.forEach(function (x) { h += '<div class="sm snapbar">' + esc(x[1].name) + ' ' + L.barp(L.prog(x[0], x[1])) + '</div>'; });
   h += '</div><div class="snapc"><small>Coming up</small>' + (up.length ? upcomingHtml(up, 3) : '<p class="mut sm">Nothing in the next 10 days.</p>') + '</div></div>';
   if (notes || ideas) h += '<p class="snapin sm"><a href="#/plan/inbox">Inbox: ' + (notes ? notes + ' note' + (notes === 1 ? '' : 's') : '') + (notes && ideas ? ' · ' : '') + (ideas ? ideas + ' idea' + (ideas === 1 ? '' : 's') : '') + ' to sort →</a></p>';
   return h + '</section>';
+};
+/* My progress (Leia 20/12): each life aspect this month vs the same days last month, habits with streaks, tasks per week. */
+function pWin(back) {
+  var t = L.today(), dnum = +t.slice(8, 10), d0 = L.parse(t.slice(0, 7) + '-01'); d0.setMonth(d0.getMonth() - back);
+  var mk = d0.getFullYear() + '-' + ('0' + (d0.getMonth() + 1)).slice(-2), dim = new Date(d0.getFullYear(), d0.getMonth() + 1, 0).getDate();
+  return { a: mk + '-01', b: mk + '-' + ('0' + Math.min(dnum, dim)).slice(-2) };
+}
+function inW(d, w) { d = String(d || '').slice(0, 10); return d >= w.a && d <= w.b; }
+function habitPct(x, w) {
+  var born = String(x.created || '').slice(0, 10), sch = 0, dn = 0;
+  for (var d = w.a; d <= w.b; d = L.addDays(d, 1)) {
+    var done = (hlog(d).done || {})[x.id], on = (x.days || []).indexOf(L.DOW[(L.parse(d).getDay() + 6) % 7]) >= 0;
+    if (born && d < born && !done) continue; if (on || done) sch++; if (done) dn++;
+  }
+  return sch ? Math.round(100 * dn / sch) : null;
+}
+function trendChip(now, prev, upGood, fmt) {
+  if (prev == null || now == null) return '<span class="tchip">new</span>';
+  var d = now - prev; if (Math.abs(d) < 1e-9) return '<span class="tchip">same</span>';
+  var good = upGood ? d > 0 : d < 0;
+  return '<span class="tchip ' + (good ? 'good' : 'bad') + '">' + (d > 0 ? '↑ ' : '↓ ') + (fmt ? fmt(Math.abs(d)) : Math.abs(d)) + '</span>';
+}
+WID.board = function () {
+  var w1 = pWin(0), w0 = pWin(1), mk = w1.a.slice(0, 7);
+  var hs = L.all('habits').filter(function (x) { return x.active !== false; }).sort(C.habits.sort);
+  var tiles = [];
+  if (hs.length) {
+    var avg = function (w) { var v = hs.map(function (x) { return habitPct(x, w); }).filter(function (v) { return v != null; }); return v.length ? Math.round(L.sum(v, function (x) { return x; }) / v.length) : null; };
+    tiles.push({ n: 'Habits', h: '#/plan/habits', v: avg(w1), p: avg(w0), up: true, f: function (v) { return v + '%'; }, s: 'kept on scheduled days' });
+  }
+  var tcount = function (w) { return L.all('tasks').filter(function (x) { return x.status === 'Done' && inW(x.doneAt, w); }).length; };
+  tiles.push({ n: 'Tasks', h: '#/plan/tasks', v: tcount(w1), p: tcount(w0), up: true, s: 'tasks finished' });
+  var jc = function (w) { return L.all('journal').filter(function (x) { return inW(x.date, w); }).length; };
+  if (L.all('journal').length) tiles.push({ n: 'Journal', h: '#/journal/archive', v: jc(w1), p: jc(w0), up: true, s: 'days written' });
+  var lastW = function (w) { var m = L.all('measure').filter(function (x) { return inW(x.date, w) && x.w; }).sort(function (a, b) { return String(b.date).localeCompare(a.date); })[0]; return m ? +m.w : null; };
+  var wv = lastW(w1), wp = lastW(w0);
+  if (wv != null || wp != null) { var bg = L.all('bodygoal')[0], tgt = bg && bg.w ? +bg.w : null; tiles.push({ n: 'Health', h: '#/health', v: wv, p: wp, up: tgt == null || tgt >= (wv || wp), f: function (v) { return Math.round(v * 10) / 10 + ' kg'; }, s: 'weight' + (tgt ? ' · goal ' + tgt + ' kg' : '') }); }
+  var money = function (c, w) { return L.sum(L.all(c).filter(function (x) { return inW(x.date, w); }), function (x) { return L.toVnd ? L.toVnd(x.amount, x.cur) : L.num(x.amount); }); };
+  if (L.all('expense').length) tiles.push({ n: 'Spending', h: '#/finance/expense', v: money('expense', w1), p: money('expense', w0), up: false, f: L.money, s: 'spent so far this month' });
+  if (L.all('savetx').length) tiles.push({ n: 'Saving', h: '#/finance/savings', v: money('savetx', w1), p: money('savetx', w0), up: true, f: L.money, s: 'put into savings' });
+  var h = '<section class="card w3 pboard"><div class="ch"><h3>My progress</h3><span class="mut sm">' + MONTHS[+mk.slice(5, 7) - 1] + ' so far · arrows compare with the same days last month</span></div>';
+  h += '<div class="ptiles">' + tiles.map(function (x) {
+    var f = x.f || function (v) { return v; };
+    return '<a class="ptile" href="' + x.h + '"><small>' + x.n + '</small><b>' + (x.v == null ? '–' : f(x.v)) + '</b><span class="sm mut">' + x.s + '</span>' + trendChip(x.v, x.p, x.up, x.f) + '</a>';
+  }).join('') + '</div><div class="pbg">';
+  h += '<div class="pbc"><h4 class="gh">Habits this month</h4>';
+  if (!hs.length) h += '<p class="mut sm"><a href="#/plan/habits">Add a habit</a> to see it here.</p>';
+  else h += hs.map(function (x) {
+    var p1 = habitPct(x, w1), p0 = habitPct(x, w0), st = streakOf(x), d = p1 != null && p0 != null ? p1 - p0 : null;
+    return '<a class="pbrow" href="#/plan/habits"><span class="pbn">' + esc(x.name) + '</span>' + L.barp(p1 || 0) + '<span class="pbs">' + (st > 1 ? '<span><b>' + st + '</b>-day streak</span>' : '') + (d ? '<i class="' + (d > 0 ? 'good' : 'bad') + '">' + (d > 0 ? '↑' : '↓') + Math.abs(d) + '%</i>' : '') + '</span></a>';
+  }).join('');
+  h += '</div>';
+  var mon = L.monday(), wk = [], mx = 1;
+  for (var i = 5; i >= 0; i--) {
+    var a = L.addDays(mon, -7 * i), b = L.addDays(a, 6);
+    var n = L.all('tasks').filter(function (x) { return x.status === 'Done' && x.doneAt && x.doneAt >= a && x.doneAt <= b; }).length;
+    wk.push({ a: a, n: n }); if (n > mx) mx = n;
+  }
+  h += '<div class="pbc"><h4 class="gh">Tasks done per week</h4><div class="pcols" role="img" aria-label="Tasks done in the last 6 weeks: ' + wk.map(function (w) { return w.n; }).join(', ') + '">' + wk.map(function (w, i) {
+    return '<div class="pcol' + (i === 5 ? ' now' : '') + '"><b>' + w.n + '</b><i style="height:' + Math.max(4, Math.round(100 * w.n / mx)) + '%"></i><small>' + (i === 5 ? 'This wk' : L.fdate(w.a).slice(0, 5)) + '</small></div>';
+  }).join('') + '</div></div>';
+  return h + '</div></section>';
 };
 WID.monthtop = function () {
   var mk = L.monthKey(), id = 'M-' + mk, w = weekTop(id), items = (w.items || []).slice(0, 3), tones = ['trose', 'trose', 'trose'];
