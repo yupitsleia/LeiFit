@@ -175,7 +175,7 @@ L.linkedHtml = function (c, rec) {
 function miniRow(c, r) {
   var s = L.C[c], p = L.prog(c, r), sub = s.sub ? s.sub(r) : '';
   var chk = s.check ? '<input type="checkbox" class="ck" data-act="tick" data-c="' + c + '" data-id="' + esc(r.id) + '"' + (s.check.is(r) ? ' checked' : '') + '>' : '';
-  return '<div class="mrow' + (s.check && s.check.is(r) ? ' done' : '') + '">' + chk + '<a data-act="open" data-c="' + c + '" data-id="' + esc(r.id) + '">' + esc(titleOf(c, r)) + '</a><span class="grow"></span>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + (p != null ? '<span class="mp">' + L.barp(p) + '</span>' : '') + '</div>';
+  return '<div class="mrow' + (s.check && s.check.is(r) ? ' done' : '') + (s.cls ? ' ' + s.cls(r) : '') + '">' + chk + '<a data-act="open" data-c="' + c + '" data-id="' + esc(r.id) + '">' + esc(titleOf(c, r)) + '</a><span class="grow"></span>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + (p != null ? '<span class="mp">' + L.barp(p) + '</span>' : '') + '</div>';
 }
 L.miniRow = miniRow;
 
@@ -234,7 +234,7 @@ function cardHtml(c, r, opts) {
   var spec = L.C[c], p = L.prog(c, r), sub = spec.sub ? spec.sub(r) : '';
   var img = spec.img && r[spec.img] ? '<img data-img="' + esc(r[spec.img]) + '" class="cimg' + (spec.tall ? ' tall' : '') + '" alt="">' : '';
   var chk = spec.check ? '<input type="checkbox" class="ck" data-act="tick" data-c="' + c + '" data-id="' + esc(r.id) + '"' + (spec.check.is(r) ? ' checked' : '') + ' aria-label="Done">' : '';
-  return '<div class="card rec' + (spec.check && spec.check.is(r) ? ' done' : '') + '" data-act="open" data-c="' + c + '" data-id="' + esc(r.id) + '">' + chk + img + '<div class="rb"><b>' + esc(titleOf(c, r)) + '</b>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + (p != null ? '<div class="pr">' + L.bar(p) + '<small>' + p + '%</small></div>' : '') + '</div></div>';
+  return '<div class="card rec' + (spec.check && spec.check.is(r) ? ' done' : '') + (spec.cls ? ' ' + spec.cls(r) : '') + '" data-act="open" data-c="' + c + '" data-id="' + esc(r.id) + '">' + chk + img + '<div class="rb"><b>' + esc(titleOf(c, r)) + '</b>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + (p != null ? '<div class="pr">' + L.bar(p) + '<small>' + p + '%</small></div>' : '') + '</div></div>';
 }
 L.cardHtml = cardHtml;
 function listView(c, rows, opts) {
@@ -377,6 +377,8 @@ L.parseTask = function (txt) {
   for (var i = 0; i < words.length; i++) {
     var w = words[i], lw = w.toLowerCase();
     if (pmap[lw]) { r.pri = pmap[lw]; continue; }
+    var tc = { '#work': 'Work', '#cv': 'Work', '#home': 'Home', '#nha': 'Home', '#nhà': 'Home', '#personal': 'Personal', '#me': 'Personal', '#cn': 'Personal' }[lw];
+    if (tc) { r.cat = tc; continue; }
     if (lw.charAt(0) === '#' && lw.length > 1) { var q = lw.slice(1), a = areas.filter(function (x) { return String(x.name).toLowerCase().replace(/[^a-z0-9à-ỹ]/g, '').indexOf(q) === 0; })[0]; if (a) { r.area = a.id; continue; } }
     if (lw === 'hôm' && (words[i + 1] || '').toLowerCase() === 'nay') { r.due = L.today(); i++; continue; }
     if (lw === 'ngày' && (words[i + 1] || '').toLowerCase() === 'mai') { r.due = L.addDays(L.today(), 1); i++; continue; }
@@ -388,14 +390,14 @@ L.parseTask = function (txt) {
   return r;
 };
 L.qaddHtml = function (preset) {
-  return '<form class="qadd" data-preset="' + esc(JSON.stringify(preset || {})) + '"><input class="qin" placeholder="Add a task and press Enter" aria-label="Add a task" title="Shortcuts: mai, fri, 24/12, +3 for the date · !high, !low · #area"></form>';
+  return '<form class="qadd" data-preset="' + esc(JSON.stringify(preset || {})) + '"><input class="qin" placeholder="Add a task and press Enter" aria-label="Add a task" title="Shortcuts: mai, fri, 24/12, +3 for the date · !high, !low · #work, #home, #personal"></form>';
 };
 document.addEventListener('submit', function (e) {
   var f = e.target; if (!f.classList || !f.classList.contains('qadd')) return; e.preventDefault();
   var inp = f.querySelector('.qin'), r = L.parseTask(inp.value); if (!r.name) return;
   var pre = {}; try { pre = JSON.parse(f.dataset.preset || '{}'); } catch (x) { }
   var rec = Object.assign({ status: 'To Do', repeat: 'None' }, pre, { name: r.name, pri: r.pri });
-  if (r.due) rec.due = r.due; if (r.area) rec.area = r.area;
+  if (r.due) rec.due = r.due; if (r.area) rec.area = r.area; if (r.cat) rec.cat = r.cat;
   L.save('tasks', rec);
   L.flash('Added' + (rec.due ? ' · due ' + L.fdate(rec.due) : '') + (rec.pri !== 'Medium' ? ' · ' + rec.pri : ''));
   setTimeout(function () { var n = document.querySelector('.qadd .qin'); if (n) n.focus(); }, 60);

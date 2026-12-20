@@ -73,10 +73,13 @@ C.projects = { label: 'Projects', one: 'Project', title: 'name', views: ['board'
   sub: function (r) { return j([L.chip(L.refName('areas', r.area)), r.deadline ? due(r.deadline, r.status === 'Done') : '']); }
 };
 var REPEAT = ['None', 'Daily', 'Weekdays', 'Weekly', 'Monthly'];
-C.tasks = { label: 'Tasks', one: 'Task', title: 'name', views: ['list', 'board', 'table', 'calendar'], group: 'status', date: 'due', filters: ['area', 'pri', 'status'],
+C.tasks = { label: 'Tasks', one: 'Task', title: 'name', quick: ['due', 'cat'],
+  // Card colour by category (Leia 20/12): Work butter, Home rose, Personal latte; no category stays paper.
+  cls: function (r) { return r.cat ? 'k-' + String(r.cat).toLowerCase() : ''; }, views: ['list', 'board', 'table', 'calendar'], group: 'status', date: 'due', filters: ['cat', 'area', 'pri', 'status'],
   fields: [
     { k: 'name', l: 'Task', req: true },
     { k: 'due', l: 'Due', t: 'date' },
+    { k: 'cat', l: 'Category', t: 'select', o: ['Work', 'Home', 'Personal'] },
     { k: 'pri', l: 'Priority', t: 'select', o: P, def: 'Medium' },
     { k: 'status', l: 'Status', t: 'select', o: ['To Do', 'In Progress', 'Done', 'Cancelled'], def: 'To Do' },
     { k: 'area', l: 'Area', t: 'ref', r: 'areas' },
@@ -87,7 +90,7 @@ C.tasks = { label: 'Tasks', one: 'Task', title: 'name', views: ['list', 'board',
     { k: 'desc', l: 'Description / notes', t: 'long', rows: 3 },
     { k: 'doneAt', l: 'Done on', t: 'date', hide: true }
   ],
-  cols: ['name', 'due', 'pri', 'status', 'area', 'project'],
+  cols: ['name', 'cat', 'due', 'pri', 'status', 'project'],
   sort: function (a, b) { var A = a.status === 'Done' || a.status === 'Cancelled', B = b.status === 'Done' || b.status === 'Cancelled'; if (A !== B) return A ? 1 : -1; return String(a.due || '9999').localeCompare(String(b.due || '9999')) || P.indexOf(b.pri) - P.indexOf(a.pri); },
   check: { is: function (r) { return r.status === 'Done'; }, set: function (r, v) { L.setTaskDone(r, v); } },
   beforeSave: function (r) { if (r.status === 'Done' && !r.doneAt) r.doneAt = L.today(); if (r.status !== 'Done') r.doneAt = ''; if (r.project && !r.area) r.area = (L.get('projects', r.project) || {}).area || ''; if (r.goal && !r.area) r.area = (L.get('goals', r.goal) || {}).area || ''; },

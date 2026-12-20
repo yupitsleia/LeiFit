@@ -720,3 +720,15 @@ a.snapc:hover{background:var(--hover)}
 .card.rec.done .sub .chip{background:transparent;border-color:var(--done-line)}
 .mrow.done input[type=checkbox]:checked,.card.rec.done input[type=checkbox]:checked{background:var(--done-ink);border-color:var(--done-ink)}
 .mrow,.card.rec{transition:background-color .2s ease}
+/* week board: tasks are cards too (butter), events stay sky, done turns green */
+.wday .mrow{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin:0 0 6px;align-items:flex-start}
+.wday .mrow input[type=checkbox]{margin-top:1px;flex:none;background:var(--paper)}
+.wday .mrow.done{background:var(--done-bg);padding:6px 8px;margin:0 0 6px}
+/* task category colours (Work / Home / Personal) */
+.mrow.k-work,.mrow.k-home,.mrow.k-personal{border-radius:10px;padding-left:10px;padding-right:10px;border-bottom-color:transparent;margin:2px 0}
+.mrow.k-work,.card.rec.k-work{background:var(--butter2);border-color:var(--butter-line)}
+.mrow.k-home,.card.rec.k-home{background:var(--pink2);border-color:var(--rose-line)}
+.mrow.k-personal,.card.rec.k-personal{background:var(--espresso-tint);border-color:var(--line)}
+.mrow.done,.card.rec.done{background:var(--done-bg)!important;border-color:var(--done-line)!important}
+.wday .mrow.k-work,.wday .mrow.k-home,.wday .mrow.k-personal{margin:0 0 6px}
+.mrow input[type=checkbox]{background:var(--paper)}
