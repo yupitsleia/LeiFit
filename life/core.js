@@ -57,7 +57,7 @@ L.get = function (c, id) { return id && DATA[c] ? DATA[c][id] || null : null; };
 L.one = function (c, id) { return L.get(c, id) || { id: id }; };
 L.settings = function () { return L.get('meta', 'settings') || { id: 'settings' }; };
 
-function cacheLocal() { try { localStorage.setItem(CACHE, JSON.stringify(DATA)); } catch (e) { } }
+function cacheLocal() { if (window.LIFE_PREVIEW) return; try { localStorage.setItem(CACHE, JSON.stringify(DATA)); } catch (e) { } }
 function loadCache() { try { var d = JSON.parse(localStorage.getItem(CACHE) || '{}'); Object.keys(d).forEach(function (k) { DATA[k] = d[k]; }); } catch (e) { } }
 function queue() { try { return JSON.parse(localStorage.getItem(QUEUE) || '[]'); } catch (e) { return []; } }
 function setQueue(q) { try { localStorage.setItem(QUEUE, JSON.stringify(q)); } catch (e) { } }
@@ -91,6 +91,7 @@ async function flush() {
 }
 L.flush = flush;
 function enqueue(op) {
+  if (window.LIFE_PREVIEW) return;
   var q = queue().filter(function (x) { return !(x.c === op.c && x.id === op.id && x.op !== 'img'); });
   op.n = Date.now() + '-' + Math.random().toString(36).slice(2, 6);
   q.push(op); setQueue(q); flush();
