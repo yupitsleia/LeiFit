@@ -694,3 +694,20 @@ a.snapc:hover{background:var(--hover)}
 .shadd:hover{border-color:var(--esp);color:var(--esp);background:var(--hover)}
 @media (max-width:760px){.shbody{padding:10px 14px 16px}.shit,.shcov,.shadd{width:118px}.shtab{padding:8px 16px 4px}.shtab h3{font-size:var(--fs-lead)}}
 .arow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:12px;border-top:1px solid var(--line)}.arow .mut{margin-right:4px}.arow .chip{cursor:pointer;padding:3px 11px}.arow .chip:hover{background:var(--sky2);border-color:var(--sky-line)}.arow .chip.ghost{background:transparent;border-style:dashed}
+/* progressive new-record form */
+.frm .fmore{display:none}.frm.showmore .fmore{display:flex}
+.fmorebtn{margin-top:10px}
+/* dd/mm/yy date box */
+.dfx{position:relative;display:block}
+.dfx .dtx{width:100%;padding-right:40px}
+.dfx .dtx.bad{border-color:var(--rose-line);background:var(--pink2)}
+.dfx .dcal{position:absolute;right:0;top:0;bottom:0;width:40px;display:flex;align-items:center;justify-content:center;color:var(--esp2);pointer-events:none}
+.dfx .dnat{position:absolute;right:0;top:0;bottom:0;width:40px;height:100%;opacity:0;padding:0;border:0;cursor:pointer;min-width:0}
+.dfx .dnat::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+/* one-line add */
+.qadd{position:relative;margin:0 0 14px}
+.qadd .qin{width:100%;padding-right:230px}
+.qadd .qhint{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--esp2);opacity:.7;pointer-events:none;font-size:var(--fs-small)}
+.card .qadd{margin:4px 0 10px}
+@media (max-width:760px){.qadd .qin{padding-right:12px}.qadd .qhint{position:static;transform:none;display:block;margin-top:4px}}
+.qadd .qin:not(:placeholder-shown)+.qhint{display:none}

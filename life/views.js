@@ -456,7 +456,8 @@ PLAN.today = function () {
   var done = L.all('tasks').filter(function (x) { return x.status === 'Done' && (x.doneAt === d); });
   var ev = L.all('events').filter(function (x) { return x.date === d || (x.end && x.date <= d && x.end >= d); }).sort(C.events.sort);
   h += '<div class="cols2"><div>';
-  h += '<section class="card"><div class="ch"><h3>Tasks</h3><button class="btn sm" data-act="new" data-c="tasks" data-preset=\'{"due":"' + d + '"}\'>+ Task</button></div>';
+  h += '<section class="card"><div class="ch"><h3>Tasks</h3><button class="btn ghost sm" data-act="new" data-c="tasks" data-preset=\'{"due":"' + d + '"}\'>Full form</button></div>';
+  h += L.qaddHtml({ due: d });
   if (over.length) h += '<h4 class="gh warn">Overdue</h4><div class="mini">' + over.map(taskRow).join('') + '</div><p class="sm mt"><button class="btn ghost sm" data-act="rollover">Move all overdue to today</button></p>';
   h += due.length ? '<div class="mini">' + due.map(taskRow).join('') + '</div>' : '<p class="mut sm">Nothing planned for this day.</p>';
   if (done.length) h += '<h4 class="gh">Done</h4><div class="mini">' + done.map(taskRow).join('') + '</div>';
@@ -523,7 +524,7 @@ PLAN.month = function () {
 L._monthState = function () { return L.vs.month; };
 var oldMon = L.acts.mon; L.acts.mon = function (el) { if (el.dataset.k === 'month') L.vs.month = L.vs.month || { month: L.monthKey() }; oldMon(el); };
 
-PLAN.tasks = function () { return L.collView('tasks', 'tasks', { views: ['list', 'board', 'table', 'calendar'], filters: ['area', 'project', 'pri', 'status'], where: L.vs.tasks && L.vs.tasks.f && L.vs.tasks.f.status ? null : function (x) { return x.status !== 'Cancelled'; } }) + '<p class="mut sm mt">Tip: tasks with a repeat create the next one automatically when you tick them.</p>'; };
+PLAN.tasks = function () { return L.qaddHtml() + (L.collView('tasks', 'tasks', { views: ['list', 'board', 'table', 'calendar'], filters: ['area', 'project', 'pri', 'status'], where: L.vs.tasks && L.vs.tasks.f && L.vs.tasks.f.status ? null : function (x) { return x.status !== 'Cancelled'; } })).replace('<button class="btn" data-act="new" data-c="tasks"', '<button class="btn ghost" data-act="new" data-c="tasks"') + '<p class="mut sm mt">Tip: tasks with a repeat create the next one automatically when you tick them.</p>'; };
 PLAN.goals = function () {
   var h = '<h3 class="sh">Goals</h3>' + L.collView('goals', 'goals', { filters: ['area', 'horizon', 'status'], where: function (g) { return (L.vs.goals && L.vs.goals.f.status) || g.status !== 'Dropped'; }, groupBy: 'horizon' });
   h += '<h3 class="sh mt2">Projects</h3>' + L.collView('projects', 'projects', { filters: ['area', 'goal', 'kind'] });

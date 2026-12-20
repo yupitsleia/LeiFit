@@ -116,14 +116,24 @@ L.form = function (c, rec, preset, onSaved) {
   rec = rec ? JSON.parse(JSON.stringify(rec)) : {};
   if (isNew) { spec.fields.forEach(function (f) { if (f.def != null && rec[f.k] == null) rec[f.k] = typeof f.def === 'function' ? f.def() : f.def; }); Object.assign(rec, preset || {}); }
   var fs = visibleFields(spec, rec);
+  // New record: only the few fields people fill every time; the rest wait behind "More details".
+  var quick = null;
+  if (isNew) {
+    var qk = spec.quick || fs.filter(function (f) { return !f.hide; }).slice(0, 3).map(function (f) { return f.k; });
+    var extra = fs.filter(function (f) { return !(f.req || qk.indexOf(f.k) >= 0 || (preset && preset[f.k] != null && preset[f.k] !== '')); });
+    if (extra.length >= 2) quick = extra.map(function (f) { return f.k; });
+  }
   var h = '<h2>' + (isNew ? 'New ' + esc(spec.one) : esc(titleOf(c, rec))) + '</h2>' + (spec.formNote ? '<p class="note">' + spec.formNote + '</p>' : '') + '<form class="frm" autocomplete="off">';
   fs.forEach(function (f) {
-    h += '<label class="fld' + (f.w || ['long', 'multi', 'refs', 'image', 'checklist'].indexOf(f.t) >= 0 ? ' wide' : '') + '"><span>' + esc(f.l) + (f.req ? ' *' : '') + (f.help ? ' <small>' + esc(f.help) + '</small>' : '') + '</span>' + inputFor(f, rec[f.k], rec) + '</label>';
+    h += '<label class="fld' + (quick && quick.indexOf(f.k) >= 0 ? ' fmore' : '') + (f.w || ['long', 'multi', 'refs', 'image', 'checklist'].indexOf(f.t) >= 0 ? ' wide' : '') + '"><span>' + esc(f.l) + (f.req ? ' *' : '') + (f.help ? ' <small>' + esc(f.help) + '</small>' : '') + '</span>' + inputFor(f, rec[f.k], rec) + '</label>';
   });
-  h += '</form><div class="row end mt">' + (isNew ? '' : '<button class="btn ghost danger" data-del>Delete</button><span class="grow"></span>') + '<button class="btn ghost" data-cancel>Cancel</button><button class="btn" data-ok>' + (isNew ? 'Add' : 'Save') + '</button></div>';
+  h += '</form>' + (quick ? '<button type="button" class="btn ghost sm fmorebtn" data-more>More details (' + quick.length + ')</button>' : '') + '<div class="row end mt">' + (isNew ? '' : '<button class="btn ghost danger" data-del>Delete</button><span class="grow"></span>') + '<button class="btn ghost" data-cancel>Cancel</button><button class="btn" data-ok>' + (isNew ? 'Add' : 'Save') + '</button></div>';
   if (!isNew) h += L.linkedHtml(c, rec);
-  var m = L.modal(h, { wide: fs.length > 6 });
+  var m = L.modal(h, { wide: fs.length - (quick ? quick.length : 0) > 6 });
   bindInputs(m.el);
+  var mb = m.el.querySelector('[data-more]');
+  if (mb) mb.onclick = function () { m.el.querySelector('.frm').classList.add('showmore'); mb.remove(); if (fs.length > 6) m.el.classList.add('wide'); };
+  m.el.querySelector('.frm').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') { e.preventDefault(); if (e.target.classList.contains('dtx')) e.target.dispatchEvent(new Event('change')); m.el.querySelector('[data-ok]').click(); } });
   var first = m.el.querySelector('input:not([type=checkbox]):not([type=file]),textarea'); if (first && isNew && window.innerWidth > 700) first.focus();
   m.el.querySelector('[data-cancel]').onclick = m.close;
   var del = m.el.querySelector('[data-del]');
@@ -313,5 +323,81 @@ document.addEventListener('drop', function (e) {
   var col = e.target.closest && e.target.closest('[data-drop]'); if (!col || !dragId) return; e.preventDefault();
   var r = L.get(dragC, dragId); if (r) { r[col.dataset.k] = col.dataset.drop; var spec = L.C[dragC]; if (spec.beforeSave) spec.beforeSave(r, false); L.save(dragC, r); if (spec.afterSave) spec.afterSave(r, false); }
   dragId = null;
+});
+
+/* ---------- dates typed as dd/mm/yy everywhere ----------
+   The browser's date box follows its own language (often mm/dd/yyyy). Each one gets a text box that reads and
+   shows dd/mm/yy, and a calendar button; the real date input stays (hidden) so every reader of .value still works. */
+function dParse(t) {
+  t = String(t || '').trim().toLowerCase(); if (!t) return '';
+  var td = L.today();
+  if (t === 'today' || t === 'hôm nay' || t === 'hnay' || t === 'tod') return td;
+  if (t === 'tomorrow' || t === 'mai' || t === 'tmr' || t === 'ngày mai') return L.addDays(td, 1);
+  if (t === 'yesterday' || t === 'hôm qua') return L.addDays(td, -1);
+  var pl = t.match(/^\+(\d+)$/); if (pl) return L.addDays(td, +pl[1]);
+  var wd = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 0, t2: 1, t3: 2, t4: 3, t5: 4, t6: 5, t7: 6, cn: 0 }, k = t.slice(0, 3).replace(/\s/g, '');
+  if (wd[t] != null || wd[k] != null) { var want = wd[t] != null ? wd[t] : wd[k], d0 = L.parse(td), n = (want - d0.getDay() + 7) % 7 || 7; return L.addDays(td, n); }
+  var m = t.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/);
+  if (!m) { var iso = t.match(/^\d{4}-\d{2}-\d{2}$/); return iso ? t : null; }
+  var dd = +m[1], mm = +m[2], yy = m[3] ? +m[3] : null, now = L.parse(td);
+  if (yy == null) { yy = now.getFullYear(); } else if (yy < 100) yy += 2000;
+  var dt = new Date(yy, mm - 1, dd); if (dt.getMonth() !== mm - 1 || dt.getDate() !== dd) return null;
+  return yy + '-' + ('0' + mm).slice(-2) + '-' + ('0' + dd).slice(-2);
+}
+L.dParse = dParse;
+function dateFix(n) {
+  if (n.dataset.dfx || !n.parentNode) return; n.dataset.dfx = '1';
+  var w = document.createElement('span'); w.className = 'dfx';
+  n.parentNode.insertBefore(w, n);
+  var t = document.createElement('input'); t.type = 'text'; t.className = 'dtx'; t.placeholder = 'dd/mm/yy'; t.autocomplete = 'off';
+  t.setAttribute('aria-label', (n.getAttribute('aria-label') || 'Date') + ' (dd/mm/yy)');
+  var b = document.createElement('span'); b.className = 'dcal'; b.setAttribute('aria-hidden', 'true');
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+  w.appendChild(t); w.appendChild(b); w.appendChild(n); n.classList.add('dnat'); n.tabIndex = -1;
+  var show = function () { t.value = n.value ? L.fdate(n.value) : ''; };
+  show();
+  n.addEventListener('change', show); n.addEventListener('input', show);
+  n.addEventListener('click', function () { if (n.showPicker) { try { n.showPicker(); } catch (e) { } } });
+  t.addEventListener('change', function () {
+    var v = dParse(t.value);
+    if (v === null) { t.classList.add('bad'); L.flash('Type the date as dd/mm/yy (or today, mai, fri, +3)'); return; }
+    t.classList.remove('bad');
+    if (v !== n.value) { n.value = v; n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true })); }
+    show();
+  });
+}
+L.dateFix = function (root) { (root || document).querySelectorAll('input[type=date]:not([data-dfx])').forEach(dateFix); };
+if (window.MutationObserver) new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) if (ms[i].addedNodes.length) { L.dateFix(); return; } }).observe(document.documentElement, { childList: true, subtree: true });
+
+/* ---------- one-line task add: "Call mom fri !high #health" ---------- */
+L.parseTask = function (txt) {
+  var r = { name: '', due: '', pri: 'Medium', area: '' }, words = String(txt || '').trim().split(/\s+/), keep = [];
+  var areas = L.all('areas');
+  var pmap = { '!!': 'Urgent', '!urgent': 'Urgent', '!high': 'High', '!h': 'High', '!low': 'Low', '!l': 'Low', '!med': 'Medium' };
+  for (var i = 0; i < words.length; i++) {
+    var w = words[i], lw = w.toLowerCase();
+    if (pmap[lw]) { r.pri = pmap[lw]; continue; }
+    if (lw.charAt(0) === '#' && lw.length > 1) { var q = lw.slice(1), a = areas.filter(function (x) { return String(x.name).toLowerCase().replace(/[^a-z0-9à-ỹ]/g, '').indexOf(q) === 0; })[0]; if (a) { r.area = a.id; continue; } }
+    if (lw === 'hôm' && (words[i + 1] || '').toLowerCase() === 'nay') { r.due = L.today(); i++; continue; }
+    if (lw === 'ngày' && (words[i + 1] || '').toLowerCase() === 'mai') { r.due = L.addDays(L.today(), 1); i++; continue; }
+    var d = /^(today|tomorrow|tmr|mai|hnay|mon|tue|wed|thu|fri|sat|sun|monday|tuesday|wednesday|thursday|friday|saturday|sunday|t[2-7]|cn|\+\d+|\d{1,2}[\/.]\d{1,2}([\/.]\d{2,4})?)$/.test(lw) ? dParse(lw) : null;
+    if (d) { r.due = d; continue; }
+    keep.push(w);
+  }
+  r.name = keep.join(' ');
+  return r;
+};
+L.qaddHtml = function (preset) {
+  return '<form class="qadd" data-preset="' + esc(JSON.stringify(preset || {})) + '"><input class="qin" placeholder="Add a task and press Enter" aria-label="Add a task"><small class="qhint">mai · fri · 24/12 · !high · #health</small></form>';
+};
+document.addEventListener('submit', function (e) {
+  var f = e.target; if (!f.classList || !f.classList.contains('qadd')) return; e.preventDefault();
+  var inp = f.querySelector('.qin'), r = L.parseTask(inp.value); if (!r.name) return;
+  var pre = {}; try { pre = JSON.parse(f.dataset.preset || '{}'); } catch (x) { }
+  var rec = Object.assign({ status: 'To Do', repeat: 'None' }, pre, { name: r.name, pri: r.pri });
+  if (r.due) rec.due = r.due; if (r.area) rec.area = r.area;
+  L.save('tasks', rec);
+  L.flash('Added' + (rec.due ? ' · due ' + L.fdate(rec.due) : '') + (rec.pri !== 'Medium' ? ' · ' + rec.pri : ''));
+  setTimeout(function () { var n = document.querySelector('.qadd .qin'); if (n) n.focus(); }, 60);
 });
 })();
