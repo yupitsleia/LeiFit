@@ -1,6 +1,6 @@
 // Life OS service worker: app shell works offline; data comes from the local copy.
-var V = 'lifeos-v63';
-var SHELL = ['./', 'index.html', 'tokens.css?v=10', 'app.css?v=50', 'preview.js?v=2', 'core.js?v=7', 'engine.js?v=8', 'schema.js?v=20', 'views.js?v=43', 'doc.js?v=5', '../supabase.js', 'banner.jpg', 'stripe.jpg', 'icon-192.png'];
+var V = 'lifeos-v64';
+var SHELL = ['./', 'index.html', 'tokens.css?v=11', 'app.css?v=51', 'preview.js?v=2', 'core.js?v=7', 'engine.js?v=8', 'schema.js?v=20', 'views.js?v=44', 'doc.js?v=5', '../supabase.js', 'banner.jpg', 'stripe.jpg', 'icon-192.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== V; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener('fetch', function (e) {

@@ -24,6 +24,9 @@
   --sky-tint-2:#e3eefc;    /* notes, photo placeholders, calendar */
   --sky-line:#cddff8;      /* sky chip border */
   --sky-ink:#3d6596;       /* sky-coloured TEXT in documents (5.8:1 on paper) */
+  --done-bg:#e6f2e2;       /* finished task: light green row (Leia 20/12) */
+  --done-ink:#2d6a3e;      /* finished task text, 6.4:1 on done-bg */
+  --done-line:#bcdab2;
   --butter-tint:#fdf6d3;   /* warnings, deadline events */
   --butter-tint-2:#FCF6DA; /* missed day, butter habit */
   --butter-line:#f0e2a0; --butter-line-2:#efdc8a;

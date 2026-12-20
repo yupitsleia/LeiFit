@@ -711,3 +711,12 @@ a.snapc:hover{background:var(--hover)}
 .card .qadd{margin:4px 0 10px}
 @media (max-width:760px){.qadd .qin{padding-right:12px}.qadd .qhint{position:static;transform:none;display:block;margin-top:4px}}
 .qadd .qin:not(:placeholder-shown)+.qhint{display:none}
+/* finished tasks: strike-through, light green row, dark green text (Leia 20/12) */
+.mrow.done{background:var(--done-bg);border-radius:10px;padding-left:10px;padding-right:10px;border-bottom-color:transparent;margin:2px 0}
+.mrow.done a{color:var(--done-ink);text-decoration:line-through;text-decoration-color:var(--done-ink)}.mrow.done .sub,.mrow.done .sub *{color:var(--done-ink);opacity:.75}
+.mrow.done .sub .chip{background:transparent;border-color:var(--done-line)}
+.card.rec.done{background:var(--done-bg);border-color:var(--done-line)}
+.card.rec.done b{color:var(--done-ink);text-decoration:line-through;text-decoration-color:var(--done-ink)}.card.rec.done .sub,.card.rec.done .sub *{color:var(--done-ink);opacity:.75}
+.card.rec.done .sub .chip{background:transparent;border-color:var(--done-line)}
+.mrow.done input[type=checkbox]:checked,.card.rec.done input[type=checkbox]:checked{background:var(--done-ink);border-color:var(--done-ink)}
+.mrow,.card.rec{transition:background-color .2s ease}

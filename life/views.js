@@ -453,13 +453,15 @@ PLAN.today = function () {
   var vs = L.vs.day = L.vs.day || { d: L.today() }, d = vs.d, ot = openTasks();
   var h = '<div class="daynav"><button class="btn ghost sm" data-act="day" data-n="-1">‹</button><b>' + (d === L.today() ? 'Today · ' : '') + L.fdate(d) + '</b><button class="btn ghost sm" data-act="day" data-n="1">›</button>' + (d !== L.today() ? '<button class="btn ghost sm" data-act="day" data-n="0">Today</button>' : '') + '</div>';
   var due = ot.filter(function (x) { return x.due === d; }).sort(C.tasks.sort), over = d === L.today() ? ot.filter(function (x) { return x.due && x.due < d; }) : [];
-  var done = L.all('tasks').filter(function (x) { return x.status === 'Done' && (x.doneAt === d); });
+  // Done tasks stay in the list (green, struck through) instead of jumping away; ones finished today but planned for another day sit under Done.
+  var doneHere = L.all('tasks').filter(function (x) { return x.status === 'Done' && x.due === d; });
+  var done = L.all('tasks').filter(function (x) { return x.status === 'Done' && x.doneAt === d && x.due !== d; });
   var ev = L.all('events').filter(function (x) { return x.date === d || (x.end && x.date <= d && x.end >= d); }).sort(C.events.sort);
   h += '<div class="cols2"><div>';
   h += '<section class="card"><div class="ch"><h3>Tasks</h3><button class="btn ghost sm" data-act="new" data-c="tasks" data-preset=\'{"due":"' + d + '"}\'>Full form</button></div>';
   h += L.qaddHtml({ due: d });
   if (over.length) h += '<h4 class="gh warn">Overdue</h4><div class="mini">' + over.map(taskRow).join('') + '</div><p class="sm mt"><button class="btn ghost sm" data-act="rollover">Move all overdue to today</button></p>';
-  h += due.length ? '<div class="mini">' + due.map(taskRow).join('') + '</div>' : '<p class="mut sm">Nothing planned for this day.</p>';
+  h += due.length || doneHere.length ? '<div class="mini">' + due.concat(doneHere).map(taskRow).join('') + '</div>' : '<p class="mut sm">Nothing planned for this day.</p>';
   if (done.length) h += '<h4 class="gh">Done</h4><div class="mini">' + done.map(taskRow).join('') + '</div>';
   h += '</section>';
   h += '<section class="card"><div class="ch"><h3>Schedule</h3><button class="btn ghost sm" data-act="new" data-c="events" data-preset=\'{"date":"' + d + '"}\'>+ Event</button></div>' + (ev.length ? ev.map(function (e) { return '<a class="evt" data-act="open" data-c="events" data-id="' + esc(e.id) + '">' + (e.time ? '<b>' + e.time + '</b> ' : '') + esc(e.name) + (e.place ? ' <small>· ' + esc(e.place) + '</small>' : '') + '</a>'; }).join('') : '<p class="mut sm">No events.</p>') + '</section>';
