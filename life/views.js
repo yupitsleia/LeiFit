@@ -38,14 +38,14 @@ function seed() {
   // Starter areas from Leia's list (names only; she fills in the rest). Runs only after the cloud copy has loaded.
   if (L.all('areas').length || L.settings().seeded) return;
   AREAS3.forEach(function (x, i) { L.save('areas', { name: x[0], color: x[1], order: i + 1 }, true); });
-  L.saveSettings({ seeded: true, areas3: true });
+  L.saveSettings({ seeded: true, areas3: true, areas4: true });
 }
 /* 21/12 Leia: only 3 life areas. Old areas fold into them (links moved), the rest are removed and their links cleared. Runs once. */
-var AREAS3 = [['Career & Craft', 'Sky'], ['Health & Energy', 'Pink'], ['Learning & Growth', 'Butter']];
-var AREA_FOLD = { 'career / work': 0, 'career': 0, 'side hustle': 0, 'career & craft': 0, 'health': 1, 'mind & journal': 1, 'health & energy': 1, 'study & learning': 2, 'knowledge': 2, 'learning': 2, 'learning & growth': 2 };
+var AREAS3 = [['Career & Craft', 'Sky'], ['Health & Energy', 'Pink'], ['Learning & Growth', 'Butter'], ['Joy & Adventure', 'Espresso']];
+var AREA_FOLD = { 'career / work': 0, 'career': 0, 'side hustle': 0, 'career & craft': 0, 'health': 1, 'mind & journal': 1, 'health & energy': 1, 'study & learning': 2, 'knowledge': 2, 'learning': 2, 'learning & growth': 2, 'travel': 3, 'hobbies & lifestyle': 3, 'family & friends': 3, 'joy & adventure': 3 };
 function areas3() {
-  if (L.settings().areas3) return;
-  var all = L.all('areas'), tgt = [null, null, null];
+  if (L.settings().areas3) { areas4(); return; }
+  var all = L.all('areas'), tgt = [null, null, null, null];
   all.slice().sort(C.areas.sort).forEach(function (a) { var k = AREA_FOLD[String(a.name || '').trim().toLowerCase()]; if (k != null && !tgt[k]) tgt[k] = a; });
   AREAS3.forEach(function (x, i) { var a = tgt[i] || { }; a.name = x[0]; a.color = x[1]; a.order = i + 1; tgt[i] = L.save('areas', a, true) || a; });
   var map = {};
@@ -64,7 +64,13 @@ function areas3() {
     });
   });
   all.forEach(function (a) { if (map[a.id] !== a.id) L.del('areas', a.id, true); });
-  L.saveSettings({ areas3: true });
+  L.saveSettings({ areas3: true, areas4: true });
+}
+// 21/12 4th area (Leia): travel, hobbies, people
+function areas4() {
+  if (L.settings().areas4) return;
+  if (!L.all('areas').some(function (a) { return String(a.name).toLowerCase() === 'joy & adventure'; })) L.save('areas', { name: 'Joy & Adventure', color: 'Espresso', order: 4 }, true);
+  L.saveSettings({ areas4: true });
 }
 // Merge areas that share a name (an early bug seeded them twice): keep one, move every link over, delete the copy.
 function dedupeAreas() {
@@ -531,7 +537,7 @@ WID.priorities = function () {
 };
 WID.habits = function () { return '<section class="card"><div class="ch"><h3>Habits</h3><a href="#/plan/habits" class="more">Edit</a></div>' + habitsHtml(L.today()) + '</section>'; };
 /* ---- bento widgets (21/12) ---- */
-var AREA_TONE = { Pink: 'var(--pink)', Rose: 'var(--pink)', Sky: 'var(--sky)', Butter: 'var(--butter)', Espresso: 'var(--espresso-tint)' }, TONES = ['var(--sky)', 'var(--pink)', 'var(--butter)', 'var(--espresso-tint)'];
+var AREA_TONE = { Pink: 'var(--pink)', Rose: 'var(--pink)', Sky: 'var(--sky)', Butter: 'var(--butter)', Espresso: 'rgba(var(--esp-rgb),.5)' }, TONES = ['var(--sky)', 'var(--pink)', 'var(--butter)', 'rgba(var(--esp-rgb),.5)'];
 WID.goals27 = function () {
   var gs = yearGoals().filter(function (g) { return g.horizon === 'Year' && g.status !== 'Dropped'; });
   var p = gs.length ? Math.round(L.sum(gs, function (g) { return L.prog('goals', g) || 0; }) / gs.length) : 0;
