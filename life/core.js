@@ -39,7 +39,7 @@ L.money = function (v, cur) {
   if (cur === 'VND') {
     var a = Math.abs(n), s = n < 0 ? '-' : '';
     if (a >= 1e9) return s + (a / 1e9).toFixed(a >= 1e10 ? 0 : 1).replace(/\.0$/, '') + 'B ₫';
-    if (a >= 1e6) return s + (a / 1e6).toFixed(a >= 1e8 ? 0 : 1).replace(/\.0$/, '') + 'M ₫';
+    if (a >= 1e6) return s + (a >= 1e8 ? Math.round(a / 1e6) : (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/, '')) + 'M ₫';
     return s + Math.round(a).toLocaleString('en-US') + ' ₫';
   }
   var sym = { USD: '$', EUR: '€' }[cur];

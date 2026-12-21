@@ -8,7 +8,7 @@ var MODS = [
   { id: 'plan', name: 'Planner', ic: '▦', tabs: [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['goals', 'Goals 2027'], ['tasks', 'Tasks'], ['habits', 'Habits'], ['review', 'Review'], ['inbox', 'Inbox']] },
   { id: 'vision', name: 'Vision board', ic: '✧' },
   { id: 'career', name: 'Career', ic: '✎', tabs: [['portfolio', 'Portfolio'], ['projects', 'Projects'], ['freelance', 'Freelance'], ['clients', 'Clients'], ['docs', 'Documents'], ['dkb', 'Design knowledge']] },
-  { id: 'finance', name: 'Finance', ic: '₫', tabs: [['overview', 'Overview'], ['expense', 'Expenses'], ['income', 'Income'], ['budgets', 'Budgets'], ['savings', 'Savings'], ['debts', 'Debts']] },
+  { id: 'finance', name: 'Finance', ic: '₫', tabs: [['overview', 'Overview'], ['expense', 'Expenses'], ['income', 'Income'], ['savings', 'Savings'], ['debts', 'Debts']] },
   { id: 'side', name: 'Side Hustle', ic: '◈', tabs: [['streams', 'Income streams'], ['perf', 'Performance'], ['ideas', 'Ideas & research']] },
   { id: 'health', name: 'Health', ic: '♡' },
   { id: 'kb', name: 'Knowledge Hub', ic: '❖' },
@@ -105,7 +105,7 @@ L.render = function () {
   }
   var fn = SCREENS[r.m.id];
   try { h += fn ? fn(r.tab, r.arg) : ''; } catch (e) { h += '<div class="card err">Something broke on this screen: ' + esc(e.message) + '</div>'; console.error(e); }
-  var main = $('main'); main.innerHTML = h; L.loadImgs(main); fitAll(main); var tbo = main.querySelector('.tabs .on'); if (tbo && tbo.parentNode.scrollWidth > tbo.parentNode.clientWidth) tbo.parentNode.scrollLeft = Math.max(0, tbo.offsetLeft - tbo.parentNode.offsetLeft - 24); var hw = main.querySelector('.htwrap'); if (hw) hw.scrollLeft = hw.scrollWidth;
+  var main = $('main'); main.innerHTML = h; L.loadImgs(main); fitAll(main); var tbo = main.querySelector('.tabs .on'); if (tbo && tbo.parentNode.scrollWidth > tbo.parentNode.clientWidth) tbo.parentNode.scrollLeft = Math.max(0, tbo.offsetLeft - tbo.parentNode.offsetLeft - 24); if (main.querySelector('.payday')) pdCalc(); var hw = main.querySelector('.htwrap'); if (hw) hw.scrollLeft = hw.scrollWidth;
   // a document opens in place of its list, under the same tabs, search and filters
   if (r.doc) { var slot = document.getElementById('cvb-' + L.C[r.doc.c].doc.key); var dhtml = L.docPage(r.doc.c, r.doc.id); if (slot) { slot.innerHTML = dhtml; } else main.innerHTML += dhtml; L.loadImgs(main); }
   if (L.after) { var a = L.after; L.after = null; a(); }
@@ -364,13 +364,7 @@ WID.today = function () {
   if (over.length) h += '<p class="warn sm">' + over.length + ' overdue. Move or drop ' + (over.length === 1 ? 'it' : 'them') + ' so ' + (over.length === 1 ? 'it doesn\'t' : 'they don\'t') + ' pile up.</p>';
   return h + '</section>';
 };
-function ltsInfo() {
-  var mk = curPeriod(), m = periodTotals(mk), t = L.today(), r = periodRange(mk);
-  var bills = billsDue(t, r.to), billSum = L.sum(bills, function (x) { return L.toVnd(x.amount, x.cur); });
-  var left = m.inc - m.exp - billSum - (m.saved || 0) + L.num((L.settings().ltsAdj || {})[mk]);
-  var daysLeft = Math.round((L.parse(r.to) - L.parse(t)) / 864e5) + 1;
-  return { inc: m.inc, left: left, safe: daysLeft > 0 ? Math.max(0, left) / daysLeft : 0, bill: bills[0] };
-}
+function ltsInfo() { var x = moneyState(curPeriod()); return { inc: x.m.inc, left: x.left, safe: x.allowance, today: x.canToday, bill: x.bills[0], to: x.r.to, cur: x.cur }; }
 WID.snapshot = function () {
   var f = ltsInfo(), b = L.latestBody();
   var prog = L.all('books').filter(function (x) { return x.status === 'Reading'; }).slice(0, 1).map(function (x) { return ['books', x]; }).concat(L.all('courses').filter(function (x) { return x.status === 'In Progress'; }).slice(0, 1).map(function (x) { return ['courses', x]; }));
@@ -379,7 +373,7 @@ WID.snapshot = function () {
   var notes = L.all('notes').length, ideas = L.all('kb').filter(function (x) { return x.cat === 'Inbox'; }).length;
   var cols = 1 + (prog.length ? 1 : 0) + (up.length ? 1 : 0);
   var h = '<section class="card w3 snap"><div class="snapg c' + cols + '">';
-  h += '<a class="snapc" href="#/finance"><small>Left to spend</small>' + (f.inc ? '<b class="' + (f.left < 0 ? 'neg' : '') + '">' + L.money(f.left) + '</b><span class="sm mut">about ' + L.money(f.safe) + ' a day' + (f.bill ? ' · next bill: ' + esc(f.bill.name) + ' ' + L.rel(f.bill.renew) : '') + '</span>' : '<b>–</b><span class="sm mut">Log this period\'s income to see it</span>') + '</a>';
+  h += '<div class="snapc"><a href="#/finance"><small>You can spend today</small></a>' + (f.inc ? '<b class="' + (f.today < 0 ? 'neg' : '') + '">' + L.money(f.today) + '</b><span class="sm mut">' + L.money(f.left) + ' left until payday ' + L.dm(L.addDays(f.to, 1)) + '</span>' : '<b>–</b><span class="sm mut"><a href="#/finance">Plan your pay month</a></span>') + L.xaddHtml() + '</div>';
   // Weight and journal moved to My progress (no double info); only what you're reading/learning stays here.
   // 21/12: empty columns are hidden (no empty cards)
   if (prog.length) { h += '<div class="snapc"><small>Reading & learning</small>'; prog.forEach(function (x) { h += '<div class="sm snapbar">' + esc(x[1].name) + ' ' + L.barp(L.prog(x[0], x[1])) + '</div>'; }); h += '</div>'; }
@@ -1114,7 +1108,13 @@ function financeOverview() {
   var st = L.vs.fin = L.vs.fin || { mk: curPeriod() }, mk = st.mk, m = periodTotals(mk), pd = L.payDay();
   // 21/12 (Leia found "Month starts on day" confusing): set payday once (prompt until set, then in Settings); the nav shows the real date range.
   var pdSel = L.settings().payDay == null ? '<section class="card pdask"><div><b>When does your salary arrive?</b><p class="sm mut">Finance counts your money month from that day to the day before the next one.</p></div>' + L.payDaySel() + '</section>' : '';
-  var h = '<div class="daynav"><button class="btn ghost sm" data-act="finm" data-n="-1">‹</button><b>' + periodLabel(mk) + '</b><button class="btn ghost sm" data-act="finm" data-n="1">›</button>' + (pd > 1 ? '<span class="sm mut">pay month · <a href="#/settings">payday ' + pd + '</a></span>' : '') + '<span class="grow"></span><button class="btn sm" data-act="new" data-c="expense">+ Expense</button><button class="btn ghost sm" data-act="new" data-c="income">+ Income</button></div>' + pdSel;
+  var h = '<div class="daynav"><button class="btn ghost sm" data-act="finm" data-n="-1">‹</button><b>' + periodLabel(mk) + '</b><button class="btn ghost sm" data-act="finm" data-n="1">›</button>' + (pd > 1 ? '<span class="sm mut">pay month · <a href="#/settings">payday ' + pd + '</a></span>' : '') + '<span class="grow"></span><button class="btn ghost sm" data-act="new" data-c="expense">Expense form</button></div>' + pdSel;
+  var curMk = curPeriod(), prevMk = L.monthKey(L.ymd(new Date(+curMk.slice(0, 4), +curMk.slice(5) - 2, 1))), sset = L.settings(), tday = L.today();
+  if (mk === curMk && sset.payDay != null) {
+    var pr = periodTotals(prevMk);
+    if (!(sset.payClosed || {})[prevMk] && (pr.inc || pr.exp) && dayDiff(periodRange(curMk).from, tday) < 10) h += closeCard(prevMk);
+    if (!(sset.payDone || {})[mk]) h += paydayCard(mk);
+  }
   var fixed = L.sum(m.expRows.filter(function (x) { return x.type === 'Fixed'; }), function (x) { return L.toVnd(x.amount, x.cur); });
   var sr = m.inc ? Math.round(100 * (m.saved ? m.saved : m.net) / m.inc) : null;
   h += moneyHero(mk, m);
@@ -1124,7 +1124,7 @@ function financeOverview() {
   var ci = Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a]; }).map(function (c) { return { label: c, v: cats[c], v2: bud[c] != null ? bud[c] : null, color: bud[c] != null && cats[c] > bud[c] ? 'var(--merlot)' : null }; });
   h += '<div class="cols2"><section class="card"><div class="ch"><h3>Spending by category</h3></div>' + (ci.length ? L.barChart(ci, { fmt: L.money }) : '<p class="mut sm">No expenses in this period.</p>') + '</section>';
   var inc = {}; m.incRows.forEach(function (x) { inc[x.cat || 'Other Income'] = (inc[x.cat || 'Other Income'] || 0) + L.toVnd(x.amount, x.cur); });
-  h += '<section class="card"><div class="ch"><h3>Fixed vs variable</h3></div>' + (m.exp ? L.barChart([{ label: 'Fixed', v: fixed }, { label: 'Variable', v: m.exp - fixed, color: 'var(--chart-3)' }], { fmt: L.money }) : '<p class="mut sm">No expenses in this period.</p>') + '<h4 class="gh">Income sources</h4>' + (Object.keys(inc).length ? L.barChart(Object.keys(inc).map(function (k) { return { label: k, v: inc[k], color: 'var(--chart-1)' }; }), { fmt: L.money }) : '<p class="mut sm">No income logged in this period.</p>') + '</section></div>';
+  h += '<section class="card"><div class="ch"><h3>Income sources</h3></div>' + (Object.keys(inc).length ? L.barChart(Object.keys(inc).map(function (k) { return { label: k, v: inc[k], color: 'var(--chart-1)' }; }), { fmt: L.money }) : '<p class="mut sm">No income logged in this period.</p>') + '</section></div>';
   var groups = []; for (var i = 5; i >= 0; i--) { var d = new Date(+mk.slice(0, 4), +mk.slice(5) - 1 - i, 1), k = L.monthKey(L.ymd(d)), t = periodTotals(k); groups.push({ label: L.MON[d.getMonth()], vals: [t.inc, t.exp] }); }
   if (!groups.some(function (g) { return g.vals[0] || g.vals[1]; })) h += '<section class="card"><div class="ch"><h3>Cash flow · last 6 months</h3></div><p class="mut sm">Shows up once you log income or expenses.</p></section>';
   else h += '<section class="card"><div class="ch"><h3>Cash flow · last 6 months</h3></div>' + L.colChart(groups, [{ name: 'Income', color: 'var(--chart-1)' }, { name: 'Expenses', color: 'var(--chart-2)' }], L.money) + '</section>';
@@ -1152,28 +1152,140 @@ function billsDue(fromD, toD) {
   return out.sort(function (a, b) { return String(a.renew).localeCompare(b.renew); });
 }
 function vSpent(m) { return L.sum(m.expRows.filter(function (x) { return x.type !== 'Fixed'; }), function (x) { return L.toVnd(x.amount, x.cur); }); }
-function moneyHero(mk, m) {
-  var t = L.today(), r = periodRange(mk), cur = mk === curPeriod();
-  var dim = Math.round((L.parse(r.to) - L.parse(r.from)) / 864e5) + 1;
-  var today = cur ? Math.round((L.parse(t) - L.parse(r.from)) / 864e5) + 1 : (r.to < t ? dim + 1 : 0);
+function dayDiff(a, b) { return Math.round((L.parse(b) - L.parse(a)) / 864e5); }
+/* 21/12 Payday flow (Leia): pay yourself first, then one number a day.
+   left = income − fixed paid − bills still due − savings − day-to-day spent (+ manual adjustment).
+   Today's allowance = (left + spent today) / days left incl. today, so underspend rolls forward by itself. */
+function moneyState(mk) {
+  var m = periodTotals(mk), t = L.today(), r = periodRange(mk), cur = mk === curPeriod();
+  var dim = dayDiff(r.from, r.to) + 1, dayN = cur ? dayDiff(r.from, t) + 1 : (r.to < t ? dim + 1 : 0);
   var bills = cur ? billsDue(t, r.to) : [], billSum = L.sum(bills, function (x) { return L.toVnd(x.amount, x.cur); });
   var adj = L.num((L.settings().ltsAdj || {})[mk]);
-  var left = m.inc - m.exp - billSum - (m.saved || 0) + adj, daysLeft = cur ? dim - today + 1 : 0, safe = daysLeft ? Math.max(0, left) / daysLeft : 0;
-  var ticks = ''; for (var d = 1; d <= dim; d++) ticks += '<i class="' + (d < today ? 'p' : d === today ? 'n' : '') + '"></i>';
-  var mood = !m.inc ? '' : left < 0 ? 'Over by ' + L.money(-left) : vSpent(m) <= (m.inc - (m.exp - vSpent(m)) - billSum - (m.saved || 0)) * (today / dim) ? 'You\'re doing fine' : 'Spending a bit fast';
-  var when = cur ? (r.pd === 1 ? 'this month' : 'this pay period') : 'in ' + periodLabel(mk);
-  var h = '<section class="card mhero"><div class="mhl"><div class="mhtop"><small>Left to spend</small>' + (mood ? '<span class="mood">' + mood + '</span>' : '') + '</div>';
-  if (!m.inc) h += '<b class="mbig">–</b><p class="mut">Add the income for this period to see what\'s left. <a data-act="new" data-c="income">+ Income</a></p>';
-  else h += '<button class="mbig mbigbtn' + (left < 0 ? ' neg' : '') + '" data-act="ltsedit" data-mk="' + mk + '" data-left="' + Math.round(left) + '" title="Tap to set the real amount">' + L.moneyFull(left) + '<span class="medit" aria-hidden="true">✎</span></button><p class="mut">of the ' + L.moneyFull(m.inc) + ' that came in ' + when + (billSum || m.saved ? ', after ' + (billSum ? 'bills' : '') + (billSum && m.saved ? ' and ' : '') + (m.saved ? 'savings' : '') : '') + (adj ? ' · adjusted ' + (adj > 0 ? '+' : '−') + L.money(Math.abs(adj)) + ' <a data-act="ltsreset" data-mk="' + mk + '">undo</a>' : '') + '</p>';
-  h += '<div class="stats"><div><b>' + L.money(m.exp) + '</b><small>Spent so far</small></div>' + (cur ? '<div><b>' + L.money(billSum) + '</b><small>Bills still to pay</small></div>' : '') + '<div><b>' + L.money(m.saved || 0) + '</b><small>Put into savings</small></div><div class="msave"><button class="btn ghost sm" data-act="new" data-c="savetx">+ Save</button></div></div>';
+  var left = m.inc - m.exp - billSum - (m.saved || 0) + adj;
+  var vToday = cur ? L.sum(m.expRows.filter(function (x) { return x.type !== 'Fixed' && String(x.date).slice(0, 10) === t; }), function (x) { return L.toVnd(x.amount, x.cur); }) : 0;
+  var daysLeft = cur ? dim - dayN + 1 : 0, allowance = daysLeft ? Math.max(0, left + vToday) / daysLeft : 0;
+  var fixed = m.exp - vSpent(m), pool = m.inc - fixed - billSum - (m.saved || 0) + adj;
+  return { m: m, r: r, cur: cur, dim: dim, dayN: dayN, bills: bills, billSum: billSum, adj: adj, left: left, vToday: vToday, daysLeft: daysLeft, allowance: allowance, canToday: allowance - vToday, pool: pool, fixed: fixed };
+}
+L.moneyState = function () { return moneyState(curPeriod()); };
+/* one-line expense: "35k tra sua", "1.2tr rent", "hom qua 50k grab" */
+var EXP_KW = [['Housing', /rent|tiền nhà|tien nha|tiền điện|tien dien|điện nước|wifi|internet|phòng trọ/], ['Food & Groceries', /trà|tra sua|cafe|cà phê|ca phe|coffee|cơm|com |bún|phở|pho|bánh|ăn|an sang|đồ ăn|food|lunch|dinner|breakfast|chợ|siêu thị|market|milk tea|snack|nước|kem|lẩu|gà|pizza|bread|grocer/],
+  ['Transportation', /grab|be |xanh sm|xăng|xang|gas|taxi|bus|xe|parking|gửi xe|vé|train|ticket/], ['Shopping', /shopee|lazada|tiki|áo|quần|giày|túi|shopping|clothes|shirt|shoes/],
+  ['Beauty & Self-care', /makeup|skincare|son |tóc|nail|spa|gội|serum|kem chống|sunscreen/], ['Health & Fitness', /thuốc|thuoc|gym|doctor|bác sĩ|bệnh viện|pharmacy|vitamin|whey|protein/],
+  ['Entertainment', /phim|movie|cinema|netflix|game|concert|karaoke|bar|club/], ['Gifts', /quà|qua tang|gift|sinh nhật|birthday/], ['Family', /mẹ|má|ba |bố|family|em gái|anh trai/],
+  ['Education', /sách|book|course|khóa học|class|ielts|udemy/], ['Work Tools', /figma|adobe|canva|font|domain|hosting|plugin/]];
+L.parseExp = function (str) {
+  var s0 = ' ' + String(str || '').trim() + ' ', low = s0.toLowerCase(), date = L.today();
+  var dw = [[/\s(hôm qua|hom qua|hqua|yesterday)\s/, -1], [/\s(hôm kia|hom kia)\s/, -2]];
+  dw.forEach(function (x) { if (x[0].test(low)) { date = L.addDays(L.today(), x[1]); low = low.replace(x[0], ' '); } });
+  var dm = low.match(/\s(\d{1,2})\/(\d{1,2})\s/); if (dm) { var y = +L.today().slice(0, 4); date = y + '-' + ('0' + dm[2]).slice(-2) + '-' + ('0' + dm[1]).slice(-2); if (date > L.today()) date = (y - 1) + date.slice(4); low = low.replace(dm[0], ' '); }
+  var am = low.match(/\s(\d+(?:[.,]\d+)*)\s*(k|nghìn|ngàn|ng|tr|triệu|trieu|m|đ|d|vnd|₫)?(?=\s)/), amount = 0;
+  if (am) {
+    var num = am[1], unit = am[2] || '';
+    if (/^(k|nghìn|ngàn|ng)$/.test(unit)) amount = parseFloat(num.replace(',', '.')) * 1e3;
+    else if (/^(tr|triệu|trieu|m)$/.test(unit)) amount = parseFloat(num.replace(',', '.')) * 1e6;
+    else { var plain = +num.replace(/[.,]/g, ''); amount = plain < 1000 ? plain * 1e3 : plain; }
+    low = low.replace(am[0], ' ');
+  }
+  var name = low.replace(/\s+/g, ' ').trim(); name = name ? name.charAt(0).toUpperCase() + name.slice(1) : 'Spending';
+  var cat = 'Other'; for (var i = 0; i < EXP_KW.length; i++) if (EXP_KW[i][1].test(' ' + name.toLowerCase() + ' ')) { cat = EXP_KW[i][0]; break; }
+  return { name: name, amount: Math.round(amount), date: date, cat: cat };
+};
+L.xaddHtml = function () { return '<form class="xadd" autocomplete="off"><input name="x" aria-label="Log spending" placeholder="Add an expense" title="Type amount + what: 35k bubble tea · 1.2tr rent · hom qua 50k grab · 20/12 90k lunch. Enter to save."><button class="btn ghost sm" type="submit" aria-label="Log">+</button></form>'; };
+document.addEventListener('submit', function (e) {
+  var f = e.target; if (!f.classList || !f.classList.contains('xadd')) return; e.preventDefault();
+  var x = L.parseExp(f.x.value); if (!x.amount) { L.flash('Add an amount, e.g. 35k'); return; }
+  L.save('expense', { name: x.name, amount: x.amount, cur: 'VND', date: x.date, cat: x.cat, type: 'Variable' });
+  var st = moneyState(curPeriod());
+  L.flash('Logged ' + L.moneyFull(x.amount) + ' · ' + x.cat + (x.date === L.today() ? ' · ' + L.money(st.canToday) + ' left today' : ' · ' + L.fdate(x.date)));
+  setTimeout(function () { var i = document.querySelector('.xadd input'); if (i) i.focus(); }, 60);
+});
+function lastSalary() { var s = L.all('income').filter(function (x) { return x.cat === 'Primary Employment'; }).sort(function (a, b) { return String(b.date).localeCompare(a.date); })[0]; return s ? L.toVnd(s.amount, s.cur) : L.num(L.settings().salary); }
+function moneyIn(v) { return '<input class="minp" type="text" inputmode="numeric" value="' + (v ? Math.round(v).toLocaleString('en-US') : '') + '">'; }
+function moneyVal(el) { return el ? +String(el.value).replace(/[^0-9]/g, '') || 0 : 0; }
+document.addEventListener('input', function (e) { if (!e.target.classList || !e.target.classList.contains('minp')) return; var n = e.target.value.replace(/[^0-9]/g, ''); e.target.value = n ? (+n).toLocaleString('en-US') : ''; if (e.target.closest('.payday')) pdCalc(); if (e.target.closest('.xincm')) xiCalc(); });
+/* Step 1–3: payday card */
+function paydayCard(mk) {
+  var x = moneyState(mk), r = x.r, m = x.m, t = L.today();
+  var sal = m.incRows.filter(function (i) { return i.cat === 'Primary Employment'; }), salSum = L.sum(sal, function (i) { return L.toVnd(i.amount, i.cur); });
+  var fixedRows = m.expRows.filter(function (e) { return e.type === 'Fixed'; });
+  var h = '<section class="card payday" data-mk="' + mk + '" data-base="' + Math.round(x.m.inc - x.fixed - x.billSum - (m.saved || 0) + x.adj) + '" data-vspent="' + Math.round(vSpent(m) - x.vToday) + '" data-days="' + x.daysLeft + '" data-sal="' + (salSum ? 1 : 0) + '">';
+  h += '<div class="ch"><h3>Payday: plan ' + L.dm(r.from) + ' – ' + L.dm(r.to) + '</h3><button class="btn ghost sm" data-act="pdskip" data-mk="' + mk + '">Not now</button></div>';
+  h += '<ol class="pdsteps"><li><b>Salary in</b>' + (salSum ? '<span class="pdv">' + L.moneyFull(salSum) + ' <span class="chip ok">logged</span></span>' : '<span class="pdv">' + moneyIn(lastSalary()).replace('class="minp"', 'class="minp" id="pdSal" aria-label="Salary"') + '</span>') + '</li>';
+  h += '<li><b>Bills first</b><div class="pdbills">' + fixedRows.map(function (e) { return '<span>' + esc(e.name) + ' <i>' + L.money(L.toVnd(e.amount, e.cur)) + ' · paid</i></span>'; }).concat(x.bills.map(function (b) { return '<span>' + esc(b.name) + ' <i>' + L.money(L.toVnd(b.amount, b.cur)) + ' · ' + L.dm(b.renew) + '</i></span>'; })).join('') + (fixedRows.length || x.bills.length ? '' : '<span class="mut">No bills yet. <a data-act="new" data-c="subs" data-preset=\'{"cat":"Housing","freq":"Monthly"}\'>+ Bill</a></span>') + '</div><span class="pdv neg">−' + L.moneyFull(x.fixed + x.billSum) + '</span></li>';
+  var goals = L.all('savings').filter(function (g) { return g.status !== 'Done'; });
+  h += '<li><b>Pay yourself</b><span class="pdv">' + (m.saved ? '<span class="mut sm">' + L.money(m.saved) + ' already saved +</span> ' : '') + moneyIn(m.saved ? 0 : L.num(L.settings().paySave)).replace('class="minp"', 'class="minp" id="pdSave" aria-label="Save now"') + (goals.length ? '<select id="pdGoal" aria-label="Into">' + goals.map(function (g) { return '<option value="' + esc(g.id) + '"' + (g.id === L.settings().payGoal ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '</select>' : '') + '</span></li>';
+  h += '<li class="pdres"><b>Spending money</b><span class="pdv"><b id="pdPool"></b><small id="pdDay" class="mut"></small></span></li></ol>';
+  h += '<div class="row end"><button class="btn" data-act="pdgo" data-mk="' + mk + '">Start my pay month</button></div></section>';
+  return h;
+}
+function pdCalc() {
+  var c = document.querySelector('.payday'); if (!c) return;
+  var pool = +c.dataset.base + (c.dataset.sal === '1' ? 0 : moneyVal(c.querySelector('#pdSal'))) - moneyVal(c.querySelector('#pdSave'));
+  var days = +c.dataset.days || 1, per = Math.max(0, pool - (+c.dataset.vspent)) / days;
+  c.querySelector('#pdPool').textContent = L.moneyFull(pool); c.querySelector('#pdDay').textContent = '≈ ' + L.money(per) + ' a day for ' + days + ' day' + (days === 1 ? '' : 's');
+  c.querySelector('#pdPool').className = pool < 0 ? 'neg' : '';
+}
+L.acts.pdgo = function (el) {
+  var c = el.closest('.payday'), mk = el.dataset.mk, t = L.today(), r = periodRange(mk), d = t < r.from ? r.from : t;
+  var sal = c.dataset.sal === '1' ? 0 : moneyVal(c.querySelector('#pdSal')), sv = moneyVal(c.querySelector('#pdSave')), g = c.querySelector('#pdGoal');
+  if (sal) L.save('income', { name: 'Salary', amount: sal, cur: 'VND', date: d, cat: 'Primary Employment' }, true);
+  if (sv) L.save('savetx', { amount: sv, goal: g ? g.value : '', date: d, note: 'Payday' }, true);
+  var done = Object.assign({}, L.settings().payDone || {}); done[mk] = 1;
+  var set = { payDone: done }; if (sal) set.salary = sal; if (sv) { set.paySave = sv; if (g) set.payGoal = g.value; }
+  L.saveSettings(set); L.render(); L.flash('Pay month planned. ' + L.money(moneyState(mk).canToday) + ' to spend today');
+};
+L.acts.pdskip = function (el) { var done = Object.assign({}, L.settings().payDone || {}); done[el.dataset.mk] = 'skip'; L.saveSettings({ payDone: done }); L.render(); };
+/* Step 5: close last pay month */
+function closeCard(pk) {
+  var x = moneyState(pk), m = x.m, v = vSpent(m), pool = m.inc - x.fixed - (m.saved || 0) + x.adj, diff = pool - v;
+  var cats = {}; m.expRows.filter(function (e) { return e.type !== 'Fixed'; }).forEach(function (e) { cats[e.cat || 'Other'] = (cats[e.cat || 'Other'] || 0) + L.toVnd(e.amount, e.cur); });
+  var top = Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a]; }).slice(0, 3);
+  var h = '<section class="card pclose"><div class="ch"><h3>Close last pay month · ' + L.dm(x.r.from) + ' – ' + L.dm(x.r.to) + '</h3><button class="btn ghost sm" data-act="pcdone" data-mk="' + pk + '">Close</button></div>';
+  h += '<div class="stats"><div><small>Spending money</small><b>' + L.money(pool) + '</b></div><div><small>Day-to-day spent</small><b>' + L.money(v) + '</b></div><div><small>' + (diff >= 0 ? 'Left over' : 'Over by') + '</small><b class="' + (diff >= 0 ? 'pos' : 'neg') + '">' + L.money(Math.abs(diff)) + '</b></div></div>';
+  if (top.length) h += '<p class="sm mut">Most went to ' + top.map(function (k) { return '<b>' + esc(k) + '</b> ' + L.money(cats[k]); }).join(' · ') + '</p>';
+  if (diff > 0) h += '<div class="row end"><button class="btn" data-act="pcsave" data-mk="' + pk + '" data-v="' + Math.round(diff) + '">Move leftover to savings</button></div>';
+  return h + '</section>';
+}
+L.acts.pcdone = function (el) { var d = Object.assign({}, L.settings().payClosed || {}); d[el.dataset.mk] = 1; L.saveSettings({ payClosed: d }); L.render(); };
+// opens the transfer form prefilled, so she can change the amount to what is really left
+L.acts.pcsave = function (el) { var r = periodRange(el.dataset.mk); L.acts.pcdone(el); L.form('savetx', null, { amount: +el.dataset.v, goal: L.settings().payGoal || '', date: r.to, note: 'Leftover' }); };
+/* Step 4: extra income (freelance etc.) and where it goes */
+L.acts.xinc = function () {
+  var goals = L.all('savings').filter(function (g) { return g.status !== 'Done'; }), debts = L.all('debts').filter(function (d) { return L.num(d.original) > C.debts.paid(d); });
+  var m = L.modal('<div class="xincm"><h2>Money came in</h2><div class="frm"><label class="fld"><span>Amount</span>' + moneyIn(0).replace('class="minp"', 'class="minp" id="xiAmt"') + '</label><label class="fld"><span>From</span><select id="xiCat">' + L.INC.map(function (c) { return '<option' + (c === 'Freelance' ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></label><label class="fld" style="grid-column:1/-1"><span>What for</span><input id="xiName" type="text"></label></div>' +
+    '<h4 class="gh mt">Where does it go?</h4><div class="xisplit"><label><span>Savings</span>' + moneyIn(0).replace('class="minp"', 'class="minp" id="xiSave"') + (goals.length ? '<select id="xiGoal">' + goals.map(function (g) { return '<option value="' + esc(g.id) + '"' + (g.id === L.settings().payGoal ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '</select>' : '') + '</label>' +
+    (debts.length ? '<label><span>Extra debt payment</span>' + moneyIn(0).replace('class="minp"', 'class="minp" id="xiDebt"') + '<select id="xiDebtId">' + debts.map(function (d) { return '<option value="' + esc(d.id) + '">' + esc(d.name) + '</option>'; }).join('') + '</select></label>' : '') +
+    '<p class="xirest">To spending: <b id="xiRest">0 ₫</b></p></div><div class="row mt"><a class="sm" data-act="new" data-c="income">Full form</a><span class="grow"></span><button class="btn ghost" id="xiC">Cancel</button><button class="btn" id="xiS">Save</button></div></div>');
+  m.el.querySelector('#xiAmt').focus(); m.el.querySelector('#xiC').onclick = m.close;
+  m.el.querySelector('[data-act=new]').addEventListener('click', function () { m.close(); });
+  m.el.querySelector('#xiS').onclick = function () {
+    var q = function (id) { return m.el.querySelector(id); }, amt = moneyVal(q('#xiAmt')); if (!amt) { q('#xiAmt').focus(); return; }
+    var cat = q('#xiCat').value, t = L.today(), sv = Math.min(amt, moneyVal(q('#xiSave'))), db = Math.min(amt - sv, moneyVal(q('#xiDebt')));
+    L.save('income', { name: q('#xiName').value.trim() || cat, amount: amt, cur: 'VND', date: t, cat: cat }, true);
+    if (sv) L.save('savetx', { amount: sv, goal: q('#xiGoal') ? q('#xiGoal').value : '', date: t, note: cat }, true);
+    if (db) { var dd = L.get('debts', q('#xiDebtId').value); L.save('debtpay', { debt: dd.id, amount: db, date: t }, true); L.save('expense', { name: dd.name + ' (extra)', amount: db, cur: 'VND', date: t, cat: 'Debt repayment', type: 'Fixed' }, true); }
+    m.close(); L.render(); L.flash('Logged ' + L.money(amt) + (amt - sv - db ? ' · ' + L.money(amt - sv - db) + ' to spend' : ''));
+  };
+};
+function xiCalc() { var m = document.querySelector('.xincm'); if (!m) return; var a = moneyVal(m.querySelector('#xiAmt')), r = a - moneyVal(m.querySelector('#xiSave')) - moneyVal(m.querySelector('#xiDebt')); m.querySelector('#xiRest').textContent = L.moneyFull(Math.max(0, r)); m.querySelector('#xiRest').className = r < 0 ? 'neg' : ''; }
+function moneyHero(mk, m) {
+  var x = moneyState(mk), t = L.today(), r = x.r, cur = x.cur;
+  var ticks = ''; for (var d = 1; d <= x.dim; d++) ticks += '<i class="' + (d < x.dayN ? 'p' : d === x.dayN ? 'n' : '') + '"></i>';
+  var mood = !m.inc ? '' : x.left < 0 ? 'Over by ' + L.money(-x.left) : cur && x.canToday < 0 ? 'Over today' : 'On track';
+  var h = '<section class="card mhero"><div class="mhl"><div class="mhtop"><small>' + (cur ? 'You can spend today' : 'Left at the end') + '</small>' + (mood ? '<span class="mood">' + mood + '</span>' : '') + '</div>';
+  if (!m.inc) h += '<b class="mbig">–</b><p class="mut">Log this pay month\'s income to see your daily number.</p>';
+  else if (cur) h += '<b class="mbig' + (x.canToday < 0 ? ' neg' : '') + '">' + L.moneyFull(x.canToday) + '</b><p class="mut">Left until payday ' + L.dm(L.addDays(r.to, 1)) + ': <button class="linkbtn mleft" data-act="ltsedit" data-mk="' + mk + '" data-left="' + Math.round(x.left) + '" title="Tap to set the real amount">' + L.moneyFull(x.left) + ' ✎</button> · ' + x.daysLeft + ' day' + (x.daysLeft === 1 ? '' : 's') + (x.adj ? ' · adjusted ' + (x.adj > 0 ? '+' : '−') + L.money(Math.abs(x.adj)) + ' <a data-act="ltsreset" data-mk="' + mk + '">undo</a>' : '') + '</p>';
+  else h += '<b class="mbig' + (x.left < 0 ? ' neg' : '') + '">' + L.moneyFull(x.left) + '</b><p class="mut">' + periodLabel(mk) + '</p>';
+  if (cur) h += L.xaddHtml();
   h += '<div class="mticks" aria-hidden="true">' + ticks + '</div>';
-  h += '<div class="mfoot"><span class="mut sm">' + (cur ? daysLeft + ' day' + (daysLeft === 1 ? '' : 's') + ' to go' : periodLabel(mk)) + '</span>' + (cur && m.inc ? '<span class="sm">Safe to spend today: <b>' + L.money(safe) + '</b></span>' : '') + '</div></div>';
+  h += '<div class="mfoot"><span class="mut sm">' + (cur ? 'Day ' + x.dayN + ' of ' + x.dim : periodLabel(mk)) + '</span>' + (cur ? '<span class="row"><button class="btn ghost sm" data-act="xinc">+ Money in</button><button class="btn ghost sm" data-act="new" data-c="savetx">+ Save</button></span>' : '') + '</div></div>';
   var bl = billsDue(t, L.addDays(t, 30));
   h += '<div class="mhr"><div class="ch"><h3>Bills coming up</h3><span class="row"><button class="btn ghost sm" data-act="new" data-c="subs" data-preset=\'{"cat":"Housing","freq":"Monthly"}\'>+ Bill</button><a class="more" href="#/admin/subs">All →</a></span></div>';
-  if (!bl.length) h += '<p class="mut sm">No bills in the next 30 days. Add fixed bills like rent and utilities with their next due date, so Left to spend counts them before you spend. Debts with a monthly payment and due day show up here too.</p>';
-  else h += '<div class="bills">' + bl.slice(0, 6).map(function (x) {
-    var n = Math.round((L.parse(x.renew) - L.parse(t)) / 864e5);
-    return '<div class="bill"><button class="bck" data-act="billpaid" data-id="' + esc(x.id) + '" aria-label="Mark ' + esc(x.name) + ' paid"></button><span class="grow">' + esc(x.name) + '</span><span class="chip ' + (n <= 2 ? 'warm' : 'sky') + '">' + (n === 0 ? 'Today' : 'In ' + n + ' day' + (n === 1 ? '' : 's')) + '</span><b>' + L.money(L.toVnd(x.amount, x.cur)) + '</b></div>';
+  if (!bl.length) h += '<p class="mut sm">No bills in the next 30 days. Add rent and other fixed bills with their next due date, so your daily number counts them first.</p>';
+  else h += '<div class="bills">' + bl.slice(0, 6).map(function (b) {
+    var n = dayDiff(t, b.renew);
+    return '<div class="bill"><button class="bck" data-act="billpaid" data-id="' + esc(b.id) + '" aria-label="Mark ' + esc(b.name) + ' paid"></button><span class="grow">' + esc(b.name) + '</span><span class="chip ' + (n <= 2 ? 'warm' : 'sky') + '">' + (n === 0 ? 'Today' : 'In ' + n + ' day' + (n === 1 ? '' : 's')) + '</span><b>' + L.money(L.toVnd(b.amount, b.cur)) + '</b></div>';
   }).join('') + '</div>';
   return h + '</div></section>';
 }
