@@ -37,8 +37,34 @@ L.ready = function () {
 function seed() {
   // Starter areas from Leia's list (names only; she fills in the rest). Runs only after the cloud copy has loaded.
   if (L.all('areas').length || L.settings().seeded) return;
-  ['Career / Work', 'Health', 'Finance', 'Family & Friends', 'Hobbies & Lifestyle', 'Side Hustle', 'Study & Learning', 'Knowledge', 'Travel', 'Life Admin', 'Mind & Journal'].forEach(function (n, i) { L.save('areas', { name: n, order: i + 1 }, true); });
-  L.saveSettings({ seeded: true });
+  AREAS3.forEach(function (x, i) { L.save('areas', { name: x[0], color: x[1], order: i + 1 }, true); });
+  L.saveSettings({ seeded: true, areas3: true });
+}
+/* 21/12 Leia: only 3 life areas. Old areas fold into them (links moved), the rest are removed and their links cleared. Runs once. */
+var AREAS3 = [['Career & Craft', 'Sky'], ['Health & Energy', 'Pink'], ['Learning & Growth', 'Butter']];
+var AREA_FOLD = { 'career / work': 0, 'career': 0, 'side hustle': 0, 'career & craft': 0, 'health': 1, 'mind & journal': 1, 'health & energy': 1, 'study & learning': 2, 'knowledge': 2, 'learning': 2, 'learning & growth': 2 };
+function areas3() {
+  if (L.settings().areas3) return;
+  var all = L.all('areas'), tgt = [null, null, null];
+  all.slice().sort(C.areas.sort).forEach(function (a) { var k = AREA_FOLD[String(a.name || '').trim().toLowerCase()]; if (k != null && !tgt[k]) tgt[k] = a; });
+  AREAS3.forEach(function (x, i) { var a = tgt[i] || { }; a.name = x[0]; a.color = x[1]; a.order = i + 1; tgt[i] = L.save('areas', a, true) || a; });
+  var map = {};
+  all.forEach(function (a) { var k = AREA_FOLD[String(a.name || '').trim().toLowerCase()]; map[a.id] = k != null ? tgt[k].id : ''; });
+  tgt.forEach(function (a) { map[a.id] = a.id; });
+  Object.keys(L.C).forEach(function (c) {
+    var fs = (L.C[c].fields || []).filter(function (f) { return f.r === 'areas'; }); if (!fs.length) return;
+    L.all(c).forEach(function (r) {
+      var ch = false;
+      fs.forEach(function (f) {
+        var v = r[f.k];
+        if (Array.isArray(v)) { var nv = v.map(function (x) { return map[x] != null ? map[x] : x; }).filter(function (x, i, arr) { return x && arr.indexOf(x) === i; }); if (nv.join() !== v.join()) { r[f.k] = nv; ch = true; } }
+        else if (v && map[v] != null && map[v] !== v) { r[f.k] = map[v]; ch = true; }
+      });
+      if (ch) L.save(c, r, true);
+    });
+  });
+  all.forEach(function (a) { if (map[a.id] !== a.id) L.del('areas', a.id, true); });
+  L.saveSettings({ areas3: true });
 }
 // Merge areas that share a name (an early bug seeded them twice): keep one, move every link over, delete the copy.
 function dedupeAreas() {
@@ -77,7 +103,7 @@ function importLink() {
 var pulledOnce = false;
 L.afterPull = function () {
   pulledOnce = true; setTimeout(importLink, 0);
-  seed(); dedupeAreas();
+  seed(); dedupeAreas(); areas3();
   if (!L.settings().ysOffV1) { var wo = widgetOrder(); wo.forEach(function (w) { if (w.k === 'yearstats') w.on = false; }); L.saveSettings({ widgets: wo, ysOffV1: true }); }
 };
 
