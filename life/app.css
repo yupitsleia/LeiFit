@@ -849,12 +849,12 @@ a.snapc:hover{background:var(--hover)}
 .g27h{display:flex;align-items:center;gap:18px}.g27h h2{margin:0}
 .g27b{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px;align-items:start}
 .g27col{border-top:4px solid var(--ac);padding:14px 14px 10px}
-.g27ch{display:flex;align-items:center;gap:8px;margin-bottom:6px}.g27ch i{width:10px;height:10px;border-radius:50%;background:var(--ac);flex:none}.g27ch h3{margin:0;font-size:var(--fs-lead);flex:1}.g27ch b{font-size:var(--fs-sm);color:var(--muted)}
+.g27ch{display:flex;align-items:center;gap:8px;margin-bottom:6px}.g27ch i{width:10px;height:10px;border-radius:50%;background:var(--ac);flex:none}.g27ch h3{margin:0;font-size:var(--fs-lead);flex:1}.g27ch b{font-size:var(--fs-small);color:var(--muted)}
 .g27c{display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--esp);cursor:pointer;padding:10px 6px;margin:0 -6px;border-radius:var(--r-sm);border-top:1px solid var(--line)}
 .g27c .grow{display:flex;flex-direction:column;gap:2px;min-width:0}.g27c b{font-family:var(--head);font-weight:600}
 .g27c:hover{background:var(--hover)}
 .g27c.done{background:var(--done-bg)}.g27c.done b{text-decoration:line-through;color:var(--done-ink)}
-.g27add{display:block;padding:8px 0 2px;font-size:var(--fs-sm);color:var(--muted);text-decoration:none;border-top:1px solid var(--line)}.g27add:hover{color:var(--esp)}
+.g27add{display:block;padding:8px 0 2px;font-size:var(--fs-small);color:var(--muted);text-decoration:none;border-top:1px solid var(--line)}.g27add:hover{color:var(--esp)}
 .g27col .g27ch+.g27add{border-top:0}
 @media (max-width:760px){.g27h{flex-wrap:wrap}.g27h .btn{width:100%}}
 /* 2026-12-21 dashboard council: hero = text + month ring only; flowers live in the "This week" card */
@@ -940,3 +940,17 @@ a.snapc:hover{background:var(--hover)}
 .wheelg li span{white-space:normal;overflow:visible}.wheelg li{font-size:var(--fs-body)}
 .area.cGreen{border-top-color:var(--leaf)}
 .g27b .g27col{margin:0}
+
+/* 21/12 Goals 2027 as a to-do list */
+.g27t{border-top:1px solid var(--line);padding:9px 0 6px}
+.g27r{display:flex;align-items:center;gap:10px}
+.g27r input,.g27s input{accent-color:var(--esp);width:17px;height:17px;flex:none;margin:0;cursor:pointer}
+.g27n{flex:1;min-width:0;font-family:var(--head);font-weight:600;color:var(--esp);text-decoration:none;cursor:pointer}.g27n:hover{text-decoration:underline}
+.g27p{font-size:var(--fs-small);color:var(--muted);font-variant-numeric:tabular-nums}
+.g27t.done{background:var(--done-bg);margin:0 -14px;padding-left:14px;padding-right:14px}.g27t.done .g27n{text-decoration:line-through;color:var(--done-ink)}
+.g27s{list-style:none;margin:6px 0 0 27px;padding:0;display:flex;flex-direction:column;gap:5px}
+.g27s label{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:var(--fs-small)}.g27s input{width:15px;height:15px}
+.g27s li.on span{text-decoration:line-through;color:var(--muted)}
+.g27f{margin:4px 0 0 27px}.g27f input{border:0;background:none;padding:4px 0;font:inherit;font-size:var(--fs-small);color:var(--esp);width:100%;outline:0}.g27f input::placeholder{color:var(--muted)}.g27f input:focus{border-bottom:1px solid var(--sky)}
+.g27s,.g27s li{border:0!important;background:none}.g27f{margin-left:27px}
+@media (max-width:760px){.g27f input{font-size:var(--fs-input)}}

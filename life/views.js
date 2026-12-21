@@ -745,16 +745,26 @@ PLAN.goals = function () {
     h += '<div class="g27b">' + groups.map(function (gr) {
       var ap = gr.gs.length ? Math.round(L.sum(gr.gs, function (g) { return L.prog('goals', g) || 0; }) / gr.gs.length) : null;
       var add = gr.a ? '<a href="#" class="g27add" data-act="new" data-c="goals" data-preset="' + esc(JSON.stringify({ horizon: 'Year', start: Y + '-01-01', target: Y + '-12-31', status: 'Active', area: gr.a.id })) + '">+ goal</a>' : '';
-      return '<section class="card g27col" style="--ac:' + gr.col + '"><div class="g27ch"><i></i><h3>' + esc(gr.n) + '</h3>' + (ap != null ? '<b>' + ap + '%</b>' : '') + '</div>' + gr.gs.map(function (g) {
-        var p = L.prog('goals', g) || 0, st = (g.steps || []), sd = st.filter(function (x) { return x.done; }).length;
-        var sub = g.next ? 'Next: ' + esc(g.next) : st.length ? sd + ' of ' + st.length + ' milestones' : (g.metric ? esc(g.metric) : '');
-        return '<a class="g27c' + (g.status === 'Done' ? ' done' : '') + '" data-act="open" data-c="goals" data-id="' + esc(g.id) + '">' + L.ring(p, 40) + '<div class="grow"><b>' + esc(g.name) + '</b>' + (sub ? '<span class="sm mut">' + sub + '</span>' : '') + '</div></a>';
+      // 21/12 Leia: goals as a to-do list. Tick a goal = Done; milestones are ticks under it; Enter adds one.
+      return '<section class="card g27col" style="--ac:' + gr.col + '"><div class="g27ch"><i></i><h3>' + esc(gr.n) + '</h3>' + (gr.gs.length > 1 ? '<b>' + ap + '%</b>' : '') + '</div>' + gr.gs.map(function (g) {
+        var p = L.prog('goals', g) || 0, st = (g.steps || []), dn = g.status === 'Done';
+        return '<div class="g27t' + (dn ? ' done' : '') + '"><div class="g27r"><input type="checkbox" data-act="g27done" data-id="' + esc(g.id) + '"' + (dn ? ' checked' : '') + ' aria-label="Mark goal done"><a class="g27n" data-act="open" data-c="goals" data-id="' + esc(g.id) + '">' + esc(g.name) + '</a><span class="g27p">' + p + '%</span></div>' +
+          (st.length ? '<ul class="g27s">' + st.map(function (x, i) { return '<li class="' + (x.done ? 'on' : '') + '"><label><input type="checkbox" data-act="g27step" data-id="' + esc(g.id) + '" data-i="' + i + '"' + (x.done ? ' checked' : '') + '><span>' + esc(x.t) + '</span></label></li>'; }).join('') + '</ul>' : '') +
+          (dn ? '' : '<form class="g27f" data-id="' + esc(g.id) + '"><input placeholder="+ milestone" aria-label="Add a milestone to ' + esc(g.name) + '"></form>') + '</div>';
       }).join('') + add + '</section>';
     }).join('') + '</div>';
   }
   h += '<h3 class="sh mt2">Quarter & month goals</h3>' + L.collView('goals', 'goals', { filters: ['area', 'horizon', 'status'], addLabel: 'Quarter or month goal', preset: { horizon: 'Quarter' }, where: function (g) { return g.horizon !== 'Year' && ((L.vs.goals && L.vs.goals.f.status) || g.status !== 'Dropped'); } }).replace('<button class="btn" data-act="new" data-c="goals"', '<button class="btn ghost" data-act="new" data-c="goals"');
   return h;
 };
+L.acts.g27done = function (el, e) { e.stopPropagation(); var g = L.get('goals', el.dataset.id); if (!g) return; g.status = el.checked ? 'Done' : 'Active'; L.save('goals', g); if (el.checked) L.flash('Goal done 🎉'); };
+L.acts.g27step = function (el, e) { e.stopPropagation(); var g = L.get('goals', el.dataset.id); if (!g || !g.steps || !g.steps[+el.dataset.i]) return; g.steps[+el.dataset.i].done = el.checked; L.save('goals', g); };
+document.addEventListener('submit', function (e) {
+  var f = e.target; if (!f.classList || !f.classList.contains('g27f')) return; e.preventDefault();
+  var inp = f.querySelector('input'), t = inp.value.trim(), id = f.dataset.id, g = L.get('goals', id); if (!t || !g) return;
+  g.steps = (g.steps || []).concat([{ t: t, done: false }]); L.save('goals', g);
+  setTimeout(function () { var n = document.querySelector('.g27f[data-id="' + id + '"] input'); if (n) n.focus(); }, 60);
+});
 function careerProjects() {
   var h = L.collView('projects', 'projects', { filters: ['area', 'goal', 'kind'] });
   // Areas are only labels for goals/projects/tasks: a quiet chip row to rename/add.
