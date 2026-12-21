@@ -264,10 +264,11 @@ var SCREENS = {};
 /* ===== Dashboard ===== */
 /* 2026-12-20 slimmed (Leia): one path per day. Month priorities live in the hero. */
 /* 2026-12-21 design council (Leia): Next move merged into Today, garden moved to the week card, order Today → Week → Progress → Money. */
-var WIDGETS = [['today', 'Today: tasks, habits, events'], ['top3', 'This week: Top 3 + flowers'], ['review', 'Weekly review reminder'], ['board', 'My progress: habits and tasks'], ['snapshot', 'Reading & coming up'], ['vision', 'Vision board'], ['goals', 'Active goals'], ['projects', 'Project overview']];
+/* 21/12 bento overview (Leia's Instagram reference: today list, ring, check-in, habit dots, life-balance wheel, feel words). Layout copied, not colours. */
+var WIDGETS = [['today', 'Today: tasks, habits, events'], ['goals27', '2027 goals ring'], ['checkin', 'Daily check-in'], ['wheel', 'Life balance'], ['top3', 'This week: Top 3 + flowers'], ['habitdots', 'Habits this month'], ['feels', 'How 2027 feels'], ['review', 'Weekly review reminder'], ['board', 'My progress: this month vs last'], ['snapshot', 'Reading & coming up'], ['vision', 'Vision board'], ['goals', 'Active goals'], ['projects', 'Project overview']];
 var WID_OFF = { goals: 1, projects: 1 };
 L.WIDGETS = WIDGETS;
-function widgetOrder() { var s = L.settings().widgets; var all = WIDGETS.map(function (w) { return w[0]; }); if (!s || !L.settings().dashV3) return all.map(function (k) { return { k: k, on: !WID_OFF[k] }; }); var seen = {}; var out = s.filter(function (x) { if (all.indexOf(x.k) < 0 || seen[x.k]) return false; seen[x.k] = 1; return true; }); all.forEach(function (k, i) { if (!seen[k]) out.splice(Math.min(i, out.length), 0, { k: k, on: !WID_OFF[k] }); }); return out; }
+function widgetOrder() { var s = L.settings().widgets; var all = WIDGETS.map(function (w) { return w[0]; }); if (!s || !L.settings().dashV4) return all.map(function (k) { return { k: k, on: !WID_OFF[k] }; }); var seen = {}; var out = s.filter(function (x) { if (all.indexOf(x.k) < 0 || seen[x.k]) return false; seen[x.k] = 1; return true; }); all.forEach(function (k, i) { if (!seen[k]) out.splice(Math.min(i, out.length), 0, { k: k, on: !WID_OFF[k] }); }); return out; }
 L.widgetOrder = widgetOrder;
 
 SCREENS.vision = function () { return PLAN.vision(); };
@@ -356,7 +357,7 @@ WID.today = function () {
   var ev = L.all('events').filter(function (x) { return x.date === t; }).sort(C.events.sort);
   var doneToday = L.all('tasks').filter(function (x) { return x.status === 'Done' && x.doneAt === t; }).length;
   var list = over.concat(today).concat(urgent).filter(function (x) { return x.id !== skip; }).sort(C.tasks.sort);
-  var h = '<section class="card w2 today"><div class="ch"><h3>Today</h3><span class="mut sm">' + doneToday + ' done</span><a href="#/plan/today" class="more">Open day →</a></div>';
+  var h = '<section class="card today tall"><div class="ch"><h3>Today</h3><span class="mut sm">' + doneToday + ' done</span><a href="#/plan/today" class="more">Open day →</a></div>';
   if (ev.length) h += '<div class="evs">' + ev.map(function (e) { return '<a class="evt" data-act="open" data-c="events" data-id="' + esc(e.id) + '">' + (e.time ? '<b>' + e.time + '</b> ' : '') + esc(e.name) + '</a>'; }).join('') + '</div>';
   h += '<div class="tdhab"><small>Habits</small>' + habitsHtml(t) + '</div>';
   if (nm) h += '<div class="upnext"><small>Up next</small><div class="mini">' + taskRow(nm) + '</div></div>';
@@ -425,7 +426,7 @@ WID.board = function () {
     var f = x.f || function (v) { return v; };
     return '<a class="ptile" href="' + x.h + '"><small>' + x.n + '</small><b>' + (x.v == null ? '–' : f(x.v)) + '</b><span class="sm mut">' + x.s + '</span>' + trendChip(x.v, x.p, x.up, x.f) + '</a>';
   }).join('') + '</div><div class="pbg">';
-  h += '<div class="pbc"><h4 class="gh">Habits this month</h4>';
+  h += '<div class="pbc" hidden><h4 class="gh">Habits this month</h4>';
   if (!hs.length) h += '<p class="mut sm"><a href="#/plan/habits">Add a habit</a> to see it here.</p>';
   else h += hs.map(function (x) {
     var p1 = habitPct(x, w1), p0 = habitPct(x, w0), st = streakOf(x), d = p1 != null && p0 != null ? p1 - p0 : null;
@@ -503,6 +504,76 @@ WID.priorities = function () {
   return h + '</section>';
 };
 WID.habits = function () { return '<section class="card"><div class="ch"><h3>Habits</h3><a href="#/plan/habits" class="more">Edit</a></div>' + habitsHtml(L.today()) + '</section>'; };
+/* ---- bento widgets (21/12) ---- */
+var AREA_TONE = { Pink: 'var(--pink)', Rose: 'var(--pink)', Sky: 'var(--sky)', Butter: 'var(--butter)', Espresso: 'var(--espresso-tint)' }, TONES = ['var(--sky)', 'var(--pink)', 'var(--butter)', 'var(--espresso-tint)'];
+WID.goals27 = function () {
+  var gs = yearGoals().filter(function (g) { return g.horizon === 'Year' && g.status !== 'Dropped'; });
+  var p = gs.length ? Math.round(L.sum(gs, function (g) { return L.prog('goals', g) || 0; }) / gs.length) : 0;
+  var done = gs.filter(function (g) { return g.status === 'Done' || (L.prog('goals', g) || 0) >= 100; }).length;
+  var r = 52, c = 2 * Math.PI * r, st = habitStreak();
+  var h = '<section class="card g27w"><div class="ch"><h3>2027 goals</h3><a href="#/plan/goals" class="more">Goals →</a></div>';
+  if (!gs.length) return h + '<p class="mut sm">No year goals yet. <a href="#" data-act="new" data-c="goals" data-preset=\'{"horizon":"Year"}\'>+ 2027 goal</a></p></section>';
+  h += '<div class="g27ring" role="img" aria-label="' + p + '% of 2027 goals done"><svg viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="' + r + '" fill="none" stroke="var(--ptrack)" stroke-width="12"/><circle cx="64" cy="64" r="' + r + '" fill="none" stroke="var(--pfill)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (c * p / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 64 64)"/></svg><b>' + p + '<i>%</i></b></div>';
+  h += '<div class="g27s"><div><b>' + done + '/' + gs.length + '</b><small>goals done</small></div><div><b>' + st + '</b><small>day streak</small></div><div><b>' + L.all('tasks').filter(function (x) { return x.status === 'Done' && String(x.doneAt || '').slice(0, 4) === String(new Date().getFullYear()); }).length + '</b><small>tasks done ' + new Date().getFullYear() + '</small></div></div>';
+  return h + '</section>';
+};
+var MOODS = ['😞', '😕', '😐', '🙂', '😄'], MOOD_N = ['Low', 'Meh', 'Okay', 'Good', 'Great'];
+WID.checkin = function () {
+  var t = L.today(), j = L.all('journal').filter(function (x) { return x.date === t; })[0], mv = j ? +j.mood || 0 : 0;
+  var wk = []; for (var i = 6; i >= 0; i--) { var d = L.addDays(t, -i), e = L.all('journal').filter(function (x) { return x.date === d; })[0]; wk.push({ d: d, m: e ? +e.mood || 0 : 0 }); }
+  var h = '<section class="card ckin"><div class="ch"><h3>Daily check-in</h3><a class="more" href="#" data-act="ojournal">Journal →</a></div><p class="sm mut">How are you today?</p><div class="moods">' + MOODS.map(function (m, i) { return '<button class="' + (mv === i + 1 ? 'on' : '') + '" data-act="mood" data-v="' + (i + 1) + '" aria-label="' + MOOD_N[i] + '" title="' + MOOD_N[i] + '">' + m + '</button>'; }).join('') + '</div>';
+  h += '<div class="mweek" aria-label="Mood, last 7 days">' + wk.map(function (x) { return '<span title="' + L.dm(x.d) + (x.m ? ' · ' + MOOD_N[x.m - 1] : '') + '"><i style="height:' + (x.m ? 20 + x.m * 14 : 6) + '%" class="' + (x.m ? 'm' + x.m : '') + '"></i><small>' + 'MTWTFSS'[(L.parse(x.d).getDay() + 6) % 7] + '</small></span>'; }).join('') + '</div>';
+  return h + '</section>';
+};
+L.acts.mood = function (el) { var t = L.today(), j = L.all('journal').filter(function (x) { return x.date === t; })[0] || { date: t }; j.mood = +el.dataset.v; L.save('journal', j); L.flash('Mood saved: ' + MOOD_N[j.mood - 1]); };
+L.acts.ojournal = function () { L.openJournal ? L.openJournal(L.today()) : (location.hash = '#/journal'); };
+WID.wheel = function () {
+  var as = L.all('areas').sort(C.areas.sort); if (!as.length) return '';
+  var rows = as.map(function (a, i) {
+    var gs = L.all('goals').filter(function (g) { return g.area === a.id && g.status !== 'Dropped'; });
+    var p = gs.length ? Math.round(L.sum(gs, function (g) { return L.prog('goals', g) || 0; }) / gs.length) : null;
+    return { a: a, p: p, n: gs.length, col: AREA_TONE[a.color] || TONES[i % 4] };
+  });
+  rows = rows.filter(function (x) { return x.n; });
+  if (!rows.length) return '<section class="card wheel"><div class="ch"><h3>Life balance</h3></div><p class="mut sm">Give your goals a life area to see the balance here. <a href="#/plan/goals">Goals →</a></p></section>';
+  var n = rows.length, cx = 70, cy = 70, R = 64, r0 = 14, svg = '';
+  rows.forEach(function (x, i) {
+    var a0 = -Math.PI / 2 + i * 2 * Math.PI / n + 0.02, a1 = -Math.PI / 2 + (i + 1) * 2 * Math.PI / n - 0.02;
+    var arc = function (rad) { var lg = a1 - a0 > Math.PI ? 1 : 0; return 'M' + (cx + r0 * Math.cos(a0)).toFixed(1) + ' ' + (cy + r0 * Math.sin(a0)).toFixed(1) + 'L' + (cx + rad * Math.cos(a0)).toFixed(1) + ' ' + (cy + rad * Math.sin(a0)).toFixed(1) + 'A' + rad + ' ' + rad + ' 0 ' + lg + ' 1 ' + (cx + rad * Math.cos(a1)).toFixed(1) + ' ' + (cy + rad * Math.sin(a1)).toFixed(1) + 'L' + (cx + r0 * Math.cos(a1)).toFixed(1) + ' ' + (cy + r0 * Math.sin(a1)).toFixed(1) + 'A' + r0 + ' ' + r0 + ' 0 ' + lg + ' 0 ' + (cx + r0 * Math.cos(a0)).toFixed(1) + ' ' + (cy + r0 * Math.sin(a0)).toFixed(1) + 'Z'; };
+    svg += '<path d="' + arc(R) + '" fill="var(--line)" opacity=".45"/>';
+    if (x.p) svg += '<path d="' + arc(r0 + (R - r0) * Math.max(0.06, x.p / 100)) + '" fill="' + x.col + '"/>';
+  });
+  var h = '<section class="card wheel"><div class="ch"><h3>Life balance</h3><span class="mut sm">goal progress by area</span></div><div class="wheelg"><svg viewBox="0 0 140 140" role="img" aria-label="Goal progress by life area">' + svg + '</svg><ul>';
+  h += rows.map(function (x) { return '<li><i style="background:' + x.col + '"></i><span>' + esc(x.a.name) + '</span><b>' + (x.p == null ? '–' : x.p + '%') + '</b></li>'; }).join('');
+  return h + '</ul></div></section>';
+};
+WID.habitdots = function () {
+  var hs = L.all('habits').filter(function (x) { return x.active !== false; }).sort(C.habits.sort); if (!hs.length) return '';
+  var t = L.today(), mk = t.slice(0, 7), dim = new Date(+mk.slice(0, 4), +mk.slice(5), 0).getDate(), tone = { Sky: 'sky', Rose: 'rose', Butter: 'butter', Espresso: 'esp' };
+  var h = '<section class="card w2 hdotw"><div class="ch"><h3>Habits · ' + MONTHS[+mk.slice(5) - 1] + '</h3><a class="more" href="#/plan/habits">Habits →</a></div><div class="hdg">';
+  hs.forEach(function (x) {
+    var dots = '', n = 0;
+    for (var d = 1; d <= dim; d++) {
+      var ds = mk + '-' + ('0' + d).slice(-2), done = (hlog(ds).done || {})[x.id], on = (x.days || []).indexOf(L.DOW[(L.parse(ds).getDay() + 6) % 7]) >= 0;
+      if (done) n++;
+      dots += '<i class="' + (done ? 'y ' : '') + (ds === t ? 'now ' : '') + (ds > t ? 'f ' : '') + (on ? '' : 'off') + '" title="' + L.dm(ds) + '"></i>';
+    }
+    h += '<div class="hdr ' + (tone[x.color] || 'rose') + '"><span>' + esc(x.name) + '</span><div class="hdd">' + dots + '</div><b>' + n + '</b></div>';
+  });
+  return h + '</div></section>';
+};
+WID.feels = function () {
+  var w = L.settings().feels || [];
+  var h = '<section class="card feels"><div class="ch"><h3>How 2027 feels</h3><button class="btn ghost sm" data-act="feeled">' + (w.length ? 'Edit' : '+ Words') + '</button></div>';
+  if (!w.length) return h + '<p class="mut sm">Pick 5 to 8 words for how you want 2027 to feel.</p></section>';
+  return h + '<p class="fwords">' + w.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</p></section>';
+};
+L.acts.feeled = function () {
+  var m = L.modal('<h2>How 2027 feels</h2><label class="fld"><span>Words, separated by commas</span><input id="fw" type="text" value="' + esc((L.settings().feels || []).join(', ')) + '"></label><div class="row mt"><span class="grow"></span><button class="btn ghost" id="fwc">Cancel</button><button class="btn" id="fws">Save</button></div>');
+  var i = m.el.querySelector('#fw'); i.focus(); m.el.querySelector('#fwc').onclick = m.close;
+  var save = function () { L.saveSettings({ feels: i.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 10) }); m.close(); L.render(); };
+  m.el.querySelector('#fws').onclick = save; i.addEventListener('keydown', function (e) { if (e.key === 'Enter') save(); });
+};
 WID.top3 = function () { var mon = L.monday(); return '<section class="card wk3"><div class="ch"><h3>This week</h3><span class="mut sm">' + L.dm(mon) + ' – ' + L.dm(L.addDays(mon, 6)) + '</span><a href="#/plan/week" class="more">Week →</a></div><div class="wk3g"><div><h4 class="gh">Week Top 3</h4>' + top3Html(mon) + '</div>' + weekGarden() + '</div></section>'; };
 WID.review = function () {
   var d = new Date().getDay(), mon = L.monday(), lastMon = L.addDays(mon, -7);
@@ -1491,8 +1562,8 @@ SCREENS.settings = function () {
   L.after = function () { var f = $('bkIn'); if (f) f.onchange = async function () { try { var n = await L.importBackup(JSON.parse(await f.files[0].text())); L.flash('Restored ' + n + ' records'); } catch (e) { L.flash(e.message || 'That file is not a Life OS backup'); } }; };
   return h;
 };
-L.acts.wtog = function (el) { var wo = widgetOrder(); wo[+el.dataset.i].on = el.checked; L.saveSettings({ widgets: wo, dashV3: true }); };
-L.acts.wmv = function (el) { var wo = widgetOrder(), i = +el.dataset.i, j2 = i + (+el.dataset.d); var x = wo[i]; wo[i] = wo[j2]; wo[j2] = x; L.saveSettings({ widgets: wo, dashV3: true }); L.render(); };
+L.acts.wtog = function (el) { var wo = widgetOrder(); wo[+el.dataset.i].on = el.checked; L.saveSettings({ widgets: wo, dashV4: true }); };
+L.acts.wmv = function (el) { var wo = widgetOrder(), i = +el.dataset.i, j2 = i + (+el.dataset.d); var x = wo[i]; wo[i] = wo[j2]; wo[j2] = x; L.saveSettings({ widgets: wo, dashV4: true }); L.render(); };
 L.acts.rates = function () { L.saveSettings({ rates: { USD: L.num($('rUSD').value), EUR: L.num($('rEUR').value) } }); L.flash('Saved'); };
 L.acts.bk = function () { L.download('life-os-backup-' + L.today() + '.json', L.exportBackup(), 'application/json'); };
 L.acts.csv = function () {
