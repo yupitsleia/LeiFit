@@ -534,8 +534,7 @@ WID.wheel = function () {
     var p = gs.length ? Math.round(L.sum(gs, function (g) { return L.prog('goals', g) || 0; }) / gs.length) : null;
     return { a: a, p: p, n: gs.length, col: AREA_TONE[a.color] || TONES[i % 4] };
   });
-  rows = rows.filter(function (x) { return x.n; });
-  if (!rows.length) return '<section class="card wheel"><div class="ch"><h3>Life balance</h3></div><p class="mut sm">Give your goals a life area to see the balance here. <a href="#/plan/goals">Goals →</a></p></section>';
+  // 21/12: show every area so the empty ones invite a goal (Leia: where do I track the other areas?)
   var n = rows.length, cx = 70, cy = 70, R = 64, r0 = 14, svg = '';
   rows.forEach(function (x, i) {
     var a0 = -Math.PI / 2 + i * 2 * Math.PI / n + 0.02, a1 = -Math.PI / 2 + (i + 1) * 2 * Math.PI / n - 0.02;
@@ -543,8 +542,8 @@ WID.wheel = function () {
     svg += '<path d="' + arc(R) + '" fill="var(--line)" opacity=".45"/>';
     if (x.p) svg += '<path d="' + arc(r0 + (R - r0) * Math.max(0.06, x.p / 100)) + '" fill="' + x.col + '"/>';
   });
-  var h = '<section class="card wheel"><div class="ch"><h3>Life balance</h3><span class="mut sm">goal progress by area</span></div><div class="wheelg"><svg viewBox="0 0 140 140" role="img" aria-label="Goal progress by life area">' + svg + '</svg><ul>';
-  h += rows.map(function (x) { return '<li><i style="background:' + x.col + '"></i><span>' + esc(x.a.name) + '</span><b>' + (x.p == null ? '–' : x.p + '%') + '</b></li>'; }).join('');
+  var h = '<section class="card wheel"><div class="ch"><h3>Life balance</h3><a class="more" href="#/plan/goals">Goals →</a></div><div class="wheelg"><svg viewBox="0 0 140 140" role="img" aria-label="Goal progress by life area">' + svg + '</svg><ul>';
+  h += rows.map(function (x) { return '<li class="' + (x.n ? '' : 'nog') + '"><i style="background:' + x.col + '"></i><span>' + esc(x.a.name) + '</span>' + (x.n ? '<b>' + (x.p || 0) + '%</b>' : '<a href="#" data-act="new" data-c="goals" data-preset=\'' + esc(JSON.stringify({ area: x.a.id, horizon: 'Year' })) + '\' title="Add a 2027 goal for ' + esc(x.a.name) + '">+ goal</a>') + '</li>'; }).join('');
   return h + '</ul></div></section>';
 };
 WID.habitdots = function () {

@@ -931,3 +931,5 @@ a.snapc:hover{background:var(--hover)}
 .feels .fwords span:nth-child(3n+1){color:var(--esp)}.feels .fwords span:nth-child(3n+2){color:var(--sky-ink)}.feels .fwords span:nth-child(3n){color:var(--esp2)}
 @media (max-width:1100px) and (min-width:761px){.dash .today.tall{grid-row:auto;grid-column:span 2}}
 @media (max-width:760px){.dash .today.tall{grid-row:auto}.hdr{grid-template-columns:1fr 28px}.hdr>.hdd{grid-column:1/-1;order:3}.wheelg{grid-template-columns:120px minmax(0,1fr)}.wheelg svg{width:120px;height:120px}}
+.wheelg li.nog span{color:var(--mut)}.wheelg li.nog i{opacity:.4}.wheelg li a{font-size:var(--fs-micro);font-weight:600;color:var(--mut);text-decoration:none;opacity:0;transition:opacity .15s}.wheelg li:hover a,.wheelg li a:focus{opacity:1;color:var(--esp)}
+@media (hover:none){.wheelg li a{opacity:.8}}
