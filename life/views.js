@@ -41,7 +41,7 @@ function seed() {
   L.saveSettings({ seeded: true, areas3: true, areas4: true });
 }
 /* 21/12 Leia: only 3 life areas. Old areas fold into them (links moved), the rest are removed and their links cleared. Runs once. */
-var AREAS3 = [['Career & Craft', 'Sky'], ['Health & Energy', 'Pink'], ['Learning & Growth', 'Butter'], ['Joy & Adventure', 'Espresso']];
+var AREAS3 = [['Career & Craft', 'Sky'], ['Health & Energy', 'Pink'], ['Learning & Growth', 'Butter'], ['Joy & Adventure', 'Green']];
 var AREA_FOLD = { 'career / work': 0, 'career': 0, 'side hustle': 0, 'career & craft': 0, 'health': 1, 'mind & journal': 1, 'health & energy': 1, 'study & learning': 2, 'knowledge': 2, 'learning': 2, 'learning & growth': 2, 'travel': 3, 'hobbies & lifestyle': 3, 'family & friends': 3, 'joy & adventure': 3 };
 function areas3() {
   if (L.settings().areas3) { areas4(); return; }
@@ -68,8 +68,8 @@ function areas3() {
 }
 // 21/12 4th area (Leia): travel, hobbies, people
 function areas4() {
-  if (L.settings().areas4) return;
-  if (!L.all('areas').some(function (a) { return String(a.name).toLowerCase() === 'joy & adventure'; })) L.save('areas', { name: 'Joy & Adventure', color: 'Espresso', order: 4 }, true);
+  if (L.settings().areas4) { if (!L.settings().joyGreen) { L.all('areas').forEach(function (a) { if (String(a.name).toLowerCase() === 'joy & adventure' && a.color === 'Espresso') { a.color = 'Green'; L.save('areas', a, true); } }); L.saveSettings({ joyGreen: true }); } return; }
+  if (!L.all('areas').some(function (a) { return String(a.name).toLowerCase() === 'joy & adventure'; })) L.save('areas', { name: 'Joy & Adventure', color: 'Green', order: 4 }, true);
   L.saveSettings({ areas4: true });
 }
 // Merge areas that share a name (an early bug seeded them twice): keep one, move every link over, delete the copy.
@@ -537,7 +537,7 @@ WID.priorities = function () {
 };
 WID.habits = function () { return '<section class="card"><div class="ch"><h3>Habits</h3><a href="#/plan/habits" class="more">Edit</a></div>' + habitsHtml(L.today()) + '</section>'; };
 /* ---- bento widgets (21/12) ---- */
-var AREA_TONE = { Pink: 'var(--pink)', Rose: 'var(--pink)', Sky: 'var(--sky)', Butter: 'var(--butter)', Espresso: 'rgba(var(--esp-rgb),.5)' }, TONES = ['var(--sky)', 'var(--pink)', 'var(--butter)', 'rgba(var(--esp-rgb),.5)'];
+var AREA_TONE = { Pink: 'var(--pink)', Rose: 'var(--pink)', Sky: 'var(--sky)', Butter: 'var(--butter)', Espresso: 'rgba(var(--esp-rgb),.5)', Green: 'var(--leaf)' }, TONES = ['var(--sky)', 'var(--pink)', 'var(--butter)', 'rgba(var(--esp-rgb),.5)'];
 WID.goals27 = function () {
   var gs = yearGoals().filter(function (g) { return g.horizon === 'Year' && g.status !== 'Dropped'; });
   var p = gs.length ? Math.round(L.sum(gs, function (g) { return L.prog('goals', g) || 0; }) / gs.length) : 0;
