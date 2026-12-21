@@ -853,3 +853,17 @@ a.snapc:hover{background:var(--hover)}
 .g27c:hover{border-color:var(--sky-line)}
 .g27c.done{background:var(--done-bg);border-color:var(--done-line)}
 @media (max-width:760px){.g27h{flex-wrap:wrap}.g27h .btn{width:100%}}
+/* 2026-12-21 dashboard council: hero = text + month ring only; flowers live in the "This week" card */
+.ybody{grid-template-areas:"txt ring"}.ybody>.yring{align-self:center}
+@media (max-width:760px){.ybody{grid-template-areas:"txt ring"}.ybody>.yring{align-self:start}}
+.wk3g{display:flex;flex-direction:column;gap:14px}.wk3g h4.gh{margin-top:0}
+.wk3 .ygarden{padding-top:12px;border-top:1px dashed var(--line);width:100%}
+.wk3 .gcells{width:100%;justify-content:space-between}
+.wk3 .ygarden .plant.dayp svg{width:36px;height:36px}
+.wk3 .ygarden.full{background:linear-gradient(180deg,transparent,var(--butter2));border-top-color:transparent}
+.today .upnext{margin:0 0 8px}.today .upnext>small{display:block;font-size:var(--fs-micro);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--esp2);margin-bottom:4px}
+.today .upnext .mrow{border:1px solid var(--sky-line);border-radius:var(--r-md)}
+.snapg.c1{grid-template-columns:1fr}.snapg.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pbg.one{grid-template-columns:1fr}
+@media (max-width:760px){.snapg.c2{grid-template-columns:1fr}}
+.dash .nudge.w3>div{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap}.dash .nudge.w3 h3{margin:0}.dash .nudge.w3 p{margin:0;flex:1;min-width:180px}.dash .nudge.w3 .row{margin:0}
