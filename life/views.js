@@ -105,7 +105,7 @@ L.render = function () {
   }
   var fn = SCREENS[r.m.id];
   try { h += fn ? fn(r.tab, r.arg) : ''; } catch (e) { h += '<div class="card err">Something broke on this screen: ' + esc(e.message) + '</div>'; console.error(e); }
-  var main = $('main'); main.innerHTML = h; L.loadImgs(main); fitAll(main); var hw = main.querySelector('.htwrap'); if (hw) hw.scrollLeft = hw.scrollWidth;
+  var main = $('main'); main.innerHTML = h; L.loadImgs(main); fitAll(main); var tbo = main.querySelector('.tabs .on'); if (tbo && tbo.parentNode.scrollWidth > tbo.parentNode.clientWidth) tbo.parentNode.scrollLeft = Math.max(0, tbo.offsetLeft - tbo.parentNode.offsetLeft - 24); var hw = main.querySelector('.htwrap'); if (hw) hw.scrollLeft = hw.scrollWidth;
   // a document opens in place of its list, under the same tabs, search and filters
   if (r.doc) { var slot = document.getElementById('cvb-' + L.C[r.doc.c].doc.key); var dhtml = L.docPage(r.doc.c, r.doc.id); if (slot) { slot.innerHTML = dhtml; } else main.innerHTML += dhtml; L.loadImgs(main); }
   if (L.after) { var a = L.after; L.after = null; a(); }
@@ -1103,7 +1103,7 @@ SCREENS.finance = function (tab) {
   }
   if (tab === 'debts') {
     var ds = L.all('debts'), out = L.sum(ds, function (x) { return Math.max(0, L.num(x.original) - C.debts.paid(x)); }), paid = L.sum(ds, function (x) { return C.debts.paid(x); });
-    return '<section class="card"><div class="stats"><div><small>Outstanding</small><b class="neg">' + L.money(out) + '</b></div><div><small>Repaid</small><b class="pos">' + L.money(paid) + '</b></div><div><small>Monthly repayments</small><b>' + L.money(L.sum(ds.filter(function (x) { return L.num(x.original) > C.debts.paid(x); }), function (x) { return x.monthly; })) + '</b></div></div></section>' + L.collView('debts', 'debts', {}) + '<p class="mut sm mt">Open a debt and use “+ Add” under Debt payments to log each payment. The balance updates itself.</p>';
+    return (ds.length ? '<section class="card"><div class="stats"><div><small>Outstanding</small><b class="neg">' + L.money(out) + '</b></div><div><small>Repaid</small><b class="pos">' + L.money(paid) + '</b></div><div><small>Monthly repayments</small><b>' + L.money(L.sum(ds.filter(function (x) { return L.num(x.original) > C.debts.paid(x); }), function (x) { return x.monthly; })) + '</b></div></div></section>' : '') + L.collView('debts', 'debts', {}) + '<p class="mut sm mt">Open a debt and use “+ Add” under Debt payments to log each payment. The balance updates itself.</p>';
   }
 };
 function monthPick(k) { var st = L.vs[k] = L.vs[k] || { q: '', f: {}, view: 'list' }; st.mk = st.mk || L.monthKey(); return '<div class="mpick"><button class="btn ghost sm" data-act="fm" data-k="' + k + '" data-n="-1">‹</button><b>' + (st.mk === 'all' ? 'All time' : L.fmonth(st.mk)) + '</b><button class="btn ghost sm" data-act="fm" data-k="' + k + '" data-n="1">›</button><button class="btn ghost sm" data-act="fm" data-k="' + k + '" data-n="all">All</button></div>'; }
@@ -1205,7 +1205,7 @@ L.acts.finm = function (el) { var st = L.vs.fin; var d = new Date(+st.mk.slice(0
 SCREENS.side = function (tab) {
   if (tab === 'streams') {
     var ss = L.all('streams'), tot = { r: 0, p: 0, c: 0 }; ss.forEach(function (s) { var x = C.streams.stats(s); tot.r += x.revenue; tot.p += x.profit; tot.c += x.cash; });
-    return '<section class="card"><div class="stats"><div><small>Streams</small><b>' + ss.length + '</b></div><div><small>Active</small><b>' + ss.filter(function (s) { return s.status === 'Active'; }).length + '</b></div><div><small>Total revenue</small><b>' + L.money(tot.r) + '</b></div><div><small>Net profit</small><b class="' + (tot.p >= 0 ? 'pos' : 'neg') + '">' + L.money(tot.p) + '</b></div><div><small>Cash received</small><b>' + L.money(tot.c) + '</b></div></div><p class="mut sm mt">Revenue = what you sold. Profit = revenue minus costs. Cash = money that actually reached you (Income records linked to the stream).</p></section>' + L.collView('streams', 'streams', {});
+    return (ss.length ? '<section class="card"><div class="stats"><div><small>Streams</small><b>' + ss.length + '</b></div><div><small>Active</small><b>' + ss.filter(function (s) { return s.status === 'Active'; }).length + '</b></div><div><small>Total revenue</small><b>' + L.money(tot.r) + '</b></div><div><small>Net profit</small><b class="' + (tot.p >= 0 ? 'pos' : 'neg') + '">' + L.money(tot.p) + '</b></div><div><small>Cash received</small><b>' + L.money(tot.c) + '</b></div></div><p class="mut sm mt">Revenue = what you sold. Profit = revenue minus costs. Cash = money that actually reached you (Income records linked to the stream).</p></section>' : '') + L.collView('streams', 'streams', {});
   }
   if (tab === 'perf') {
     var ss2 = L.all('streams');
@@ -1358,7 +1358,6 @@ SCREENS.journal = function (tab) {
     h2 += '<section class="card"><div class="stats"><div><small>Entries</small><b>' + es.length + '</b></div><div><small>Avg mood</small><b>' + (mood.length ? (L.sum(mood, function (x) { return x.mood; }) / mood.length).toFixed(1) : '—') + '</b></div></div>' + (mood.length > 1 ? L.lineChart(mood.map(function (x) { return { x: x.date, y: x.mood }; })) : '') + '</section>';
     var sec = function (k, title) { var xs = es.filter(function (x) { return x[k]; }); return xs.length ? '<section class="card"><div class="ch"><h3>' + title + '</h3></div>' + xs.map(function (x) { return '<p class="refl"><small>' + L.dm(x.date) + '</small> ' + esc(x[k]) + '</p>'; }).join('') + '</section>' : ''; };
     if (es.length) h2 += '<section class="card"><div class="ch"><h3>Pages this month</h3></div><div class="list">' + es.slice().reverse().map(function (r) { return L.cardHtml('journal', r); }).join('') + '</div></section>';
-    h2 += sec('high', 'Highlights') + sec('grat', 'Gratitude') + sec('learn', 'Lessons learned') + sec('chal', 'Challenges') + sec('improve', 'What I want to improve');
     if (!es.length) h2 += L.empty('No entries this month');
     var wks = L.all('reviews').filter(function (r) { return r.id.slice(0, 2) === 'W-' && r.id.slice(2, 9) === mk; });
     if (wks.length) h2 += '<section class="card"><div class="ch"><h3>Weekly reviews</h3></div>' + wks.map(function (r) { return '<p class="refl"><a href="#/plan/review/' + r.id + '">Week of ' + L.dm(r.id.slice(2)) + '</a> ' + esc(r.wins || '') + '</p>'; }).join('') + '</section>';

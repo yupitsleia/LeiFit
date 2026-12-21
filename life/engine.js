@@ -217,7 +217,8 @@ L.collView = function (key, c, opts) {
     if (f.t === 'tags') { var all = {}; L.all(c).forEach(function (r) { (r[f.k] || []).forEach(function (t) { all[t] = 1; }); }); opts2 = Object.keys(all).sort().map(function (o) { return [o, o]; }); }
     h += '<select data-filter="' + key + '" data-k="' + f.k + '"><option value="">' + esc(f.l) + ': all</option>' + opts2.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (st.f[f.k] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
   });
-  if (views.length > 1) h += '<div class="seg">' + views.map(function (v) { return '<button data-act="view" data-k="' + key + '" data-v="' + v + '" class="' + (st.view === v ? 'on' : '') + '">' + ({ list: 'List', table: 'Table', board: 'Board', calendar: 'Calendar', gallery: 'Gallery', shelf: 'Shelf' })[v] + '</button>'; }).join('') + '</div>';
+  var total = (opts.where ? L.all(c).filter(opts.where) : L.all(c)).length;
+  if (views.length > 1 && (total || st.view !== views[0])) h += '<div class="seg">' + views.map(function (v) { return '<button data-act="view" data-k="' + key + '" data-v="' + v + '" class="' + (st.view === v ? 'on' : '') + '">' + ({ list: 'List', table: 'Table', board: 'Board', calendar: 'Calendar', gallery: 'Gallery', shelf: 'Shelf' })[v] + '</button>'; }).join('') + '</div>';
   h += '<span class="grow"></span>' + (opts.noAdd ? '' : '<button class="btn" data-act="new" data-c="' + c + '" data-preset="' + esc(JSON.stringify(opts.preset || {})) + '">+ ' + esc(opts.addLabel || 'New ' + spec.one.toLowerCase()) + '</button>');
   h += '</div><div class="cvb" id="cvb-' + key + '">' + L.collBody(key, c, opts) + '</div></div>';
   L._cvOpts = L._cvOpts || {}; L._cvOpts[key] = { c: c, opts: opts };
