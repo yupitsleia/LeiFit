@@ -739,14 +739,18 @@ PLAN.goals = function () {
   var pre = esc(JSON.stringify({ horizon: 'Year', start: Y + '-01-01', target: Y + '-12-31', status: 'Active' }));
   var h = '<section class="card g27h"><div>' + L.ring(avg, 64) + '</div><div class="grow"><h2>' + Y + ' goals</h2><p class="mut sm">' + (yg.length ? yg.length + ' goal' + (yg.length > 1 ? 's' : '') + ' · ' + done + ' done · ' + avg + '% overall' : 'Pick a few things that would make ' + Y + ' a good year. Three to five is plenty.') + '</p></div><button class="btn" data-act="new" data-c="goals" data-preset="' + pre + '">+ ' + Y + ' goal</button></section>';
   if (yg.length) {
-    var areas = L.all('areas').sort(C.areas.sort), groups = areas.map(function (a) { return { n: a.name, gs: yg.filter(function (g) { return g.area === a.id; }) }; }).filter(function (x) { return x.gs.length; });
-    var none = yg.filter(function (g) { return !g.area || !L.get('areas', g.area); }); if (none.length) groups.push({ n: 'Other', gs: none });
-    h += groups.map(function (gr) {
-      return '<h3 class="sh mt2">' + esc(gr.n) + '</h3><div class="g27">' + gr.gs.map(function (g) {
+    // 21/12 Leia found one-row-per-area too scattered: one board, a column per life area (all areas, empty ones offer "+ goal").
+    var areas = L.all('areas').sort(C.areas.sort), groups = areas.map(function (a, i) { return { a: a, n: a.name, col: AREA_TONE[a.color] || TONES[i % 4], gs: yg.filter(function (g) { return g.area === a.id; }) }; });
+    var none = yg.filter(function (g) { return !g.area || !L.get('areas', g.area); }); if (none.length) groups.push({ n: 'Other', col: 'var(--line)', gs: none });
+    h += '<div class="g27b">' + groups.map(function (gr) {
+      var ap = gr.gs.length ? Math.round(L.sum(gr.gs, function (g) { return L.prog('goals', g) || 0; }) / gr.gs.length) : null;
+      var add = gr.a ? '<a href="#" class="g27add" data-act="new" data-c="goals" data-preset="' + esc(JSON.stringify({ horizon: 'Year', start: Y + '-01-01', target: Y + '-12-31', status: 'Active', area: gr.a.id })) + '">+ goal</a>' : '';
+      return '<section class="card g27col" style="--ac:' + gr.col + '"><div class="g27ch"><i></i><h3>' + esc(gr.n) + '</h3>' + (ap != null ? '<b>' + ap + '%</b>' : '') + '</div>' + gr.gs.map(function (g) {
         var p = L.prog('goals', g) || 0, st = (g.steps || []), sd = st.filter(function (x) { return x.done; }).length;
-        return '<a class="card g27c' + (g.status === 'Done' ? ' done' : '') + '" data-act="open" data-c="goals" data-id="' + esc(g.id) + '">' + L.ring(p, 52) + '<div class="grow"><b>' + esc(g.name) + '</b>' + (g.metric ? '<span class="sm mut">' + esc(g.metric) + '</span>' : '') + '<span class="sm">' + (g.next ? 'Next: ' + esc(g.next) : st.length ? sd + ' of ' + st.length + ' milestones' : '<span class="mut">Add milestones to track it</span>') + '</span></div></a>';
-      }).join('') + '</div>';
-    }).join('');
+        var sub = g.next ? 'Next: ' + esc(g.next) : st.length ? sd + ' of ' + st.length + ' milestones' : (g.metric ? esc(g.metric) : '');
+        return '<a class="g27c' + (g.status === 'Done' ? ' done' : '') + '" data-act="open" data-c="goals" data-id="' + esc(g.id) + '">' + L.ring(p, 40) + '<div class="grow"><b>' + esc(g.name) + '</b>' + (sub ? '<span class="sm mut">' + sub + '</span>' : '') + '</div></a>';
+      }).join('') + add + '</section>';
+    }).join('') + '</div>';
   }
   h += '<h3 class="sh mt2">Quarter & month goals</h3>' + L.collView('goals', 'goals', { filters: ['area', 'horizon', 'status'], addLabel: 'Quarter or month goal', preset: { horizon: 'Quarter' }, where: function (g) { return g.horizon !== 'Year' && ((L.vs.goals && L.vs.goals.f.status) || g.status !== 'Dropped'); } }).replace('<button class="btn" data-act="new" data-c="goals"', '<button class="btn ghost" data-act="new" data-c="goals"');
   return h;

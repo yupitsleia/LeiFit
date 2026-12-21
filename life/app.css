@@ -847,11 +847,15 @@ a.snapc:hover{background:var(--hover)}
 @media (prefers-reduced-motion:reduce){.ygarden.full .gday .flower{animation:none}}
 /* Goals 2027 */
 .g27h{display:flex;align-items:center;gap:18px}.g27h h2{margin:0}
-.g27{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
-.g27c{display:flex;gap:14px;align-items:center;text-decoration:none;color:var(--esp);cursor:pointer}
-.g27c .grow{display:flex;flex-direction:column;gap:3px;min-width:0}.g27c b{font-family:var(--head);font-size:var(--fs-lead)}
-.g27c:hover{border-color:var(--sky-line)}
-.g27c.done{background:var(--done-bg);border-color:var(--done-line)}
+.g27b{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px;align-items:start}
+.g27col{border-top:4px solid var(--ac);padding:14px 14px 10px}
+.g27ch{display:flex;align-items:center;gap:8px;margin-bottom:6px}.g27ch i{width:10px;height:10px;border-radius:50%;background:var(--ac);flex:none}.g27ch h3{margin:0;font-size:var(--fs-lead);flex:1}.g27ch b{font-size:var(--fs-sm);color:var(--muted)}
+.g27c{display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--esp);cursor:pointer;padding:10px 6px;margin:0 -6px;border-radius:var(--r-sm);border-top:1px solid var(--line)}
+.g27c .grow{display:flex;flex-direction:column;gap:2px;min-width:0}.g27c b{font-family:var(--head);font-weight:600}
+.g27c:hover{background:var(--hover)}
+.g27c.done{background:var(--done-bg)}.g27c.done b{text-decoration:line-through;color:var(--done-ink)}
+.g27add{display:block;padding:8px 0 2px;font-size:var(--fs-sm);color:var(--muted);text-decoration:none;border-top:1px solid var(--line)}.g27add:hover{color:var(--esp)}
+.g27col .g27ch+.g27add{border-top:0}
 @media (max-width:760px){.g27h{flex-wrap:wrap}.g27h .btn{width:100%}}
 /* 2026-12-21 dashboard council: hero = text + month ring only; flowers live in the "This week" card */
 .ybody{grid-template-areas:"txt ring"}.ybody>.yring{align-self:center}
@@ -935,3 +939,4 @@ a.snapc:hover{background:var(--hover)}
 @media (hover:none){.wheelg li a{opacity:.8}}
 .wheelg li span{white-space:normal;overflow:visible}.wheelg li{font-size:var(--fs-body)}
 .area.cGreen{border-top-color:var(--leaf)}
+.g27b .g27col{margin:0}
