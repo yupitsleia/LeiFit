@@ -66,6 +66,8 @@ function areas3() {
   all.forEach(function (a) { if (map[a.id] !== a.id) L.del('areas', a.id, true); });
   L.saveSettings({ areas3: true, areas4: true });
 }
+// 22/12 Leia: only the Journaling habit light green (once; she can still change it in the habit form)
+function habitsGreen() { if (L.settings().habitsGreen) return; L.all('habits').forEach(function (h) { if (String(h.name || '').trim().toLowerCase() === 'journaling' && h.color !== 'Green') { h.color = 'Green'; L.save('habits', h, true); } }); L.saveSettings({ habitsGreen: true }); }
 // 21/12 4th area (Leia): travel, hobbies, people
 function areas4() {
   if (L.settings().areas4) { if (!L.settings().joyGreen) { L.all('areas').forEach(function (a) { if (String(a.name).toLowerCase() === 'joy & adventure' && a.color === 'Espresso') { a.color = 'Green'; L.save('areas', a, true); } }); L.saveSettings({ joyGreen: true }); } return; }
@@ -109,7 +111,7 @@ function importLink() {
 var pulledOnce = false;
 L.afterPull = function () {
   pulledOnce = true; setTimeout(importLink, 0);
-  seed(); dedupeAreas(); areas3();
+  seed(); dedupeAreas(); areas3(); habitsGreen();
   if (!L.settings().ysOffV1) { var wo = widgetOrder(); wo.forEach(function (w) { if (w.k === 'yearstats') w.on = false; }); L.saveSettings({ widgets: wo, ysOffV1: true }); }
 };
 
@@ -773,7 +775,7 @@ function careerProjects() {
 }
 
 // Only the app palette: Cloudy Sky, Rose Mist, Butter Cream, Espresso (done colour, light tint for missed days)
-var HCOL = { Sky: ['var(--habit-sky)', 'var(--habit-sky-off)'], Rose: ['var(--habit-rose)', 'var(--habit-rose-off)'], Butter: ['var(--habit-butter)', 'var(--habit-butter-off)'], Espresso: ['var(--habit-espresso)', 'var(--habit-espresso-off)'] };
+var HCOL = { Sky: ['var(--habit-sky)', 'var(--habit-sky-off)'], Rose: ['var(--habit-rose)', 'var(--habit-rose-off)'], Butter: ['var(--habit-butter)', 'var(--habit-butter-off)'], Espresso: ['var(--habit-espresso)', 'var(--habit-espresso-off)'], Green: ['var(--habit-green)', 'var(--habit-green-off)'] };
 var HCOLS = ['Sky', 'Rose', 'Butter', 'Espresso'];
 L.HCOLS = HCOLS;
 function habitColor(x, i) { return HCOL[x.color] || HCOL[HCOLS[i % HCOLS.length]]; }

@@ -28,7 +28,7 @@
   --done-ink:#2d6a3e;      /* finished task text, 6.4:1 on done-bg */
   --done-line:#bcdab2;
   --butter-tint:#fdf6d3;   /* warnings, deadline events */
-  --leaf:#C9E8BF;          /* Light green: Joy & Adventure area (Leia 21/12) */
+  --leaf:#C9E8BF; --leaf-tint:#EEF7EA;          /* Light green: Joy & Adventure area (Leia 21/12) */
   --butter-tint-2:#FCF6DA; /* missed day, butter habit */
   --butter-line:#f0e2a0; --butter-line-2:#efdc8a;
   --butter-text:#7a6212; --butter-text-2:#6b5410;
@@ -71,6 +71,7 @@
   --habit-rose:var(--rosemist);    --habit-rose-off:var(--rose-tint-2);
   --habit-butter:var(--buttercream); --habit-butter-off:var(--butter-tint-2);
   --habit-espresso:var(--espresso); --habit-espresso-off:var(--espresso-tint);
+  --habit-green:var(--leaf); --habit-green-off:var(--leaf-tint); /* Leia 22/12: Journaling habit light green */
   --chart-1:var(--cloudysky); --chart-2:var(--rosemist); --chart-3:var(--espresso);
 
   /* ---- 7. Shape, depth, type ------------------------------------------ */
