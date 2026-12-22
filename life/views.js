@@ -322,7 +322,7 @@ SCREENS.dash = function () {
   var months = 'JFMAMJJASOND'.split(''), track = '<div class="ytrack" role="img" aria-label="' + pct + '% of ' + y + ' has passed"><div class="yfill" style="width:' + pct + '%"></div></div><div class="ymonths" aria-hidden="true">' + months.map(function (m, i) { return '<span class="' + (i === d.getMonth() ? 'on' : '') + '">' + m + '</span>'; }).join('') + '</div>';
   h += track;
   h += '<p class="ymeta">' + (pre ? 'Day ' + dayN + ' of ' + daysIn + ' in ' + y + (yearGoalsSet ? '' : ' · <a href="#/plan/goals">Set your 2027 goals</a>') : 'Day ' + dayN + ' of ' + daysIn + ' · ' + weeksLeft + ' weeks left') + (focus.length ? ' · Q' + (pre ? 1 : Math.floor(d.getMonth() / 3) + 1) + ' focus: <b>' + focus.map(function (a) { return esc(a.name); }).join(', ') + '</b>' : '') + '</p>';
-  h += monthSlim();
+  // 22/12 Leia removed month priorities from the hero (monthSlim kept, unused)
   var dim = new Date(y, d.getMonth() + 1, 0).getDate();
   h += '</div>' + yStamp(Math.round(100 * d.getDate() / dim), MONTHS[d.getMonth()], dim - d.getDate()) + '</div></section>';
   h += '<div class="dash">';
