@@ -781,7 +781,7 @@ PLAN.week0 = function () {
   for (var i = 0; i < 7; i++) {
     var d = L.addDays(mon, i), dt = tasks.filter(function (x) { return x.due === d; }).sort(C.tasks.sort), ev = L.all('events').filter(function (x) { return x.date === d; }).sort(C.events.sort);
     var hs = habitsFor(d), lg = hlog(d).done || {}, hd = hs.filter(function (x) { return lg[x.id]; }).length;
-    h += '<div class="wday' + (d === t ? ' today' : '') + (dt.length || ev.length ? '' : ' empty') + '"><div class="wdh"><b>' + L.DOW[i] + '</b> ' + L.parse(d).getDate() + (hs.length ? '<small class="hdots">' + hd + '/' + hs.length + '</small>' : '') + '<button class="addc" data-act="new" data-c="tasks" data-preset=\'{"due":"' + d + '"}\'>+</button></div>';
+    h += '<div class="wday' + (d === t ? ' today' : '') + (dt.length || ev.length ? '' : ' wempty') + '"><div class="wdh"><b>' + L.DOW[i] + '</b> ' + L.parse(d).getDate() + (hs.length ? '<small class="hdots">' + hd + '/' + hs.length + '</small>' : '') + '<button class="addc" data-act="new" data-c="tasks" data-preset=\'{"due":"' + d + '"}\'>+</button></div>';
     h += ev.map(function (e) { return '<a class="evt sm" data-act="open" data-c="events" data-id="' + esc(e.id) + '">' + (e.time ? e.time + ' ' : '') + esc(e.name) + '</a>'; }).join('');
     h += '<div class="mini">' + dt.map(taskRow).join('') + '</div>' + dayPlant(d) + '</div>';
   }
