@@ -386,7 +386,7 @@ SCREENS.dash = function () {
   var pre = y < 2027, left = Math.round((new Date(2027, 0, 1) - new Date(y, d.getMonth(), d.getDate())) / 864e5);
   var yearGoalsSet = L.all('goals').filter(function (g) { return g.horizon === 'Year'; }).length;
   // 23/12 Leia: hero + Today block taken from Leia's Planner (garden, intention, coming up, agenda, habit cards). Banner stays on top.
-  var h = '<section class="yhero tdh"><div class="yban" role="img" aria-label="Leia\'s journey 2027"></div>' + tdHero(greet, dateTxt, pre, left, dayN, daysIn) + '</section>' + tdBlock();
+  var h = '<section class="yhero tdh">' + tdHero(greet, dateTxt, pre, left, dayN, daysIn) + '</section>' + tdBlock();
   h += '<div class="dash">';
   widgetOrder().forEach(function (w) { if (w.on && WID[w.k]) { var x = WID[w.k](); if (x) h += x; } });
   h += '</div><p class="center mt"><a href="#/settings" class="mut sm">Customize dashboard</a></p>';
