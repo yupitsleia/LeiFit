@@ -80,6 +80,7 @@ C.tasks = { label: 'Tasks', one: 'Task', title: 'name', quick: ['due', 'cat'],
     { k: 'name', l: 'Task', req: true },
     { k: 'due', l: 'Due', t: 'date' },
     { k: 'cat', l: 'Category', t: 'select', o: ['Work', 'Home', 'Personal'] },
+    { k: 'color', l: 'Calendar colour', t: 'swatch', o: function () { return L.HPAL; } },
     { k: 'pri', l: 'Priority', t: 'select', o: P, def: 'Medium' },
     { k: 'status', l: 'Status', t: 'select', o: ['To Do', 'In Progress', 'Done', 'Cancelled'], def: 'To Do' },
     { k: 'area', l: 'Area', t: 'ref', r: 'areas' },
@@ -115,7 +116,7 @@ L.setTaskDone = function (r, v) { r.status = v ? 'Done' : 'To Do'; r.doneAt = v 
 
 C.events = { label: 'Events', one: 'Event', title: 'name', views: ['list', 'calendar'], date: 'date',
   fields: [
-    { k: 'name', l: 'Event', req: true }, { k: 'date', l: 'Date', t: 'date', def: L.today, req: true }, { k: 'time', l: 'Time', t: 'time' },
+    { k: 'name', l: 'Event', req: true }, { k: 'date', l: 'Date', t: 'date', def: L.today, req: true }, { k: 'time', l: 'Time', t: 'time' }, { k: 'color', l: 'Colour', t: 'swatch', o: function () { return L.HPAL; } },
     { k: 'end', l: 'End date', t: 'date' }, { k: 'place', l: 'Location' }, { k: 'area', l: 'Area', t: 'ref', r: 'areas' }, { k: 'note', l: 'Notes', t: 'long', rows: 2 }
   ],
   sort: function (a, b) { return String(a.date).localeCompare(b.date) || String(a.time || '').localeCompare(b.time || ''); },

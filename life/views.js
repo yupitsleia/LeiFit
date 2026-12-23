@@ -799,11 +799,12 @@ PLAN.week0 = function () {
 };
 L.acts.wk = function (el) { var n = +el.dataset.n; L.vs.week.mon = n === 0 ? L.monday() : L.addDays(L.vs.week.mon, n); L.render(); };
 
+function evCol(x) { if (!x.color) return ''; if (x.color === 'Espresso') return ' style="background:var(--esp);color:var(--ivory)"'; return ' style="background:' + (/^#/.test(x.color) ? hexTint(x.color, 0.35) : L.hc(x.color).sw) + '"'; }
 PLAN.month = function () {
   var vs = L.vs.month = L.vs.month || { month: L.monthKey() }, mk = vs.month;
   var items = {}; var add = function (d, html) { if (d && d.slice(0, 7) === mk) (items[d] = items[d] || []).push(html); };
-  L.all('tasks').forEach(function (x) { if (x.status !== 'Cancelled') add(x.due, '<a class="ev ' + (x.status === 'Done' ? 'done' : '') + ' p' + (x.pri || '') + '" data-act="open" data-c="tasks" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>'); });
-  L.all('events').forEach(function (x) { add(x.date, '<a class="ev evn" data-act="open" data-c="events" data-id="' + esc(x.id) + '">' + (x.time ? x.time + ' ' : '') + esc(x.name) + '</a>'); });
+  L.all('tasks').forEach(function (x) { if (x.status !== 'Cancelled') add(x.due, '<a class="ev ' + (x.status === 'Done' ? 'done' : '') + ' p' + (x.pri || '') + '"' + evCol(x) + ' data-act="open" data-c="tasks" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>'); });
+  L.all('events').forEach(function (x) { add(x.date, '<a class="ev evn"' + evCol(x) + ' data-act="open" data-c="events" data-id="' + esc(x.id) + '">' + (x.time ? x.time + ' ' : '') + esc(x.name) + '</a>'); });
   // deadlines from all modules (not limited to future)
   [['projects', 'deadline'], ['goals', 'target'], ['fprojects', 'deadline'], ['pprojects', 'deadline'], ['adocs', 'expiry'], ['subs', 'renew'], ['hevents', 'date'], ['trips', 'start'], ['courses', 'target']].forEach(function (p) { L.all(p[0]).forEach(function (x) { add(x[p[1]], '<a class="ev dl" data-act="open" data-c="' + p[0] + '" data-id="' + esc(x.id) + '">◆ ' + esc(L.titleOf(p[0], x)) + '</a>'); }); });
   L.all('dates').forEach(function (x) { var d = x.yearly && x.date ? mk.slice(0, 4) + x.date.slice(4) : x.date; add(d, '<a class="ev dl" data-act="open" data-c="dates" data-id="' + esc(x.id) + '">♥ ' + esc(x.name) + '</a>'); });
@@ -1904,17 +1905,18 @@ function pfTimeline(ph) {
   }).join('') + '</div>';
 }
 // 23/12 Leia: tap a day in Planner > Month to add a task or event on that day (one line + Enter)
+var DCOL = { k: 'color', t: 'swatch', o: function () { return L.HPAL; } };
 L.dayAdd = function (d, kind) {
   kind = kind || 'task';
   var w = new Date(d + 'T00:00:00'), DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var m = L.modal('<h3>' + DN[w.getDay()] + ' ' + L.fdate(d) + '</h3><div class="seg dseg" role="tablist"><button type="button" data-k="task">Task</button><button type="button" data-k="event">Event</button></div>' +
-    '<form class="dadd"><input class="dname" aria-label="Name"><input class="dtime" type="time" aria-label="Time"><div class="row end dbtn"><button type="button" class="btn ghost sm dmore">More details</button><button class="btn">Add</button></div></form>');
-  var el = m.el, nm = el.querySelector('.dname'), tm = el.querySelector('.dtime');
+    '<form class="dadd"><input class="dname" aria-label="Name"><input class="dtime" type="time" aria-label="Time"><div class="dcol"><small class="mut">Colour</small>' + L.inputFor(DCOL, '') + '</div><div class="row end dbtn"><button type="button" class="btn ghost sm dmore">More details</button><button class="btn">Add</button></div></form>');
+  var el = m.el, nm = el.querySelector('.dname'), tm = el.querySelector('.dtime'), col = function () { return L.readInput(DCOL, el.querySelector('#f_color')) || ''; };
   function set(k) { kind = k; Array.prototype.forEach.call(el.querySelectorAll('.dseg button'), function (b) { b.classList.toggle('on', b.dataset.k === k); b.setAttribute('aria-selected', b.dataset.k === k); }); tm.style.display = k === 'event' ? '' : 'none'; nm.setAttribute('aria-label', k === 'event' ? 'Event name' : 'Task name'); nm.focus(); }
   Array.prototype.forEach.call(el.querySelectorAll('.dseg button'), function (b) { b.addEventListener('click', function () { set(b.dataset.k); }); });
   function rec() {
-    var v = nm.value.trim(); if (kind === 'event') return { c: 'events', r: { name: v, date: d, time: tm.value || '' } };
-    var r = L.parseTask(v), o = { status: 'To Do', repeat: 'None', name: r.name || v, pri: r.pri, due: d }; if (r.area) o.area = r.area; if (r.cat) o.cat = r.cat; return { c: 'tasks', r: o };
+    var v = nm.value.trim(); if (kind === 'event') return { c: 'events', r: { name: v, date: d, time: tm.value || '', color: col() } };
+    var r = L.parseTask(v), o = { status: 'To Do', repeat: 'None', name: r.name || v, pri: r.pri, due: d, color: col() }; if (r.area) o.area = r.area; if (r.cat) o.cat = r.cat; return { c: 'tasks', r: o };
   }
   el.querySelector('.dadd').addEventListener('submit', function (e) { e.preventDefault(); if (!nm.value.trim()) { nm.focus(); return; } var x = rec(); m.close(); L.save(x.c, x.r); L.flash((kind === 'event' ? 'Event' : 'Task') + ' added · ' + L.fdate(d)); });
   el.querySelector('.dmore').addEventListener('click', function () { var x = rec(); m.close(); if (!x.r.name) delete x.r.name; L.form(x.c, null, x.r); });

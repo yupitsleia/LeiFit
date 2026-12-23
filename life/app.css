@@ -1114,3 +1114,4 @@ a.snapc:hover{background:var(--hover)}
 .dseg{margin:2px 0 12px}
 .dadd{display:flex;flex-direction:column;gap:10px}.dadd .dtime{max-width:160px}
 .dbtn{gap:8px;margin-top:4px}
+.dcol{display:flex;flex-direction:column;gap:2px}.dcol .swatches{padding:0}
