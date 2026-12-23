@@ -253,21 +253,33 @@ function dayPlant(d) {
   if (!ts.length) return '<figure class="plant dayp none" aria-label="No tasks this day"><svg viewBox="0 0 120 120" aria-hidden="true"><path class="soil" d="M16 104 C30 96 90 96 104 104 L104 108 C90 112 30 112 16 108Z"/></svg></figure>';
   return plantHtml('D-' + d, dn, ts.length, 'dayp fd' + ((L.parse(d).getDay() + 6) % 7));
 }
-function top3Html(mon, editable, noPlant) {
-  var w = weekTop(mon), items = (w.items || []).slice(0, 3);
-  var setN = items.filter(function (x) { return x && x.t; }).length, doneN = items.filter(function (x) { return x && x.t && x.done; }).length;
-  var h = (noPlant ? '' : '<div class="t3wrap">') + '<ol class="top3">';
-  for (var i = 0; i < 3; i++) {
-    var it = items[i] || { t: '' };
-    h += '<li class="' + (it.done ? 'done' : '') + '"><input type="checkbox" data-act="t3tick" data-w="' + mon + '" data-i="' + i + '"' + (it.done ? ' checked' : '') + (it.t ? '' : ' disabled') + '><input class="t3" data-w="' + mon + '" data-i="' + i + '" value="' + esc(it.t) + '" placeholder="Priority ' + (i + 1) + '"></li>';
-  }
-  return h + '</ol>' + (noPlant ? '' : plantHtml(mon, doneN, setN) + '</div>');
+// 23/12 Leia: "Week goals" = as many as she wants (was a fixed Top 3). Same data (coll weekly, items [{t, done}]).
+function wgRow(mon, it, i) {
+  return '<li class="' + (it.done ? 'done' : '') + '"><input type="checkbox" data-act="t3tick" data-w="' + mon + '" data-i="' + i + '"' + (it.done ? ' checked' : '') + (it.t ? '' : ' disabled') + ' aria-label="Done"><input class="t3" data-w="' + mon + '" data-i="' + i + '" value="' + esc(it.t) + '" aria-label="Week goal"><button class="t3x" data-act="t3del" data-w="' + mon + '" data-i="' + i + '" title="Remove" aria-label="Remove goal">×</button></li>';
 }
-L.acts.t3tick = function (el, e) { e.stopPropagation(); var w = weekTop(el.dataset.w); w.items = w.items || []; var it = w.items[+el.dataset.i] || { t: '' }; it.done = el.checked; w.items[+el.dataset.i] = it; L.save('weekly', w); };
+function top3Html(mon, editable, noPlant) {
+  var w = weekTop(mon), items = (w.items || []).filter(function (x) { return x && x.t; });
+  var setN = items.length, doneN = items.filter(function (x) { return x.done; }).length;
+  var h = (noPlant ? '' : '<div class="t3wrap">') + '<div class="wgl"><ol class="top3 wg" data-w="' + mon + '">' + items.map(function (it, i) { return wgRow(mon, it, i); }).join('') + '</ol>' +
+    '<button class="btn ghost sm wgadd" data-act="t3add" data-w="' + mon + '">+ Goal</button></div>';
+  return h + (noPlant ? '' : plantHtml(mon, doneN, setN) + '</div>');
+}
+function wgClean(w) { w.items = (w.items || []).filter(function (x) { return x && x.t; }); return w; }
+L.acts.t3add = function (el) {
+  var ol = el.parentNode.querySelector('ol.wg'), i = ol.children.length, d = document.createElement('div');
+  d.innerHTML = wgRow(el.dataset.w, { t: '' }, i); var li = d.firstChild; ol.appendChild(li); li.querySelector('.t3').focus();
+};
+L.acts.t3del = function (el, e) { e.stopPropagation(); var w = wgClean(weekTop(el.dataset.w)); w.items.splice(+el.dataset.i, 1); L.save('weekly', w, true); L.render(); };
+L.acts.t3tick = function (el, e) { e.stopPropagation(); var w = wgClean(weekTop(el.dataset.w)); var it = w.items[+el.dataset.i]; if (!it) return; it.done = el.checked; L.save('weekly', w); };
 document.addEventListener('change', function (e) {
   if (!e.target.classList || !e.target.classList.contains('t3')) return;
-  var w = weekTop(e.target.dataset.w); w.items = w.items || []; var i = +e.target.dataset.i; while (w.items.length <= i) w.items.push({ t: '' });
-  w.items[i].t = e.target.value.trim(); L.save('weekly', w, true); var cb = e.target.parentNode.querySelector('input[type=checkbox]'); if (cb) cb.disabled = !w.items[i].t; L.flash('Saved');
+  var w = wgClean(weekTop(e.target.dataset.w)), i = +e.target.dataset.i, v = e.target.value.trim();
+  if (i < w.items.length) { if (v) w.items[i].t = v; else w.items.splice(i, 1); } else if (v) w.items.push({ t: v });
+  L.save('weekly', w, true); L.flash('Saved'); if (!v) L.render(); else { var cb = e.target.parentNode.querySelector('input[type=checkbox]'); if (cb) cb.disabled = false; }
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Enter' || !e.target.classList || !e.target.classList.contains('t3')) return;
+  e.preventDefault(); var wrap = e.target.closest('.wgl'); e.target.blur(); if (e.target.value.trim() && wrap) { var b = wrap.querySelector('.wgadd'); if (b) setTimeout(function () { L.acts.t3add(b); }, 30); }
 });
 
 function upcoming(days) {
@@ -301,7 +313,7 @@ var SCREENS = {};
 /* 2026-12-20 slimmed (Leia): one path per day. Month priorities live in the hero. */
 /* 2026-12-21 design council (Leia): Next move merged into Today, garden moved to the week card, order Today → Week → Progress → Money. */
 /* 21/12 bento overview (Leia's Instagram reference: today list, ring, check-in, habit dots, life-balance wheel, feel words). Layout copied, not colours. */
-var WIDGETS = [['checkin', 'Daily check-in'], ['wheel', 'Life balance'], ['top3', 'This week: Top 3 + flowers'], ['feels', 'How 2027 feels'], ['review', 'Weekly review reminder'], ['board', 'My progress: this month vs last'], ['snapshot', 'Reading & coming up'], ['vision', 'Vision board'], ['goals', 'Active goals'], ['projects', 'Project overview']];
+var WIDGETS = [['checkin', 'Daily check-in'], ['wheel', 'Life balance'], ['top3', 'This week: goals + flowers'], ['feels', 'How 2027 feels'], ['review', 'Weekly review reminder'], ['board', 'My progress: this month vs last'], ['snapshot', 'Reading & coming up'], ['vision', 'Vision board'], ['goals', 'Active goals'], ['projects', 'Project overview']];
 var WID_OFF = { goals: 1, projects: 1 };
 L.WIDGETS = WIDGETS;
 function widgetOrder() { var s = L.settings().widgets; var all = WIDGETS.map(function (w) { return w[0]; }); if (!s || !L.settings().dashV4) return all.map(function (k) { return { k: k, on: !WID_OFF[k] }; }); var seen = {}; var out = s.filter(function (x) { if (all.indexOf(x.k) < 0 || seen[x.k]) return false; seen[x.k] = 1; return true; }); all.forEach(function (k, i) { if (!seen[k]) out.splice(Math.min(i, out.length), 0, { k: k, on: !WID_OFF[k] }); }); return out; }
@@ -597,9 +609,9 @@ WID.nextmove = function () {
     h += '<h2>' + esc(x.name) + '</h2><p class="sm">' + (x.area ? L.chip(L.refName('areas', x.area)) + ' ' : '') + (g ? 'For: ' + esc(g.name) : x.project ? 'Project: ' + esc(L.refName('projects', x.project)) : '') + (x.est ? ' · ' + x.est + ' min' : '') + ' · ' + L.dueHtml(x.due || L.today(), false) + '</p>';
     h += '<div class="row wrap"><button class="btn" data-act="mvdone" data-id="' + esc(x.id) + '">Mark done</button><button class="btn ghost" data-act="mvlater" data-id="' + esc(x.id) + '">Later</button><button class="btn ghost" data-act="open" data-c="tasks" data-id="' + esc(x.id) + '">Open</button></div><p class="sm mut mt">One move at a time. Tick it and every bar moves.</p>';
   } else if (top) {
-    h += '<h2>' + esc(top.t) + '</h2><p class="sm">From this week\'s Top 3. Nothing urgent is due, so this is the best use of your time.</p><div class="row"><button class="btn" data-act="new" data-c="tasks" data-preset=\'' + esc(JSON.stringify({ name: top.t, due: L.today(), pri: 'High' })) + '\'>Plan it for today</button></div>';
+    h += '<h2>' + esc(top.t) + '</h2><p class="sm">From this week\'s goals. Nothing urgent is due, so this is the best use of your time.</p><div class="row"><button class="btn" data-act="new" data-c="tasks" data-preset=\'' + esc(JSON.stringify({ name: top.t, due: L.today(), pri: 'High' })) + '\'>Plan it for today</button></div>';
   } else {
-    h += '<h2>Nothing urgent.</h2><p class="sm">Set this week\'s Top 3 or add a task for today.</p><div class="row"><button class="btn" data-act="new" data-c="tasks" data-preset=\'{"due":"' + L.today() + '"}\'>+ Task</button></div>';
+    h += '<h2>Nothing urgent.</h2><p class="sm">Set this week\'s goals or add a task for today.</p><div class="row"><button class="btn" data-act="new" data-c="tasks" data-preset=\'{"due":"' + L.today() + '"}\'>+ Task</button></div>';
   }
   return h + '</section>';
 };
@@ -766,7 +778,7 @@ PLAN.oldToday = function () {
   h += '<section class="card"><div class="ch"><h3>Schedule</h3><button class="btn ghost sm" data-act="new" data-c="events" data-preset=\'{"date":"' + d + '"}\'>+ Event</button></div>' + (ev.length ? ev.map(function (e) { return '<a class="evt" data-act="open" data-c="events" data-id="' + esc(e.id) + '">' + (e.time ? '<b>' + e.time + '</b> ' : '') + esc(e.name) + (e.place ? ' <small>· ' + esc(e.place) + '</small>' : '') + '</a>'; }).join('') : '<p class="mut sm">No events.</p>') + '</section>';
   h += '</div><div>';
   h += '<section class="card"><div class="ch"><h3>Habits</h3></div>' + habitsHtml(d) + '</section>';
-  h += '<section class="card"><div class="ch"><h3>Week Top 3</h3></div>' + top3Html(L.monday(d)) + '</section>';
+  h += '<section class="card"><div class="ch"><h3>Week goals</h3></div>' + top3Html(L.monday(d)) + '</section>';
   var dn = (L.get('meta', 'daynotes') || { id: 'daynotes', n: {} }).n || {};
   h += '<section class="card"><div class="ch"><h3>Quick notes</h3></div><textarea id="dayNote" rows="4" placeholder="Scratchpad for this day…">' + esc(dn[d] || '') + '</textarea></section>';
   var j = L.all('journal').filter(function (x) { return x.date === d; })[0];
@@ -792,7 +804,8 @@ PLAN.week0 = function () {
   var done = L.all('tasks').filter(function (x) { return x.status === 'Done' && x.doneAt >= mon && x.doneAt <= sun; }).length;
   var hp = habitPct(mon, t < sun ? (t < mon ? mon : t) : sun);
   var spent = L.sum(L.all('expense').filter(function (x) { return x.date >= mon && x.date <= sun; }), function (x) { return L.toVnd(x.amount, x.cur); });
-  // 23/12 Leia removed Week Top 3 + Week summary from the Week page (Top 3 data kept; Review link lives in End of week)
+  // 23/12 Leia removed Week Top 3 + Week summary; then asked for Week goals back with no fixed count
+  h += '<section class="card wgc"><div class="ch"><h3>Week goals</h3></div>' + top3Html(mon, true, true) + '</section>';
   h += '<div class="week">';
   for (var i = 0; i < 7; i++) {
     var d = L.addDays(mon, i), dt = tasks.filter(function (x) { return x.due === d; }).sort(C.tasks.sort), ev = L.all('events').filter(function (x) { return x.date === d; }).sort(C.events.sort);
@@ -1306,7 +1319,7 @@ function weeklyReview(mon) {
   h += '<div class="fld wide"><span>4. Area check-ins</span>' + (areas.length ? areas.map(function (a) { var v = ac[a.id] || {}; return '<div class="acheck"><b>' + esc(a.name) + '</b><span>' + esc(a.check) + '</span><div class="seg sm" data-ac="' + esc(a.id) + '">' + ['Yes', 'A bit', 'No'].map(function (o) { return '<button type="button" class="' + (v.a === o ? 'on' : '') + '">' + o + '</button>'; }).join('') + '</div></div>'; }).join('') : '<p class="mut sm">Add a weekly check-in question to your areas (e.g. Family: "Did I call Mom?") (Career → Projects → Areas).</p>') + '</div>';
   h += q('drop', '5. What will I stop or drop next week?', '', 2);
   var nmon = L.addDays(mon, 7);
-  h += '<div class="fld wide"><span>6. Next week\'s Top 3 (' + L.dm(nmon) + ')</span>' + top3Html(nmon, false, true) + '</div>';
+  h += '<div class="fld wide"><span>6. Next week\'s goals (' + L.dm(nmon) + ')</span>' + top3Html(nmon, false, true) + '</div>';
   h += '<label class="fld"><span>How was the week overall?</span><div class="rate" id="rvRate" data-v="' + (r.rate || 0) + '">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-n="' + n + '" class="' + (n <= (r.rate || 0) ? 'on' : '') + '">★</button>'; }).join('') + '</div></label>';
   h += '</div><div class="row end mt"><button class="btn" data-act="saverv" data-id="' + id + '">Save review</button></div></section>';
   L.after = function () { bindReview(); };

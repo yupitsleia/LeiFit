@@ -1140,3 +1140,12 @@ a.snapc:hover{background:var(--hover)}
 .swatches.emojis input.emo{width:44px;height:30px;min-height:0;padding:0;text-align:center;font-size:15px;border-radius:var(--r-pill)}
 
 .pboard .pbg.one{display:none}.pboard .ptiles{margin-bottom:4px}
+/* 23/12 Week goals (any number) */
+.wgc{margin-bottom:14px}
+.top3.wg .t3{flex:1;min-width:0;border-style:solid;border-color:transparent;background:transparent}
+.top3.wg .t3:hover,.top3.wg .t3:focus{border-color:var(--line);background:var(--paperwhite)}
+.t3x{border:0;background:none;color:var(--mut);font-size:18px;line-height:1;padding:4px 6px;cursor:pointer;opacity:0;transition:opacity .15s}
+.top3 li:hover .t3x,.t3x:focus-visible{opacity:1}.t3x:hover{color:var(--acc)}
+@media (hover:none){.t3x{opacity:.6}}
+.wgl .wgadd{margin-top:2px}
+.top3.wg li.done .t3{color:var(--done-ink);background:var(--done-bg)}

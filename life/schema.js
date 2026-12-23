@@ -494,7 +494,7 @@ C.journal = { label: 'Journal', one: 'Journal entry', title: 'title', titleFn: f
 };
 
 /* ---------- reviews & weekly top 3 (custom screens) ---------- */
-C.weekly = { label: 'Weekly Top 3', one: 'Week', title: 'id', fields: [] };
+C.weekly = { label: 'Week goals', one: 'Week', title: 'id', fields: [] };
 C.reviews = { label: 'Reviews', one: 'Review', title: 'id', fields: [] };
 C.habitlog = { label: 'Habit log', one: 'Day', title: 'id', fields: [] };
 C.meta = { label: 'Settings', one: 'Setting', title: 'id', fields: [] };
