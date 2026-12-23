@@ -299,12 +299,76 @@ var SCREENS = {};
 /* 2026-12-20 slimmed (Leia): one path per day. Month priorities live in the hero. */
 /* 2026-12-21 design council (Leia): Next move merged into Today, garden moved to the week card, order Today → Week → Progress → Money. */
 /* 21/12 bento overview (Leia's Instagram reference: today list, ring, check-in, habit dots, life-balance wheel, feel words). Layout copied, not colours. */
-var WIDGETS = [['today', 'Today: tasks, habits, events'], ['goals27', '2027 goals ring'], ['checkin', 'Daily check-in'], ['wheel', 'Life balance'], ['top3', 'This week: Top 3 + flowers'], ['habitdots', 'Habits this month'], ['feels', 'How 2027 feels'], ['review', 'Weekly review reminder'], ['board', 'My progress: this month vs last'], ['snapshot', 'Reading & coming up'], ['vision', 'Vision board'], ['goals', 'Active goals'], ['projects', 'Project overview']];
+var WIDGETS = [['goals27', '2027 goals ring'], ['checkin', 'Daily check-in'], ['wheel', 'Life balance'], ['top3', 'This week: Top 3 + flowers'], ['feels', 'How 2027 feels'], ['review', 'Weekly review reminder'], ['board', 'My progress: this month vs last'], ['snapshot', 'Reading & coming up'], ['vision', 'Vision board'], ['goals', 'Active goals'], ['projects', 'Project overview']];
 var WID_OFF = { goals: 1, projects: 1 };
 L.WIDGETS = WIDGETS;
 function widgetOrder() { var s = L.settings().widgets; var all = WIDGETS.map(function (w) { return w[0]; }); if (!s || !L.settings().dashV4) return all.map(function (k) { return { k: k, on: !WID_OFF[k] }; }); var seen = {}; var out = s.filter(function (x) { if (all.indexOf(x.k) < 0 || seen[x.k]) return false; seen[x.k] = 1; return true; }); all.forEach(function (k, i) { if (!seen[k]) out.splice(Math.min(i, out.length), 0, { k: k, on: !WID_OFF[k] }); }); return out; }
 L.widgetOrder = widgetOrder;
 
+
+/* ---------- 23/12 Today block from Leia's Planner ---------- */
+var TD_TONE = { Sky: 'var(--sky)', Rose: 'var(--pink)', Pink: 'var(--pink)', Butter: 'var(--butter)', Green: 'var(--leaf)', Espresso: 'rgba(var(--esp-rgb),.55)' };
+var TD_TINT = { Sky: 'var(--sky-tint)', Rose: 'var(--rose-tint)', Pink: 'var(--rose-tint)', Butter: 'var(--butter-tint)', Green: 'var(--leaf-tint)', Espresso: 'var(--espresso-tint)' };
+var TD_COLS = ['Sky', 'Rose', 'Butter', 'Green'];
+function tdCol(x, i) { return x.color && TD_TONE[x.color] ? x.color : TD_COLS[i % TD_COLS.length]; }
+function tdStats(t) {
+  var hs = habitsFor(t), lg = hlog(t).done || {}, hd = hs.filter(function (x) { return lg[x.id]; }).length;
+  var ts = L.all('tasks').filter(function (x) { return x.due === t && x.status !== 'Cancelled'; }), td = ts.filter(function (x) { return x.status === 'Done'; }).length;
+  return { hd: hd, hn: hs.length, td: td, tn: ts.length, done: hd + td, total: hs.length + ts.length };
+}
+function tdRing(p, size, label) {
+  var r = size / 2 - 9, c = 2 * Math.PI * r; p = L.clamp(Math.round(p || 0), 0, 100);
+  return '<div class="tdring" style="width:' + size + 'px;height:' + size + 'px" role="img" aria-label="' + p + '% of today done"><svg viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="var(--ptrack)" stroke-width="10"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="var(--pfill)" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (c * p / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg><b>' + p + '<i>%</i></b><small>' + label + '</small></div>';
+}
+function tdScene(n) {
+  var s = '<svg class="tdscene" viewBox="0 0 360 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="tdsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky-tint)"/><stop offset="1" style="stop-color:var(--ivory)"/></linearGradient></defs><rect width="360" height="200" fill="url(#tdsky)"/><circle cx="54" cy="52" r="24" fill="var(--butter)" opacity=".9"/><g fill="var(--white)" opacity=".9"><ellipse cx="110" cy="44" rx="26" ry="9"/><ellipse cx="128" cy="38" rx="16" ry="10"/><ellipse cx="206" cy="28" rx="20" ry="7"/></g><path d="M0 150 Q90 112 180 140 T360 128 V200 H0Z" fill="var(--leaf-tint)"/><path d="M0 170 Q120 140 240 166 T360 160 V200 H0Z" fill="var(--leaf)"/>';
+  var cols = ['var(--pink)', 'var(--sky)', 'var(--butter)', 'var(--white)'];
+  for (var i = 0; i < Math.min(n, 12); i++) {
+    var x = 24 + i * 28 + (i % 2) * 6, y = 176 - (i % 3) * 6, c = cols[i % cols.length];
+    s += '<path d="M' + x + ' ' + (y + 18) + ' V' + y + '" stroke="var(--stem)" stroke-width="2"/>';
+    for (var k = 0; k < 5; k++) { var a = k * 72 * Math.PI / 180; s += '<circle cx="' + (x + 5 * Math.cos(a)).toFixed(1) + '" cy="' + (y + 5 * Math.sin(a)).toFixed(1) + '" r="4" fill="' + c + '"/>'; }
+    s += '<circle cx="' + x + '" cy="' + y + '" r="2.6" fill="var(--butter)"/>';
+  }
+  return s + '</svg>';
+}
+function tdFlower(st, col) {
+  var stage = st >= 7 ? 3 : st >= 3 ? 2 : st >= 1 ? 1 : 0, pc = TD_TONE[col] || TD_TONE.Sky;
+  var s = '<svg class="tdflw s' + stage + '" viewBox="0 0 40 56" aria-hidden="true">';
+  if (!stage) return s + '<ellipse cx="20" cy="50" rx="5" ry="3.5" fill="rgba(var(--esp-rgb),.35)"/></svg>';
+  var top = stage === 1 ? 38 : stage === 2 ? 24 : 18;
+  s += '<path d="M20 54 V' + top + '" stroke="var(--stem)" stroke-width="2.4" stroke-linecap="round"/><path d="M20 46 C12 44 10 38 11 35 C16 36 20 40 20 46Z" fill="var(--leafy)"/>';
+  if (stage >= 2) s += '<path d="M20 40 C28 38 30 32 29 29 C24 30 20 34 20 40Z" fill="var(--leafy)"/>';
+  if (stage === 2) s += '<ellipse cx="20" cy="' + (top - 4) + '" rx="5" ry="7" fill="' + pc + '"/>';
+  if (stage === 3) { for (var i = 0; i < 6; i++) { var a = i * 60 * Math.PI / 180; s += '<circle cx="' + (20 + 8 * Math.cos(a)).toFixed(1) + '" cy="' + (top - 4 + 8 * Math.sin(a)).toFixed(1) + '" r="6" fill="' + pc + '"/>'; } s += '<circle cx="20" cy="' + (top - 4) + '" r="4.5" fill="var(--butter)" stroke="rgba(var(--esp-rgb),.25)"/>'; }
+  return s + '</svg>';
+}
+function tdHero(greet, dateTxt, pre, left, dayN, daysIn) {
+  var t = L.today(), st = tdStats(t), p = st.total ? 100 * st.done / st.total : 0, day = L.get('days', t) || {};
+  var chips = (pre ? '<span class="tdchip">' + left + ' day' + (left === 1 ? '' : 's') + ' to 2027</span>' : '<span class="tdchip">Day ' + dayN + ' of ' + daysIn + '</span>') + '<span class="tdchip">' + st.done + ' of ' + st.total + ' done</span>';
+  return '<div class="tdhero"><div class="tdtext"><h1>' + greet + ',<br>Leia</h1><p class="tddate">' + dateTxt + '</p><div class="tdchips">' + chips + '</div><label class="tdint"><small>Today’s intention</small><input class="tdintent" data-d="' + t + '" value="' + esc(day.intention || '') + '" placeholder="One thing that would make today good" maxlength="120"></label></div><div class="tdart">' + tdScene(st.hd) + '<div class="tdringw">' + tdRing(p, 112, 'of today') + '</div></div></div>';
+}
+function tdRel(d) { var n = L.daysBetween(L.today(), d); return n < 0 ? '<span class="tdp late">Late</span>' : n === 0 ? '<span class="tdp now">Today</span>' : n === 1 ? '<span class="tdp">Tomorrow</span>' : '<span class="tdp">in ' + n + ' days</span>'; }
+function tdBlock() {
+  var t = L.today(), st = tdStats(t);
+  var up = upcoming(30).filter(function (x) { return !(x.c === 'tasks' && x.d === t); }).slice(0, 6);
+  var cu = up.length ? '<ul class="tdlist">' + up.map(function (x) { return '<li><i></i><a data-act="open" data-c="' + x.c + '" data-id="' + esc(x.id) + '">' + esc(x.label) + '</a>' + tdRel(x.d) + '<span class="mut sm">' + L.fdate(x.d) + '</span></li>'; }).join('') + '</ul>' : '<p class="empty">Nothing in the next 30 days. <a href="#" data-act="new" data-c="events">+ Event</a></p>';
+  var h = '<div class="tdgrid"><section class="card"><div class="ch"><h3>Coming up</h3><a href="#/plan/month" class="more">See all →</a></div>' + cu + '</section>';
+  var ev = L.all('events').filter(function (x) { return x.date === t; }).sort(function (a, b) { return String(a.time || '').localeCompare(String(b.time || '')); });
+  var ts = L.all('tasks').filter(function (x) { return x.status !== 'Cancelled' && (x.due === t || (x.due && x.due < t && x.status !== 'Done')); }).sort(C.tasks.sort);
+  var rows = ev.map(function (e) { return '<div class="tdrow ev"><span class="dot"></span><a data-act="open" data-c="events" data-id="' + esc(e.id) + '">' + esc(e.name) + '</a>' + (e.time ? '<span class="tm">' + esc(e.time) + '</span>' : '') + '</div>'; }).join('') + ts.map(function (x) {
+    var dn = x.status === 'Done';
+    return '<div class="tdrow' + (dn ? ' done' : '') + '"><input type="checkbox" data-act="tick" data-c="tasks" data-id="' + esc(x.id) + '"' + (dn ? ' checked' : '') + ' aria-label="Done"><a data-act="open" data-c="tasks" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>' + (x.due < t ? '<span class="tdp late">Late</span>' : '') + (x.cat ? '<span class="tdcat k-' + esc(String(x.cat).toLowerCase()) + '">' + esc(x.cat) + '</span>' : '') + '</div>';
+  }).join('');
+  h += '<section class="card tdag"><div class="ch"><h3>Agenda & to-do</h3><span class="mut sm">' + st.td + ' of ' + st.tn + ' done</span><a href="#/plan/week" class="more">Week →</a></div>' + rows + L.qaddHtml({ due: t }) + '</section></div>';
+  var hs = habitsFor(t), lg = hlog(t).done || {};
+  h += '<section class="card tdhabs"><div class="ch"><h3>Today’s habits</h3><span class="mut sm">' + st.hd + ' of ' + st.hn + ' done</span><a href="#/plan/habits" class="more">Tracker →</a></div>';
+  h += hs.length ? '<div class="tdhgrid">' + hs.map(function (x, i) {
+    var on = !!lg[x.id], s = streakOf(x), col = tdCol(x, i);
+    return '<button class="tdhc' + (on ? ' on' : '') + '" style="--hc:' + TD_TONE[col] + ';--ht:' + TD_TINT[col] + '" data-act="hday" data-d="' + t + '" data-id="' + esc(x.id) + '" aria-pressed="' + on + '"><span class="hic">' + esc(x.icon || '✿') + '</span><span class="hck" aria-hidden="true">' + (on ? '✓' : '') + '</span><b>' + esc(x.name) + '</b><small>' + (s ? s + ' day streak' : 'Start today') + '</small>' + tdFlower(s, col) + '</button>';
+  }).join('') + '</div>' : '<p class="empty">No habits for today. <a href="#/plan/habits">Set up your habits</a></p>';
+  return h + '</section>';
+}
+document.addEventListener('change', function (e) { var el = e.target; if (el.classList && el.classList.contains('tdintent')) { var d = L.get('days', el.dataset.d) || { id: el.dataset.d }; d.intention = el.value.trim(); L.save('days', d, true); L.flash('Saved'); } });
 SCREENS.vision = function () { return PLAN.vision(); };
 SCREENS.dash = function () {
   var d = new Date(), y = d.getFullYear(), hr = d.getHours();
@@ -316,15 +380,8 @@ SCREENS.dash = function () {
   var dateTxt = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()] + ', ' + d.getDate() + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()];
   var pre = y < 2027, left = Math.round((new Date(2027, 0, 1) - new Date(y, d.getMonth(), d.getDate())) / 864e5);
   var yearGoalsSet = L.all('goals').filter(function (g) { return g.horizon === 'Year'; }).length;
-  var h = '<section class="yhero"><div class="yban" role="img" aria-label="Leia\'s journey 2027"></div><div class="ybody"><div class="ytxt">';
-  h += '<p class="ydate">' + greet + ', Leia<b>' + dateTxt + '</b></p>';
-  h += pre ? '<h1>2027 starts in ' + left + ' day' + (left === 1 ? '' : 's') + '.</h1>' : '<h1>This is your ' + y + '.</h1>';
-  var months = 'JFMAMJJASOND'.split(''), track = '<div class="ytrack" role="img" aria-label="' + pct + '% of ' + y + ' has passed"><div class="yfill" style="width:' + pct + '%"></div></div><div class="ymonths" aria-hidden="true">' + months.map(function (m, i) { return '<span class="' + (i === d.getMonth() ? 'on' : '') + '">' + m + '</span>'; }).join('') + '</div>';
-  h += track;
-  h += '<p class="ymeta">' + (pre ? 'Day ' + dayN + ' of ' + daysIn + ' in ' + y + (yearGoalsSet ? '' : ' · <a href="#/plan/goals">Set your 2027 goals</a>') : 'Day ' + dayN + ' of ' + daysIn + ' · ' + weeksLeft + ' weeks left') + (focus.length ? ' · Q' + (pre ? 1 : Math.floor(d.getMonth() / 3) + 1) + ' focus: <b>' + focus.map(function (a) { return esc(a.name); }).join(', ') + '</b>' : '') + '</p>';
-  // 22/12 Leia removed month priorities from the hero (monthSlim kept, unused)
-  var dim = new Date(y, d.getMonth() + 1, 0).getDate();
-  h += '</div>' + yStamp(Math.round(100 * d.getDate() / dim), MONTHS[d.getMonth()], dim - d.getDate()) + '</div></section>';
+  // 23/12 Leia: hero + Today block taken from Leia's Planner (garden, intention, coming up, agenda, habit cards). Banner stays on top.
+  var h = '<section class="yhero tdh"><div class="yban" role="img" aria-label="Leia\'s journey 2027"></div>' + tdHero(greet, dateTxt, pre, left, dayN, daysIn) + '</section>' + tdBlock();
   h += '<div class="dash">';
   widgetOrder().forEach(function (w) { if (w.on && WID[w.k]) { var x = WID[w.k](); if (x) h += x; } });
   h += '</div><p class="center mt"><a href="#/settings" class="mut sm">Customize dashboard</a></p>';
@@ -404,7 +461,7 @@ WID.snapshot = function () {
   var f = ltsInfo(), b = L.latestBody();
   var prog = L.all('books').filter(function (x) { return x.status === 'Reading'; }).slice(0, 1).map(function (x) { return ['books', x]; }).concat(L.all('courses').filter(function (x) { return x.status === 'In Progress'; }).slice(0, 1).map(function (x) { return ['courses', x]; }));
   var jn = L.all('journal').filter(function (x) { return String(x.date).slice(0, 7) === L.monthKey(); }).length;
-  var t = L.today(), up = upcoming(10).filter(function (x) { return !(x.c === 'tasks' && x.d <= t) && !(x.c === 'events' && x.d === t); });
+  var up = []; // 23/12 Coming up lives in the Today block now
   var notes = L.all('notes').length, ideas = L.all('kb').filter(function (x) { return x.cat === 'Inbox'; }).length;
   var cols = (prog.length ? 1 : 0) + (up.length ? 1 : 0); if (!cols && !notes && !ideas) return '';
   var h = '<section class="card w3 snap"><div class="snapg c' + cols + '">';

@@ -124,6 +124,7 @@ C.events = { label: 'Events', one: 'Event', title: 'name', views: ['list', 'cale
 C.habits = { label: 'Habits', one: 'Habit', title: 'name', views: ['list'],
   fields: [
     { k: 'name', l: 'Habit', req: true },
+    { k: 'icon', l: 'Icon (one emoji)', ph: '📖' },
     { k: 'days', l: 'Days', t: 'multi', o: L.DOW, def: function () { return L.DOW.slice(); } },
     { k: 'why', l: 'Why it matters', ph: 'e.g. Strong, not just thin' },
     { k: 'area', l: 'Area', t: 'ref', r: 'areas' },
