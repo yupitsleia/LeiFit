@@ -1149,3 +1149,17 @@ a.snapc:hover{background:var(--hover)}
 @media (hover:none){.t3x{opacity:.6}}
 .wgl .wgadd{margin-top:2px}
 .top3.wg li.done .t3{color:var(--done-ink);background:var(--done-bg)}
+/* 23/12 Week goals stand out: sky card, bigger goals, progress */
+.card.wgc{background:var(--sky-tint);border-color:var(--sky-line);padding:20px 22px}
+.wgc .ch h3{font-size:var(--fs-title)}
+.wgp{margin-left:auto;display:inline-flex;align-items:center;gap:10px;font-size:var(--fs-small);color:var(--sky-ink)}
+.wgp b{font-family:var(--head);font-size:1.05rem}
+.wgp i{display:block;width:120px;height:8px;border-radius:99px;background:var(--paperwhite);overflow:hidden}
+.wgp s{display:block;height:100%;background:var(--sky-ink);border-radius:99px;transition:width .4s}
+.wgc .top3.wg li{background:var(--paperwhite);border-radius:var(--r-md);padding:6px 10px;margin-bottom:8px;border:1px solid var(--sky-line)}
+.wgc .top3.wg li::before{color:var(--sky-ink);width:22px}
+.wgc .top3.wg .t3{font-size:1.05rem;font-weight:600;color:var(--esp);border:0;background:transparent;min-height:34px}
+.wgc .top3.wg li.done{background:var(--done-bg);border-color:var(--done-line)}
+.wgc .top3.wg li.done .t3{color:var(--done-ink);font-weight:500}
+.wgc .wgadd{background:var(--paperwhite)}
+@media (max-width:560px){.wgp i{width:64px}}

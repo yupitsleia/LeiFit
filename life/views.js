@@ -270,7 +270,7 @@ L.acts.t3add = function (el) {
   d.innerHTML = wgRow(el.dataset.w, { t: '' }, i); var li = d.firstChild; ol.appendChild(li); li.querySelector('.t3').focus();
 };
 L.acts.t3del = function (el, e) { e.stopPropagation(); var w = wgClean(weekTop(el.dataset.w)); w.items.splice(+el.dataset.i, 1); L.save('weekly', w, true); L.render(); };
-L.acts.t3tick = function (el, e) { e.stopPropagation(); var w = wgClean(weekTop(el.dataset.w)); var it = w.items[+el.dataset.i]; if (!it) return; it.done = el.checked; L.save('weekly', w); };
+L.acts.t3tick = function (el, e) { e.stopPropagation(); var w = wgClean(weekTop(el.dataset.w)); var it = w.items[+el.dataset.i]; if (!it) return; it.done = el.checked; L.save('weekly', w); if (el.closest('.wgc')) L.render(); };
 document.addEventListener('change', function (e) {
   if (!e.target.classList || !e.target.classList.contains('t3')) return;
   var w = wgClean(weekTop(e.target.dataset.w)), i = +e.target.dataset.i, v = e.target.value.trim();
@@ -805,7 +805,8 @@ PLAN.week0 = function () {
   var hp = habitPct(mon, t < sun ? (t < mon ? mon : t) : sun);
   var spent = L.sum(L.all('expense').filter(function (x) { return x.date >= mon && x.date <= sun; }), function (x) { return L.toVnd(x.amount, x.cur); });
   // 23/12 Leia removed Week Top 3 + Week summary; then asked for Week goals back with no fixed count
-  h += '<section class="card wgc"><div class="ch"><h3>Week goals</h3></div>' + top3Html(mon, true, true) + '</section>';
+  var wgi = (weekTop(mon).items || []).filter(function (x) { return x && x.t; }), wgd = wgi.filter(function (x) { return x.done; }).length;
+  h += '<section class="card wgc"><div class="ch"><h3>Week goals</h3>' + (wgi.length ? '<span class="wgp"><b>' + wgd + '/' + wgi.length + '</b> done<i><s style="width:' + Math.round(100 * wgd / wgi.length) + '%"></s></i></span>' : '') + '</div>' + top3Html(mon, true, true) + '</section>';
   h += '<div class="week">';
   for (var i = 0; i < 7; i++) {
     var d = L.addDays(mon, i), dt = tasks.filter(function (x) { return x.due === d; }).sort(C.tasks.sort), ev = L.all('events').filter(function (x) { return x.date === d; }).sort(C.events.sort);
