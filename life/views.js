@@ -342,29 +342,63 @@ function tdRing(p, size, label) {
 }
 function tdScene(n) {
   var s = '<svg class="tdscene" viewBox="0 0 360 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="tdsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky-tint)"/><stop offset="1" style="stop-color:var(--ivory)"/></linearGradient></defs><rect width="360" height="200" fill="url(#tdsky)"/><circle class="sglow" cx="54" cy="52" r="24" fill="var(--butter)" opacity=".9"/><g fill="var(--white)" opacity=".9"><g class="cl1"><ellipse cx="110" cy="44" rx="26" ry="9"/><ellipse cx="128" cy="38" rx="16" ry="10"/></g><ellipse class="cl2" cx="206" cy="28" rx="20" ry="7"/></g><path d="M0 150 Q90 112 180 140 T360 128 V200 H0Z" fill="var(--leaf-tint)"/><path d="M0 170 Q120 140 240 166 T360 160 V200 H0Z" fill="var(--leaf)"/>';
-  var cols = ['var(--pink)', 'var(--sky)', 'var(--butter)', 'var(--white)'];
+  var cols = ['var(--pink)', 'var(--sky)', 'var(--butter)', 'var(--habit-lavender)'];
   for (var i = 0; i < Math.min(n, 12); i++) {
     var x = 24 + i * 28 + (i % 2) * 6, y = 176 - (i % 3) * 6, c = cols[i % cols.length];
-    s += '<g class="gf" style="--i:' + i + ';transform-origin:' + x + 'px ' + (y + 18) + 'px"><path d="M' + x + ' ' + (y + 18) + ' V' + y + '" stroke="var(--stem)" stroke-width="2"/>';
-    s += '<path d="M' + x + ' ' + (y + 12) + ' q-6 -2 -7 -7 q5 0 7 5z" fill="var(--leafy)"/>';
-    for (var k = 0; k < 5; k++) { var a = (k * 72 - 90) * Math.PI / 180; s += '<ellipse cx="' + (x + 4.6 * Math.cos(a)).toFixed(1) + '" cy="' + (y + 4.6 * Math.sin(a)).toFixed(1) + '" rx="3.4" ry="3.4" fill="' + c + '" stroke="rgba(var(--esp-rgb),.18)" stroke-width=".6"/>'; }
-    s += '<circle cx="' + x + '" cy="' + y + '" r="2.4" fill="var(--butter)" stroke="rgba(var(--esp-rgb),.3)" stroke-width=".6"/></g>';
+    s += '<g class="gf" style="--i:' + i + ';transform-origin:' + x + 'px ' + (y + 18) + 'px"><path d="M' + x + ' ' + (y + 18) + ' V' + y + '" stroke="var(--leafy)" stroke-width="2.2" stroke-linecap="round"/>' + flLeaf(x, y + 12, -150, .55);
+    s += '<g transform="translate(' + x + ' ' + y + ') scale(.62)">' + flHead(FL_KINDS[(i * 3) % FL_KINDS.length], c) + '</g></g>';
   }
   return s + '</svg>';
 }
-function tdFlower(st, col) {
-  // seed → sprout (two leaves) → bud → bloom; drawn with gaps so petals read as petals
-  var stage = st >= 7 ? 3 : st >= 3 ? 2 : st >= 1 ? 1 : 0, pc = L.hc(col).c, ln = 'rgba(var(--esp-rgb),.2)';
+/* 23/12 Leia: flowers redrawn in the style of her reference sheet (flat pastel, soft outline, vein lines, white shine,
+   rounded leaves with veins). Own drawings; petal colour = the habit's colour. Head centred on 0,0, about 24 wide. */
+var FL_KINDS = ['daisy', 'tulip', 'cup', 'forget', 'star', 'rose', 'sun', 'lilac'];
+var FL_LN = 'rgba(var(--esp-rgb),.32)', FL_VEIN = 'rgba(var(--esp-rgb),.26)';
+function flKind(id) { var h = 0, s = String(id || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return FL_KINDS[h % FL_KINDS.length]; }
+function flLeaf(x, y, rot, sc) {
+  return '<g transform="translate(' + x + ' ' + y + ') rotate(' + rot + ') scale(' + (sc || 1) + ')"><path d="M0 0 C3 -5 11 -6 15 -2 C11 3 4 4 0 0Z" fill="var(--leafy)" stroke="var(--stem)" stroke-width=".7"/><path d="M1 -.3 L12.5 -2 M5 -.8 l2 -2.2 M8.5 -1.3 l1.8 -2 M5.5 -.7 l2 1.6 M9 -1.4 l1.7 1.4" stroke="var(--stem)" stroke-width=".6" stroke-linecap="round" fill="none"/></g>';
+}
+function flHead(kind, pc) {
+  var s = '', i, a, sh = '<ellipse cx="-5" cy="-6" rx="1.3" ry="2.4" transform="rotate(30 -5 -6)" fill="#fff" opacity=".75"/>';
+  if (kind === 'daisy') {
+    for (i = 0; i < 5; i++) { a = (i * 72 - 90) * Math.PI / 180; s += '<circle cx="' + (6.6 * Math.cos(a)).toFixed(1) + '" cy="' + (6.6 * Math.sin(a)).toFixed(1) + '" r="5.8" fill="' + pc + '" stroke="' + FL_LN + '" stroke-width=".7"/>'; }
+    return s + '<circle r="4.4" fill="var(--butter)" stroke="' + FL_LN + '" stroke-width=".7"/><ellipse cx="-7.5" cy="-4" rx="1.1" ry="2" transform="rotate(40 -7.5 -4)" fill="#fff" opacity=".8"/>';
+  }
+  if (kind === 'tulip') return '<path d="M-9 -7 C-11 5 -6 10 0 10 C6 10 11 5 9 -7 C6 -4 3 -5 0 -10 C-3 -5 -6 -4 -9 -7Z" fill="' + pc + '" stroke="' + FL_LN + '" stroke-width=".7"/><path d="M0 9 V0 M0 2 L-3.5 -3 M0 2 L3.5 -3" stroke="' + FL_VEIN + '" stroke-width="1" stroke-linecap="round" fill="none"/>' + sh;
+  if (kind === 'cup') return '<path d="M-11 -5 C-12 5 -6 10 0 10 C6 10 12 5 11 -5 C8 -2 5 -3 4 -7 C2 -4 -2 -4 -4 -7 C-5 -3 -8 -2 -11 -5Z" fill="' + pc + '" stroke="' + FL_LN + '" stroke-width=".7"/><path d="M-4 -6 C-5 0 -3 4 0 5 C3 4 5 0 4 -6" fill="none" stroke="' + FL_VEIN + '" stroke-width=".8"/><path d="M-7 -1 v4 M7 -1 v4 M0 -2 v3" stroke="' + FL_VEIN + '" stroke-width=".8" stroke-linecap="round"/>' + sh;
+  if (kind === 'forget') {
+    for (i = 0; i < 5; i++) { a = i * 72 - 90; s += '<g transform="rotate(' + a + ')"><path d="M0 0 C4 -2 9 -1 10.5 2 C10 6 6 7 0 1Z" transform="rotate(-20)" fill="' + pc + '" stroke="' + FL_LN + '" stroke-width=".7"/><path d="M2.5 .5 L8 1.5" transform="rotate(-20)" stroke="' + FL_VEIN + '" stroke-width=".7" stroke-linecap="round"/></g>'; }
+    return s + '<circle r="3.2" fill="var(--butter)" stroke="' + FL_LN + '" stroke-width=".6"/>';
+  }
+  if (kind === 'star') {
+    for (i = 0; i < 5; i++) { a = i * 72; s += '<g transform="rotate(' + a + ')"><ellipse cx="0" cy="-6.5" rx="4.2" ry="7" fill="' + pc + '" stroke="' + FL_LN + '" stroke-width=".7"/><path d="M0 -2.5 V-10 M-1.6 -4 l-.6 -4 M1.6 -4 l.6 -4" stroke="' + FL_VEIN + '" stroke-width=".6" stroke-linecap="round"/></g>'; }
+    return s + '<circle r="2.6" fill="#fff" opacity=".85" stroke="' + FL_LN + '" stroke-width=".5"/>';
+  }
+  if (kind === 'rose') {
+    for (i = 0; i < 6; i++) { a = (i * 60 - 90) * Math.PI / 180; s += '<circle cx="' + (6.8 * Math.cos(a)).toFixed(1) + '" cy="' + (6.8 * Math.sin(a)).toFixed(1) + '" r="5.4" fill="' + pc + '" stroke="' + FL_LN + '" stroke-width=".7"/>'; }
+    for (i = 0; i < 5; i++) { a = (i * 72 - 54) * Math.PI / 180; s += '<circle cx="' + (3.6 * Math.cos(a)).toFixed(1) + '" cy="' + (3.6 * Math.sin(a)).toFixed(1) + '" r="3.8" fill="' + pc + '" stroke="' + FL_LN + '" stroke-width=".6"/><circle cx="' + (3.6 * Math.cos(a)).toFixed(1) + '" cy="' + (3.6 * Math.sin(a)).toFixed(1) + '" r="3.8" fill="#fff" opacity=".28"/>'; }
+    return s + '<circle r="2.2" fill="#fff" opacity=".9"/>';
+  }
+  if (kind === 'sun') {
+    for (i = 0; i < 10; i++) { s += '<ellipse transform="rotate(' + (i * 36) + ')" cx="0" cy="-8" rx="3.4" ry="4.6" fill="' + pc + '" stroke="' + FL_LN + '" stroke-width=".6"/>'; }
+    return s + '<circle r="5.6" fill="var(--habit-sand)" stroke="' + FL_LN + '" stroke-width=".7"/><path d="M-3.5 -2 L2 3.5 M-1.5 -4 L4 1.5 M-4 1.5 L1.5 -4 M-2 3.5 L3.5 -2" stroke="rgba(var(--esp-rgb),.35)" stroke-width=".7" stroke-linecap="round"/>';
+  }
+  // lilac: little four-petal flowers on short branches
+  var pts = [[0, -9], [-7, -4], [7, -4], [-5, 4], [5, 4]];
+  s += '<path d="M0 10 V-6 M0 2 L-6 -3 M0 2 L6 -3 M0 7 L-4 4 M0 7 L4 4" stroke="var(--leafy)" stroke-width="1.4" stroke-linecap="round" fill="none"/>';
+  pts.forEach(function (p) { s += '<g transform="translate(' + p[0] + ' ' + p[1] + ')">'; for (var k = 0; k < 4; k++) s += '<ellipse transform="rotate(' + (k * 90 + 45) + ')" cx="0" cy="-2.2" rx="1.9" ry="2.4" fill="' + pc + '" stroke="' + FL_LN + '" stroke-width=".5"/>'; s += '<circle r=".9" fill="#fff"/></g>'; });
+  return s;
+}
+function tdFlower(st, col, id) {
+  // seed → sprout (two leaves) → bud → bloom; the bloom's kind is fixed per habit
+  var stage = st >= 7 ? 3 : st >= 3 ? 2 : st >= 1 ? 1 : 0, pc = L.hc(col).c;
   var s = '<svg class="tdflw s' + stage + '" viewBox="0 0 40 56" aria-hidden="true"><ellipse cx="20" cy="53" rx="9" ry="2.5" fill="rgba(var(--esp-rgb),.12)"/>';
-  if (!stage) return s + '<ellipse cx="20" cy="49" rx="4.5" ry="3.2" fill="rgba(var(--esp-rgb),.4)"/><path d="M20 46 v-3" stroke="var(--stem)" stroke-width="1.6" stroke-linecap="round"/></svg>';
-  if (stage === 1) return s + '<path d="M20 53 V40" stroke="var(--stem)" stroke-width="2.4" stroke-linecap="round"/><path d="M20 41 C14 41 10 37 10 32 C16 32 20 36 20 41Z" fill="var(--leafy)" stroke="var(--stem)" stroke-width=".8"/><path d="M20 41 C26 41 30 37 30 32 C24 32 20 36 20 41Z" fill="var(--leafy)" stroke="var(--stem)" stroke-width=".8"/></svg>';
-  var top = stage === 2 ? 24 : 20;
-  s += '<path d="M20 53 V' + top + '" stroke="var(--stem)" stroke-width="2.4" stroke-linecap="round"/><path d="M20 46 C13 45 10 40 10 36 C16 37 20 41 20 46Z" fill="var(--leafy)" stroke="var(--stem)" stroke-width=".8"/><path d="M20 40 C27 39 30 34 30 30 C24 31 20 35 20 40Z" fill="var(--leafy)" stroke="var(--stem)" stroke-width=".8"/>';
-  if (stage === 2) return s + '<path d="M20 ' + (top + 1) + ' C14 ' + (top - 2) + ' 15 ' + (top - 11) + ' 20 ' + (top - 14) + ' C25 ' + (top - 11) + ' 26 ' + (top - 2) + ' 20 ' + (top + 1) + 'Z" fill="' + pc + '" stroke="' + ln + '" stroke-width=".8"/><path d="M20 ' + (top + 1) + ' l-4 -4 M20 ' + (top + 1) + ' l4 -4" stroke="var(--stem)" stroke-width="1.4" stroke-linecap="round"/></svg>';
-  var cy = top - 7;
-  for (var i = 0; i < 6; i++) { var a = (i * 60 - 90) * Math.PI / 180; s += '<ellipse cx="' + (20 + 6.5 * Math.cos(a)).toFixed(1) + '" cy="' + (cy + 6.5 * Math.sin(a)).toFixed(1) + '" rx="4.6" ry="4.6" fill="' + pc + '" stroke="' + ln + '" stroke-width=".8"/>'; }
-  s += '<circle cx="20" cy="' + cy + '" r="3.8" fill="var(--butter)" stroke="rgba(var(--esp-rgb),.3)" stroke-width=".8"/>';
-  return s + '</svg>';
+  if (!stage) return s + '<ellipse cx="20" cy="49" rx="4.5" ry="3.2" fill="rgba(var(--esp-rgb),.4)"/><path d="M20 46 v-3" stroke="var(--leafy)" stroke-width="2" stroke-linecap="round"/></svg>';
+  if (stage === 1) return s + '<path d="M20 53 V40" stroke="var(--leafy)" stroke-width="2.6" stroke-linecap="round"/>' + flLeaf(20, 41, -150, .75) + flLeaf(20, 41, -30, .75) + '</svg>';
+  var top = stage === 2 ? 26 : 24;
+  s += '<path d="M20 53 C20 46 19.5 36 20 ' + top + '" stroke="var(--leafy)" stroke-width="2.8" stroke-linecap="round" fill="none"/>' + flLeaf(20, 46, -160, .9) + flLeaf(20, 41, -20, .9);
+  if (stage === 2) return s + '<g transform="translate(20 ' + (top - 5) + ') scale(.55)">' + flHead('tulip', pc) + '</g></svg>';
+  return s + '<g transform="translate(20 ' + (top - 8) + ') scale(.95)">' + flHead(flKind(id), pc) + '</g></svg>';
 }
 // 23/12 Leia: live clock + lunar date (âm lịch) under the date
 L.clockNow = function () { var d = new Date(); return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(); };
@@ -396,7 +430,7 @@ function tdBlock() {
   h += '<section class="card tdhabs"><div class="ch"><h3>Today’s habits</h3><span class="mut sm">' + st.hd + ' of ' + st.hn + ' done</span><a href="#/plan/habits" class="more">Tracker →</a></div>';
   h += hs.length ? '<div class="tdhgrid">' + hs.map(function (x, i) {
     var on = !!lg[x.id], s = streakOf(x), col = tdCol(x, i);
-    return '<button class="tdhc' + (on ? ' on' : '') + '" style="--hc:' + L.hc(col).c + ';--ht:' + L.hc(col).tint + '" data-act="hday" data-d="' + t + '" data-id="' + esc(x.id) + '" aria-pressed="' + on + '"><span class="hic">' + esc(x.icon || '✿') + '</span><span class="hck" aria-hidden="true">' + (on ? '✓' : '') + '</span><b>' + esc(x.name) + '</b><small>' + (s ? s + ' day streak' : 'Start today') + '</small>' + tdFlower(s, col) + '</button>';
+    return '<button class="tdhc' + (on ? ' on' : '') + '" style="--hc:' + L.hc(col).c + ';--ht:' + L.hc(col).tint + '" data-act="hday" data-d="' + t + '" data-id="' + esc(x.id) + '" aria-pressed="' + on + '"><span class="hic">' + esc(x.icon || '✿') + '</span><span class="hck" aria-hidden="true">' + (on ? '✓' : '') + '</span><b>' + esc(x.name) + '</b><small>' + (s ? s + ' day streak' : 'Start today') + '</small>' + tdFlower(s, col, x.id) + '</button>';
   }).join('') + '</div>' : '<p class="empty">No habits for today. <a href="#/plan/habits">Set up your habits</a></p>';
   return h + '</section>';
 }
