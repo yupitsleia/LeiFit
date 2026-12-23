@@ -484,7 +484,7 @@ C.journal = { label: 'Journal', one: 'Journal entry', title: 'title', titleFn: f
     { k: 'note', l: 'Other notes', t: 'long', hide: true }, { k: 'photo', l: 'Photo', t: 'image' }
   ],
   sort: function (a, b) { return String(b.date).localeCompare(a.date); },
-  sub: function (r) { return j([r.title ? L.fdate(r.date) : '', r.mood ? ['', '😞', '😕', '😐', '🙂', '😄'][r.mood] : '', docSnip(jBody(r))]); }
+  sub: function (r) { return j([r.title ? L.fdate(r.date) : '', r.mood ? ['', '😞', '😕', '😐', '🙂', '😄'][r.mood] : '']) + docSnip(jBody(r)); }
 };
 
 /* ---------- reviews & weekly top 3 (custom screens) ---------- */

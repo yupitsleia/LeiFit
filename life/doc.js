@@ -86,7 +86,7 @@ function textToHtml(v) {
 }
 L.docHtml = function (v) { return isHtml(v) ? toHtml(clean(frag(v), true)) : textToHtml(v); };
 /* plain text of a body, for previews */
-L.docText = function (v) { if (!isHtml(v)) return String(v || ''); var d = document.createElement('div'); d.innerHTML = L.docHtml(v).replace(/<\/(p|div|h[1-3]|li|blockquote)>/g, '$& ').replace(/<br>/g, ' '); return d.textContent.replace(/\s+/g, ' ').trim(); };
+L.docText = function (v) { if (!isHtml(v)) return String(v || ''); var d = document.createElement('div'); d.innerHTML = L.docHtml(v).replace(/<\/h[1-3]>/g, '$&\u0001').replace(/<\/(p|div|li|blockquote)>/g, '$&\u0002').replace(/<br>/g, ' '); return d.textContent.replace(/\s*\u0001[\s\u0001\u0002]*/g, ': ').replace(/\s*\u0002[\s\u0002]*/g, ' · ').replace(/\s+/g, ' ').replace(/^[:· ]+|[:· ]+$/g, '').trim(); };
 
 function serialize(body) {
   var c = body.cloneNode(true);

@@ -360,7 +360,7 @@ function tdBlock() {
   var h = '<div class="tdgrid one">';
   var ev = L.all('events').filter(function (x) { return x.date === t; }).sort(function (a, b) { return String(a.time || '').localeCompare(String(b.time || '')); });
   var ts = L.all('tasks').filter(function (x) { return x.status !== 'Cancelled' && (x.due === t || (x.due && x.due < t && x.status !== 'Done')); }).sort(C.tasks.sort);
-  var rows = ev.map(function (e) { return '<div class="tdrow ev"><span class="dot"></span><a data-act="open" data-c="events" data-id="' + esc(e.id) + '">' + esc(e.name) + '</a>' + (e.time ? '<span class="tm">' + esc(e.time) + '</span>' : '') + '</div>'; }).join('') + ts.map(function (x) {
+  var rows = ev.map(function (e) { return '<div class="tdrow tdev"><span class="dot"></span><a data-act="open" data-c="events" data-id="' + esc(e.id) + '">' + esc(e.name) + '</a>' + (e.time ? '<span class="tm">' + esc(e.time) + '</span>' : '') + '</div>'; }).join('') + ts.map(function (x) {
     var dn = x.status === 'Done';
     return '<div class="tdrow' + (dn ? ' done' : '') + '"><input type="checkbox" data-act="tick" data-c="tasks" data-id="' + esc(x.id) + '"' + (dn ? ' checked' : '') + ' aria-label="Done"><a data-act="open" data-c="tasks" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>' + (x.due < t ? '<span class="tdp late">Late</span>' : '') + (x.cat ? '<span class="tdcat k-' + esc(String(x.cat).toLowerCase()) + '">' + esc(x.cat) + '</span>' : '') + '</div>';
   }).join('');
@@ -762,20 +762,22 @@ PLAN.week0 = function () {
   var done = L.all('tasks').filter(function (x) { return x.status === 'Done' && x.doneAt >= mon && x.doneAt <= sun; }).length;
   var hp = habitPct(mon, t < sun ? (t < mon ? mon : t) : sun);
   var spent = L.sum(L.all('expense').filter(function (x) { return x.date >= mon && x.date <= sun; }), function (x) { return L.toVnd(x.amount, x.cur); });
-  h += '<div class="cols2 wk"><section class="card"><div class="ch"><h3>Week Top 3</h3></div>' + top3Html(mon) + '</section><section class="card"><div class="ch"><h3>Week summary</h3><a class="more" href="#/plan/review/W-' + mon + '">Review →</a></div><div class="stats"><div><small>Flowers</small><b>' + (function () { var n = 0; for (var k = 0; k < 7; k++) { var dd = L.addDays(mon, k), ts = L.all('tasks').filter(function (x) { return x.due === dd && x.status !== 'Cancelled'; }); if (ts.length && ts.every(function (x) { return x.status === 'Done'; })) n++; } return n; })() + '/7</b></div><div><small>Tasks done</small><b>' + done + '</b></div><div><small>Planned</small><b>' + tasks.length + '</b></div><div><small>Habits</small><b>' + (hp == null ? '—' : hp + '%') + '</b></div></div></section></div>';
+  h += '<div class="cols2 wk"><section class="card"><div class="ch"><h3>Week Top 3</h3></div>' + top3Html(mon) + '</section><section class="card"><div class="ch"><h3>Week summary</h3><a class="more" href="#/plan/review/W-' + mon + '">Review →</a></div><div class="stats"><div><small>Flowers</small><b>' + (function () { var n = 0; for (var k = 0; k < 7; k++) { var dd = L.addDays(mon, k), ts = L.all('tasks').filter(function (x) { return x.due === dd && x.status !== 'Cancelled'; }); if (ts.length && ts.every(function (x) { return x.status === 'Done'; })) n++; } return n; })() + '/7</b></div><div><small>Tasks done</small><b>' + done + '</b></div><div><small>Planned</small><b>' + tasks.length + '</b></div>' + (hp == null ? '' : '<div><small>Habits</small><b>' + hp + '%</b></div>') + '</div></section></div>';
   h += '<div class="week">';
   for (var i = 0; i < 7; i++) {
     var d = L.addDays(mon, i), dt = tasks.filter(function (x) { return x.due === d; }).sort(C.tasks.sort), ev = L.all('events').filter(function (x) { return x.date === d; }).sort(C.events.sort);
     var hs = habitsFor(d), lg = hlog(d).done || {}, hd = hs.filter(function (x) { return lg[x.id]; }).length;
-    h += '<div class="wday' + (d === t ? ' today' : '') + '"><div class="wdh"><b>' + L.DOW[i] + '</b> ' + L.parse(d).getDate() + (hs.length ? '<small class="hdots">' + hd + '/' + hs.length + '</small>' : '') + '<button class="addc" data-act="new" data-c="tasks" data-preset=\'{"due":"' + d + '"}\'>+</button></div>';
+    h += '<div class="wday' + (d === t ? ' today' : '') + (dt.length || ev.length ? '' : ' empty') + '"><div class="wdh"><b>' + L.DOW[i] + '</b> ' + L.parse(d).getDate() + (hs.length ? '<small class="hdots">' + hd + '/' + hs.length + '</small>' : '') + '<button class="addc" data-act="new" data-c="tasks" data-preset=\'{"due":"' + d + '"}\'>+</button></div>';
     h += ev.map(function (e) { return '<a class="evt sm" data-act="open" data-c="events" data-id="' + esc(e.id) + '">' + (e.time ? e.time + ' ' : '') + esc(e.name) + '</a>'; }).join('');
     h += '<div class="mini">' + dt.map(taskRow).join('') + '</div>' + dayPlant(d) + '</div>';
   }
   h += '</div>';
   var dl = upcoming(30).filter(function (x) { return x.d >= mon && x.d <= sun && x.kind !== 'Task' && x.kind !== 'Event'; });
-  h += '<div class="cols2"><section class="card"><div class="ch"><h3>Deadlines this week</h3></div>' + upcomingHtml(dl) + '</section>';
-  var ap = L.all('projects').filter(function (x) { return x.status === 'Active'; });
-  h += '<section class="card"><div class="ch"><h3>Active projects</h3></div>' + (ap.length ? '<div class="mini">' + ap.map(function (r) { return L.miniRow('projects', r); }).join('') + '</div>' : '<p class="mut sm">No active projects.</p>') + '</section></div>';
+  // design review 23/12: no empty cards; one card goes full width
+  var ap = L.all('projects').filter(function (x) { return x.status === 'Active'; }), bot = [];
+  if (dl.length) bot.push('<section class="card"><div class="ch"><h3>Deadlines this week</h3></div>' + upcomingHtml(dl) + '</section>');
+  if (ap.length) bot.push('<section class="card"><div class="ch"><h3>Active projects</h3></div><div class="mini">' + ap.map(function (r) { return L.miniRow('projects', r); }).join('') + '</div></section>');
+  if (bot.length) h += bot.length > 1 ? '<div class="cols2">' + bot.join('') + '</div>' : bot[0];
   var noDate = openTasks().filter(function (x) { return !x.due; });
   if (noDate.length) h += '<section class="card"><div class="ch"><h3>Unscheduled tasks</h3><span class="mut sm">give them a day</span></div><div class="mini">' + noDate.sort(C.tasks.sort).map(taskRow).join('') + '</div></section>';
   return h;
