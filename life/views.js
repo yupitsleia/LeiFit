@@ -868,6 +868,7 @@ var LASTR = '', POP = '';
 var TICK0 = L.acts.tick; L.acts.tick = function (el, e) { if (el.checked) POP = 'T|' + el.dataset.id; return TICK0.apply(this, arguments); };
 function motion(main, fresh) {
   main.classList.remove('enter'); if (fresh) { void main.offsetWidth; main.classList.add('enter'); }
+  if (POP && POP.indexOf('B|') === 0) { var bq = main.querySelector('.bsq[data-id="' + POP.slice(2) + '"]'); if (bq) bq.classList.add('pop'); POP = ''; }
   if (POP && POP.indexOf('T|') === 0) { var tk = main.querySelector('input[type=checkbox][data-id="' + POP.slice(2) + '"]'); if (tk) tk.classList.add('pop'); POP = ''; }
   if (POP) { var p = POP.split('|'), b = main.querySelector('[data-act="hday"][data-id="' + p[0] + '"][data-d="' + p[1] + '"]'); if (b) b.classList.add('pop'); POP = ''; }
   if (!fresh || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
@@ -998,7 +999,7 @@ PLAN.vision = function () {
   var preset = esc(JSON.stringify({ board: cur }));
   var bl = L.vs.vb && L.vs.vb.bl, bAll = L.all('bucket'), bDone = bAll.filter(function (x) { return x.done; }).length;
   if (bl) tabs = tabs.replace(/ on"/g, '"');
-  tabs += '<button class="chipbtn blchip' + (bl ? ' on' : '') + '" data-act="blset">✓ Bucket list' + (bAll.length ? ' <small>' + bDone + '/' + bAll.length + '</small>' : '') + '</button>';
+  tabs += '<button class="chipbtn blchip' + (bl ? ' on' : '') + '" data-act="blset">✦ Bingo card' + (bAll.length ? ' <small>' + bDone + '/25</small>' : '') + '</button>';
   if (bl) return '<div class="vtabs">' + tabs + '<button class="btn ghost sm" data-act="vbedit">Edit boards</button></div>' + bucketHtml();
   var h = '<div class="vtabs">' + tabs + '<button class="btn ghost sm" data-act="vbedit">Edit boards</button><span class="grow"></span><button class="btn sm" data-act="vmulti">+ Pictures</button></div>';
   h += '<p class="mut sm vhint">Drag to move, corner to resize, top dot to rotate. Drag on empty space to select several, Ctrl+A selects all, Delete removes. Paste (Ctrl+V) or drop images onto the board.</p>';
@@ -1017,22 +1018,30 @@ L.acts.vmulti = function () {
 };
 L.acts.blset = function () { (L.vs.vb = L.vs.vb || {}).bl = true; L.render(); };
 function bucketHtml() {
-  var all = L.all('bucket'), todo = all.filter(function (x) { return !x.done; }).sort(function (a, b) { return String(a.created || '').localeCompare(String(b.created || '')); }),
-    done = all.filter(function (x) { return x.done; }).sort(function (a, b) { return String(b.doneOn || '').localeCompare(String(a.doneOn || '')); });
-  var row = function (x) { return '<div class="blrow' + (x.done ? ' done' : '') + '"><input type="checkbox" data-act="bltick" data-id="' + esc(x.id) + '"' + (x.done ? ' checked' : '') + ' aria-label="Done"><a data-act="open" data-c="bucket" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>' + (x.done && x.doneOn ? '<small>' + L.fdate(x.doneOn) + '</small>' : '') + '</div>'; };
-  var p = all.length ? Math.round(100 * done.length / all.length) : 0;
-  var h = '<section class="card blcard"><div class="ch"><h3>Bucket list</h3><span class="mut sm">' + done.length + ' of ' + all.length + ' done</span></div>' + (all.length ? L.barp(p) : '') +
-    '<form class="bladd"><input name="n" maxlength="120" placeholder="Add to my bucket list" autocomplete="off"></form>' +
-    '<div class="blcols"><div><h4>To do <small>' + todo.length + '</small></h4>' + (todo.length ? todo.map(row).join('') : '<p class="mut sm">' + (all.length ? 'All done. Time to dream bigger.' : 'Start with one thing, e.g. "See the northern lights".') + '</p>') + '</div>' +
-    (done.length ? '<div><h4>Done <small>' + done.length + '</small></h4>' + done.map(row).join('') + '</div>' : '') + '</div></section>';
+  // 5x5 bingo card. Items keep a square (pos 0-24); ones without one fill the first free squares.
+  var all = L.all('bucket').sort(function (a, b) { return String(a.created || '').localeCompare(String(b.created || '')); }), grid = [], extra = [];
+  all.forEach(function (x) { var p = x.pos; if (p != null && p >= 0 && p < 25 && !grid[p]) grid[p] = x; });
+  all.forEach(function (x) { if (grid.indexOf(x) >= 0) return; for (var k = 0; k < 25; k++) if (!grid[k]) { grid[k] = x; x.pos = k; L.save('bucket', x, true); return; } extra.push(x); });
+  var on = function (k) { return grid[k] && grid[k].done; }, lines = [];
+  for (var r = 0; r < 5; r++) { lines.push([0, 1, 2, 3, 4].map(function (c) { return r * 5 + c; })); lines.push([0, 1, 2, 3, 4].map(function (c) { return c * 5 + r; })); }
+  lines.push([0, 6, 12, 18, 24]); lines.push([4, 8, 12, 16, 20]);
+  var full = lines.filter(function (l) { return l.every(on); }), inLine = {}; full.forEach(function (l) { l.forEach(function (k) { inLine[k] = 1; }); });
+  var done = all.filter(function (x) { return x.done; }).length;
+  var cells = '';
+  for (var k = 0; k < 25; k++) {
+    var x = grid[k];
+    if (!x) { cells += '<button class="bsq empty" data-act="new" data-c="bucket" data-preset="' + esc(JSON.stringify({ pos: k })) + '" aria-label="Add a square"><span>+</span></button>'; continue; }
+    cells += '<div class="bsq' + (x.photo ? ' ph' : '') + (x.done ? ' on' : '') + (inLine[k] ? ' line' : '') + '" data-act="open" data-c="bucket" data-id="' + esc(x.id) + '">' + (x.photo ? '<img data-img="' + esc(x.photo) + '" alt="">' : '') +
+      '<b>' + esc(x.name) + '</b>' + (x.done ? '<i class="bstamp" aria-hidden="true">✓</i>' : '') +
+      '<button class="bck" data-act="bltick" data-id="' + esc(x.id) + '" aria-pressed="' + !!x.done + '" aria-label="' + (x.done ? 'Mark not done' : 'Mark done') + '">' + (x.done ? '✓' : '') + '</button></div>';
+  }
+  var h = '<section class="card bingo"><div class="ch"><h3>2027 Bingo</h3><span class="mut sm">' + done + ' of 25 done' + (full.length ? ' · <b class="bgo">' + full.length + ' bingo' + (full.length > 1 ? 's' : '') + '!</b>' : '') + '</span></div>' +
+    '<p class="mut sm">Tap a square to name it and add a photo. Tick the corner when you’ve done it. A full row, column or diagonal is a bingo.</p>' +
+    '<div class="bgrid">' + cells + '</div>' +
+    (extra.length ? '<div class="bextra"><h4>Not on the card</h4>' + extra.map(function (x) { return '<a data-act="open" data-c="bucket" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>'; }).join('') + '</div>' : '') + '</section>';
   return h;
 }
-L.acts.bltick = function (el, e) { if (e) e.stopPropagation(); var r = L.get('bucket', el.dataset.id); if (!r) return; r.done = el.checked; r.doneOn = el.checked ? (r.doneOn || L.today()) : ''; if (el.checked) POP = 'T|' + r.id; L.save('bucket', r); if (el.checked) L.flash('Done! ✓'); };
-document.addEventListener('submit', function (e) {
-  var f = e.target; if (!f.classList || !f.classList.contains('bladd')) return; e.preventDefault();
-  var n = f.n.value.trim(); if (!n) return; L.save('bucket', { name: n, done: false }, true); L.render();
-  var ni = document.querySelector('.bladd input'); if (ni) ni.focus();
-});
+L.acts.bltick = function (el, e) { if (e) e.stopPropagation(); var r = L.get('bucket', el.dataset.id); if (!r) return; r.done = !r.done; r.doneOn = r.done ? (r.doneOn || L.today()) : ''; if (r.done) POP = 'B|' + r.id; L.save('bucket', r); if (r.done) L.flash('Done! ✓'); };
 L.acts.vbset = function (el) { var st = (L.vs.vb = L.vs.vb || {}); st.cur = el.dataset.id; st.bl = false; L.render(); };
 function vSel() { var cv = document.getElementById('vcanvas'); return cv ? Array.prototype.slice.call(cv.querySelectorAll('.vt.sel')) : []; }
 function vSelUpdate() {

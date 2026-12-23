@@ -25,6 +25,8 @@
 /* feedback when ticking */
 .tdhc.pop{animation:pop .45s ease}.tdhc.pop .hck{animation:tick .45s ease}.tdhc.pop .tdflw{animation:bloom .6s cubic-bezier(.3,1.4,.5,1)}
 .hd.pop{animation:tick .4s ease}
+.bsq.pop{animation:pop .45s ease}.bsq.pop .bstamp{animation:stampIn .5s cubic-bezier(.3,1.4,.5,1)}
+@keyframes stampIn{0%{transform:translate(-50%,-50%) rotate(-12deg) scale(.3);opacity:0}100%{transform:translate(-50%,-50%) rotate(-12deg) scale(1)}}
 input[type=checkbox].pop{animation:tick .35s ease}
 /* touch + hover: only things you can click move */
 .btn,.tdhc{transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease}
