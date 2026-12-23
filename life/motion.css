@@ -15,7 +15,8 @@
 #main.enter .tdhgrid>*:nth-child(1){animation-delay:.2s}#main.enter .tdhgrid>*:nth-child(2){animation-delay:.26s}#main.enter .tdhgrid>*:nth-child(3){animation-delay:.32s}#main.enter .tdhgrid>*:nth-child(4){animation-delay:.38s}#main.enter .tdhgrid>*:nth-child(n+5){animation-delay:.44s}
 /* living garden */
 .tdscene .cl1{animation:drift 9s ease-in-out infinite}.tdscene .cl2{animation:drift 12s ease-in-out infinite reverse}
-.tdscene .sglow{transform-origin:54px 52px;animation:glow 4s ease-in-out infinite}
+.tdscene .sglow{transform-box:fill-box;transform-origin:center;animation:glow 4s ease-in-out infinite}
+.tdscene .star{animation:twinkle 3s ease-in-out infinite;animation-delay:calc(var(--i) * -.4s)}@keyframes twinkle{50%{opacity:.35}}
 .tdscene .gf{animation:sway 4.5s ease-in-out infinite;animation-delay:calc(var(--i) * -.6s)}
 #main.enter .tdscene .gf{animation:grow .6s cubic-bezier(.3,1.4,.5,1) both,sway 4.5s ease-in-out infinite;animation-delay:calc(.3s + var(--i) * .08s),calc(.9s + var(--i) * -.6s)}
 .tdhc .tdflw{transform-origin:50% 100%;animation:sway 5s ease-in-out infinite}.tdhc:nth-child(2n) .tdflw{animation-duration:6s;animation-direction:reverse}

@@ -341,13 +341,59 @@ function tdRing(p, size, label) {
   var r = size / 2 - 9, c = 2 * Math.PI * r; p = L.clamp(Math.round(p || 0), 0, 100);
   return '<div class="tdring" style="width:' + size + 'px;height:' + size + 'px" role="img" aria-label="' + p + '% of today done"><svg viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="var(--ptrack)" stroke-width="10"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + (p > 0 ? 'var(--pfill)' : 'none') + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (c * p / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg><b>' + p + '<i>%</i></b><small>' + label + '</small></div>';
 }
-function tdScene(n) {
-  var s = '<svg class="tdscene" viewBox="0 0 360 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="tdsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky-tint)"/><stop offset="1" style="stop-color:var(--ivory)"/></linearGradient></defs><rect width="360" height="200" fill="url(#tdsky)"/><circle class="sglow" cx="54" cy="52" r="24" fill="var(--butter)" opacity=".9"/><g fill="var(--white)" opacity=".9"><g class="cl1"><ellipse cx="110" cy="44" rx="26" ry="9"/><ellipse cx="128" cy="38" rx="16" ry="10"/></g><ellipse class="cl2" cx="206" cy="28" rx="20" ry="7"/></g><path d="M0 150 Q90 112 180 140 T360 128 V200 H0Z" fill="var(--leaf-tint)"/><path d="M0 170 Q120 140 240 166 T360 160 V200 H0Z" fill="var(--leaf)"/>';
+// 23/12 Leia: sky + hill after her two refs (soft sky, one round grassy hill with tufts and tiny flowers);
+// the sky follows the time of day: morning, day, sunset, night. Content sits in the middle band so both the
+// tall desktop box and the wide phone box show sun, hill and flowers (xMidYMid slice).
+function tdPhase(h) { return h >= 5 && h < 10 ? 'morning' : h >= 10 && h < 16 ? 'day' : h >= 16 && h < 19 ? 'sunset' : 'night'; }
+var TD_SKY = {
+  morning: [['0', '#BCD9F3'], ['.55', '#DCEBF7'], ['1', '#F6F1E2']],
+  day: [['0', '#9CC8EC'], ['.6', '#CFE5F6'], ['1', '#EEF6FB']],
+  sunset: [['0', '#B7B3E6'], ['.35', '#EEC2E2'], ['.7', '#FBE6BC'], ['1', '#F6C4A6']],
+  night: [['0', '#6F7BAE'], ['.6', '#9C9CCB'], ['1', '#C9BEDF']]
+};
+var TD_HILL = { morning: ['#B6DCA0', '#8FC37F'], day: ['#B2DE95', '#86BF72'], sunset: ['#A9CF8C', '#7FB06E'], night: ['#8FAF92', '#6E907A'] };
+L.tdScene = function (n, ph) { return tdScene(n, ph); };
+function tdScene(n, ph) {
+  ph = ph || tdPhase(new Date().getHours());
+  var sky = TD_SKY[ph], hill = TD_HILL[ph], night = ph === 'night', sunset = ph === 'sunset';
+  var s = '<svg class="tdscene ' + ph + '" viewBox="0 0 360 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
+    '<linearGradient id="tdsky" x1="0" y1="0" x2="0" y2="1">' + sky.map(function (x) { return '<stop offset="' + x[0] + '" stop-color="' + x[1] + '"/>'; }).join('') + '</linearGradient>' +
+    '<linearGradient id="tdhill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + hill[0] + '"/><stop offset="1" stop-color="' + hill[1] + '"/></linearGradient>' +
+    '<radialGradient id="tdhalo"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="' + (sunset ? '#FFF3C4' : '#FFF6CF') + '" stop-opacity=".7"/><stop offset="1" stop-color="#FFF3C4" stop-opacity="0"/></radialGradient>' +
+    '<filter id="tdsoft" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="3"/></filter></defs>' +
+    '<rect width="360" height="320" fill="url(#tdsky)"/>';
+  if (night) {
+    var st = [[40, 96], [92, 70], [150, 104], [205, 78], [262, 98], [318, 72], [120, 140], [236, 136], [300, 150], [66, 150]];
+    s += '<g fill="#FFFDF2">' + st.map(function (p, i) { return '<circle class="star" style="--i:' + i + '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i % 3 ? 1 : 1.6) + '"/>'; }).join('') + '</g>' +
+      '<g class="sglow"><circle cx="112" cy="120" r="30" fill="url(#tdhalo)" opacity=".5"/><path d="M118 104 A17 17 0 1 0 128 132 A13 13 0 1 1 118 104Z" fill="#FFF8DC"/></g>';
+  } else if (sunset) {
+    s += '<g class="sglow"><circle cx="110" cy="182" r="46" fill="url(#tdhalo)"/><circle cx="110" cy="182" r="14" fill="#FFFDF4"/></g>' +
+      '<g filter="url(#tdsoft)" fill="#F4B9A6" opacity=".75"><ellipse class="cl1" cx="60" cy="176" rx="46" ry="5"/><ellipse class="cl2" cx="250" cy="170" rx="58" ry="5"/><ellipse cx="320" cy="182" rx="40" ry="4"/></g>';
+  } else {
+    var sy = ph === 'morning' ? 128 : 104;
+    s += '<g class="sglow"><circle cx="108" cy="' + sy + '" r="34" fill="url(#tdhalo)" opacity=".8"/><circle cx="108" cy="' + sy + '" r="17" fill="#F9DE7C" stroke="#F2C95C" stroke-width="1.2"/>' +
+      [0, 1, 2, 3, 4, 5, 6, 7].map(function (k) { var a = k * 45 * Math.PI / 180; return '<path d="M' + (108 + 22 * Math.cos(a)).toFixed(1) + ' ' + (sy + 22 * Math.sin(a)).toFixed(1) + ' L' + (108 + 28 * Math.cos(a)).toFixed(1) + ' ' + (sy + 28 * Math.sin(a)).toFixed(1) + '" stroke="#F2C95C" stroke-width="2" stroke-linecap="round"/>'; }).join('') + '</g>' +
+      '<g fill="#fff"><g class="cl1"><ellipse cx="130" cy="' + (sy + 12) + '" rx="22" ry="9"/><ellipse cx="146" cy="' + (sy + 6) + '" rx="14" ry="10"/><ellipse cx="114" cy="' + (sy + 14) + '" rx="12" ry="6"/></g></g>' +
+      '<g filter="url(#tdsoft)" fill="#fff" opacity=".6"><ellipse class="cl2" cx="250" cy="96" rx="70" ry="5"/><ellipse cx="200" cy="150" rx="80" ry="4"/></g>';
+  }
+  // the hill: soft round top with grass tufts along the ridge
+  var ridge = 'M-10 214 C60 188 140 180 200 184 C270 188 330 198 370 210';
+  s += '<path d="' + ridge + ' V330 H-10Z" fill="url(#tdhill)"/>';
+  var tufts = ''; for (var t = 0; t < 26; t++) { var tx = 2 + t * 14 + (t % 3) * 3, ty = tx < 200 ? 214 - (tx + 10) * 0.13 + Math.pow((tx - 150) / 150, 2) * 4 : 184 + (tx - 200) * 0.15; tufts += '<path d="M' + tx + ' ' + (ty + 3).toFixed(1) + ' q1 -6 2.5 -6.5 q.8 3 1.2 4 q1.4 -4 2.6 -4.2 q.4 3.8 .6 6.7Z"/>'; }
+  s += '<g fill="' + hill[0] + '" stroke="' + hill[1] + '" stroke-width=".5" opacity=".95">' + tufts + '</g>';
+  // tiny meadow flowers (white by day, yellow at sunset, pale at night)
+  var dot = sunset ? '#F7D774' : night ? '#E8E4F2' : '#FFFFFF', ctr = sunset ? '#F2B64A' : '#F7C9A8', md = '';
+  var mp = [[30, 236], [76, 252], [128, 230], [170, 262], [214, 240], [262, 258], [306, 232], [340, 262], [52, 286], [110, 296], [196, 292], [246, 302], [298, 288], [150, 312]];
+  mp.forEach(function (p, i) { var r = i % 3 ? 1.8 : 2.4; md += '<g transform="translate(' + p[0] + ' ' + p[1] + ')">' + [0, 72, 144, 216, 288].map(function (a) { return '<circle cx="0" cy="' + (-r) + '" r="' + (r * .72).toFixed(2) + '" transform="rotate(' + a + ')"/>'; }).join('') + '<circle r="' + (r * .5).toFixed(2) + '" fill="' + ctr + '"/></g>'; });
+  s += '<g fill="' + dot + '" opacity=".95">' + md + '</g>';
+  var grass = ''; for (var g = 0; g < 18; g++) { var gx = 12 + g * 20 + (g % 4) * 4, gy = 228 + (g * 37) % 80; grass += '<path d="M' + gx + ' ' + gy + ' l1 -5 M' + (gx + 3) + ' ' + gy + ' l0 -6 M' + (gx + 6) + ' ' + gy + ' l-1 -4"/>'; }
+  s += '<g stroke="' + hill[1] + '" stroke-width="1" stroke-linecap="round" opacity=".6">' + grass + '</g>';
+  // habit flowers done today grow on the hill
   var cols = ['var(--pink)', 'var(--sky)', 'var(--butter)', 'var(--habit-lavender)'];
-  for (var i = 0; i < Math.min(n, 12); i++) {
-    var x = 24 + i * 28 + (i % 2) * 6, y = 176 - (i % 3) * 6, c = cols[i % cols.length];
-    s += '<g class="gf" style="--i:' + i + ';transform-origin:' + x + 'px ' + (y + 18) + 'px"><path d="M' + x + ' ' + (y + 18) + ' V' + y + '" stroke="var(--leafy)" stroke-width="2.2" stroke-linecap="round"/>' + flLeaf(x, y + 12, -150, .55);
-    s += '<g transform="translate(' + x + ' ' + y + ') scale(.62)">' + flHead(FL_KINDS[(i * 3) % FL_KINDS.length], c) + '</g></g>';
+  for (var i = 0; i < Math.min(n, 10); i++) {
+    var x = 46 + i * 30 + (i % 2) * 6, y = 226 + (i % 3) * 7, c = cols[i % cols.length];
+    s += '<g class="gf" style="--i:' + i + ';transform-origin:' + x + 'px ' + (y + 20) + 'px"><path d="M' + x + ' ' + (y + 20) + ' V' + y + '" stroke="#7FB06E" stroke-width="2.2" stroke-linecap="round"/>' + flLeaf(x, y + 13, -150, .6);
+    s += '<g transform="translate(' + x + ' ' + y + ') scale(.66)">' + flHead(FL_KINDS[(i * 3) % FL_KINDS.length], c) + '</g></g>';
   }
   return s + '</svg>';
 }
