@@ -143,7 +143,7 @@ L.render = function () {
   try { h += fn ? fn(r.tab, r.arg) : ''; } catch (e) { h += '<div class="card err">Something broke on this screen: ' + esc(e.message) + '</div>'; console.error(e); }
   var main = $('main'), mkey = r.m.id + '/' + (r.tab || '') + '/' + (r.arg || ''), fresh = mkey !== LASTR && !r.doc; LASTR = mkey; main.innerHTML = h; L.loadImgs(main); motion(main, fresh); fitAll(main); var tbo = main.querySelector('.tabs .on'); if (tbo && tbo.parentNode.scrollWidth > tbo.parentNode.clientWidth) tbo.parentNode.scrollLeft = Math.max(0, tbo.offsetLeft - tbo.parentNode.offsetLeft - 24); if (main.querySelector('.payday')) pdCalc(); var hw = main.querySelector('.htwrap'); if (hw) hw.scrollLeft = hw.scrollWidth;
   // a document opens in place of its list, under the same tabs, search and filters
-  if (r.doc) { var slot = document.getElementById('cvb-' + L.C[r.doc.c].doc.key); var dhtml = L.docPage(r.doc.c, r.doc.id); if (slot) { slot.innerHTML = dhtml; } else main.innerHTML += dhtml; L.loadImgs(main); }
+  if (r.doc) { var slot = document.getElementById('cvb-' + L.C[r.doc.c].doc.key); var dhtml = L.docPage(r.doc.c, r.doc.id); if (slot) { slot.innerHTML = dhtml; var cvEl = slot.closest('.cv'), sg = cvEl && cvEl.querySelector('.tools .seg'); if (sg) sg.parentNode.removeChild(sg); } else main.innerHTML += dhtml; L.loadImgs(main); }
   if (L.after) { var a = L.after; L.after = null; a(); }
 };
 
