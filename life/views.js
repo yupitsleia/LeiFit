@@ -1305,7 +1305,7 @@ SCREENS.career = function (tab) {
     var pct = ps.length ? L.sum(ps, function (p) { return L.prog('pprojects', p); }) / ps.length : 0, inprog = ps.filter(function (p) { return p.status === 'In Progress'; }).length;
     var h = '<section class="card pfr"><div class="ch"><h3>Portfolio roadmap</h3><button class="btn ghost sm" data-act="new" data-c="pphases" data-preset=\'{"order":' + (ph.length + 1) + '}\'>+ Phase</button></div>' +
       '<div class="row pfsum">' + L.ring(pct, 56) + '<div class="stats grow"><div><small>Projects</small><b>' + ps.length + '</b></div><div><small>Completed</small><b>' + done + '</b></div><div><small>In progress</small><b>' + inprog + '</b></div></div></div>' +
-      (ph.length ? '<div class="phases">' + ph.map(function (p, i) { var pr = L.prog('pphases', p); return '<a class="phase ' + (p.status === 'Completed' ? 'done' : p.status === 'In Progress' ? 'now' : '') + '" data-act="open" data-c="pphases" data-id="' + esc(p.id) + '"><span class="pn">' + (i + 1) + '</span><span class="grow"><b>' + esc(p.name) + '</b><small>' + (p.deadline ? L.dueHtml(p.deadline, p.status === 'Completed') : '') + '</small>' + L.bar(pr) + '</span><small>' + pr + '%</small></a>'; }).join('') + '</div>' : '<p class="mut sm">Break the portfolio into phases, e.g. 1 Preparation, 2 Redesign, 3 Case studies, 4 Publish.</p>') + '</section>';
+      pfTimeline(ph) + '</section>';
     h += '<h3 class="sh mt2">Portfolio projects</h3>' + L.collView('pport', 'pprojects', {});
     return h;
   }
@@ -1844,4 +1844,22 @@ L.acts.csv = function () {
 };
 L.acts.resync = function () { L.status('Syncing…'); L.flush().then(L.pullAll).then(function () { L.render(); L.status('Synced'); L.flash('Synced'); }).catch(function () { L.flash('Could not reach the cloud'); }); };
 L.acts.signout = function () { L.signOut(); };
+// 23/12 Leia "visualize roadmap": phases on a time axis (from → to), progress fill, today line, month ticks
+function pfTimeline(ph) {
+  if (!ph.length) return '<p class="mut sm">Break the portfolio into phases, e.g. 1 Preparation, 2 Redesign, 3 Case studies, 4 Publish.</p>';
+  var t = L.today(), prev = '', rows = ph.map(function (p) { var e = p.deadline || '', st = p.start || prev || (e ? L.addDays(e, -14) : ''); if (e) prev = e; return { p: p, s: st, e: e }; });
+  var dated = rows.filter(function (r) { return r.s && r.e; });
+  function day(s) { var q = s.split('-'); return Date.UTC(+q[0], +q[1] - 1, +q[2]) / 864e5; }
+  var lo = Math.min.apply(null, dated.map(function (r) { return day(r.s); }).concat(dated.length ? [] : [day(t)])), hi = Math.max.apply(null, dated.map(function (r) { return day(r.e); }).concat([lo + 7]));
+  lo = Math.min(lo, day(t) - 3); hi = Math.max(hi, day(t) + 3); var span = hi - lo + 1;
+  function pos(s) { return ((day(s) - lo) / span * 100).toFixed(2); }
+  var d0 = new Date(lo * 864e5), ticks = '<span class="pft first" style="left:0%"><i>' + MONTHS[d0.getUTCMonth()].slice(0, 3) + ' ' + String(d0.getUTCFullYear()).slice(2) + '</i></span>', m = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1));
+  while (m.getTime() / 864e5 <= hi) { var mk = m.toISOString().slice(0, 10); ticks += '<span class="pft" style="left:' + pos(mk) + '%"><i>' + MONTHS[m.getUTCMonth()].slice(0, 3) + (m.getUTCMonth() ? '' : ' ' + String(m.getUTCFullYear()).slice(2)) + '</i></span>'; m.setUTCMonth(m.getUTCMonth() + 1); }
+  var today = '<span class="pftoday" style="left:' + pos(t) + '%"><i>Today</i></span>';
+  return '<div class="pftl"><div class="pfaxis"><span></span><div class="pftrack">' + ticks + today + '</div></div>' + rows.map(function (r, i) {
+    var p = r.p, pr = L.prog('pphases', p), cls = p.status === 'Completed' ? 'done' : p.status === 'In Progress' ? 'now' : '', late = r.e && r.e < t && p.status !== 'Completed';
+    var bar = r.s && r.e ? '<a class="pfbar ' + cls + (late ? ' late' : '') + '" style="left:' + pos(r.s) + '%;width:' + Math.max(1.5, (day(r.e) - day(r.s) + 1) / span * 100).toFixed(2) + '%" data-act="open" data-c="pphases" data-id="' + esc(p.id) + '" title="' + esc(L.fdate(r.s) + ' – ' + L.fdate(r.e)) + '"><i style="width:' + pr + '%"></i><span>' + pr + '%</span></a>' : '<span class="mut sm pfnod">Add dates</span>';
+    return '<div class="pfrow"><a class="pfl" data-act="open" data-c="pphases" data-id="' + esc(p.id) + '"><span class="pn">' + (p.status === 'Completed' ? '✓' : i + 1) + '</span><span><b>' + esc(p.name) + '</b><small' + (late ? ' class="due"' : '') + '>' + (r.e ? (p.start ? L.fdate(p.start) + ' – ' : 'by ') + L.fdate(r.e) + (late ? ' · late' : '') : '') + '</small></span></a><div class="pftrack">' + bar + '<span class="pftoday" style="left:' + pos(t) + '%"></span></div></div>';
+  }).join('') + '</div>';
+}
 })();

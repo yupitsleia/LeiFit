@@ -1064,3 +1064,31 @@ a.snapc:hover{background:var(--hover)}
 /* 23/12 portfolio: summary + roadmap in one card; phases two across on desktop */
 .pfr .pfsum{padding-bottom:14px;margin-bottom:6px;border-bottom:1px solid var(--line)}
 @media (min-width:900px){.pfr .phases{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:28px}}
+/* 23/12 portfolio roadmap timeline */
+.pftl{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.pfaxis,.pfrow{display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:center}
+.pftrack{position:relative;height:30px}
+.pfaxis .pftrack{height:22px;border-bottom:1px solid var(--line)}
+.pft{position:absolute;bottom:0;height:6px;border-left:1px solid var(--line2)}
+.pft i{position:absolute;bottom:8px;left:-1px;font-style:normal;font-size:var(--fs-xs,11px);color:var(--muted);white-space:nowrap}
+.pftoday{position:absolute;top:-6px;bottom:-6px;border-left:1.5px dashed var(--rosemist);z-index:1;pointer-events:none}
+.pfaxis .pftoday{top:auto;bottom:0;height:22px}
+.pftoday i{position:absolute;top:-2px;left:5px;font-style:normal;font-size:var(--fs-xs,11px);font-weight:600;color:var(--esp);background:var(--rose-tint);padding:0 6px;border-radius:var(--r-sm);white-space:nowrap}
+.pfl{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;min-width:0}
+.pfl:hover b{text-decoration:underline}
+.pfl b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfl small{display:block;color:var(--muted)}.pfl small.due{color:var(--merlot);font-weight:600}
+.pfl .pn{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line2);display:flex;align-items:center;justify-content:center;font-size:13px}
+.pfrow .pfl>span:last-child{min-width:0}
+.pfbar{position:absolute;top:4px;height:22px;border-radius:999px;background:var(--sky-tint);overflow:hidden;display:flex;align-items:center;text-decoration:none;box-shadow:inset 0 0 0 1px rgba(var(--esp-rgb),.06)}
+.pfbar i{position:absolute;left:0;top:0;bottom:0;background:var(--cloudysky)}
+.pfbar span{position:relative;margin-left:8px;font-size:11px;font-weight:600;color:var(--esp)}
+.pfbar.done{background:var(--leaf)}.pfbar.done i{background:var(--leaf)}
+.pfbar.late{box-shadow:inset 0 0 0 1.5px var(--rosemist)}
+.pfbar:hover{filter:brightness(.97)}
+.pfnod{position:absolute;top:6px;left:0}
+@media (max-width:700px){
+  .pfaxis,.pfrow{grid-template-columns:1fr;gap:4px}
+  .pfaxis>span{display:none}
+  .pfrow{padding:6px 0;border-top:1px solid var(--line)}
+}
+.pft.first{border-left:0}.pft.first i{left:0}
