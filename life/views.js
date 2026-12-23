@@ -364,8 +364,9 @@ function lunarLine(t) {
 }
 function tdHero(greet, dateTxt, pre, left, dayN, daysIn) {
   var t = L.today(), st = tdStats(t), p = st.total ? 100 * st.done / st.total : 0, day = L.get('days', t) || {};
+  // 23/12 Leia removed the chips (days to 2027 / x of y done)
   var chips = (pre ? '<span class="tdchip">' + left + ' day' + (left === 1 ? '' : 's') + ' to 2027</span>' : '<span class="tdchip">Day ' + dayN + ' of ' + daysIn + '</span>') + '<span class="tdchip">' + st.done + ' of ' + st.total + ' done</span>';
-  return '<div class="tdhero"><div class="tdtext"><h1>' + greet + ',<br>Leia</h1><p class="tddate">' + dateTxt + ' <span class="tdclock" data-clock>' + L.clockNow() + '</span></p>' + lunarLine(t) + '<div class="tdchips">' + chips + '</div><label class="tdint"><small>Today’s intention</small><input class="tdintent" data-d="' + t + '" value="' + esc(day.intention || '') + '" placeholder="One thing that would make today good" maxlength="120"></label></div><div class="tdart">' + tdScene(st.hd) + '<div class="tdringw">' + tdRing(p, 112, 'of today') + '</div></div></div>';
+  return '<div class="tdhero"><div class="tdtext"><h1>' + greet + ',<br>Leia</h1><p class="tddate">' + dateTxt + ' <span class="tdclock" data-clock>' + L.clockNow() + '</span></p>' + lunarLine(t) + '<label class="tdint"><small>Today’s intention</small><input class="tdintent" data-d="' + t + '" value="' + esc(day.intention || '') + '" placeholder="One thing that would make today good" maxlength="120"></label></div><div class="tdart">' + tdScene(st.hd) + '<div class="tdringw">' + tdRing(p, 112, 'of today') + '</div></div></div>';
 }
 function tdRel(d) { var n = L.daysBetween(L.today(), d); return n < 0 ? '<span class="tdp late">Late</span>' : n === 0 ? '<span class="tdp now">Today</span>' : n === 1 ? '<span class="tdp">Tomorrow</span>' : '<span class="tdp">in ' + n + ' days</span>'; }
 function tdBlock() {
