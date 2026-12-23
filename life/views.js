@@ -776,7 +776,7 @@ PLAN.week0 = function () {
   var done = L.all('tasks').filter(function (x) { return x.status === 'Done' && x.doneAt >= mon && x.doneAt <= sun; }).length;
   var hp = habitPct(mon, t < sun ? (t < mon ? mon : t) : sun);
   var spent = L.sum(L.all('expense').filter(function (x) { return x.date >= mon && x.date <= sun; }), function (x) { return L.toVnd(x.amount, x.cur); });
-  h += '<div class="cols2 wk"><section class="card"><div class="ch"><h3>Week Top 3</h3></div>' + top3Html(mon) + '</section><section class="card"><div class="ch"><h3>Week summary</h3><a class="more" href="#/plan/review/W-' + mon + '">Review →</a></div><div class="stats"><div><small>Flowers</small><b>' + (function () { var n = 0; for (var k = 0; k < 7; k++) { var dd = L.addDays(mon, k), ts = L.all('tasks').filter(function (x) { return x.due === dd && x.status !== 'Cancelled'; }); if (ts.length && ts.every(function (x) { return x.status === 'Done'; })) n++; } return n; })() + '/7</b></div><div><small>Tasks done</small><b>' + done + '</b></div><div><small>Planned</small><b>' + tasks.length + '</b></div>' + (hp == null ? '' : '<div><small>Habits</small><b>' + hp + '%</b></div>') + '</div></section></div>';
+  // 23/12 Leia removed Week Top 3 + Week summary from the Week page (Top 3 data kept; Review link lives in End of week)
   h += '<div class="week">';
   for (var i = 0; i < 7; i++) {
     var d = L.addDays(mon, i), dt = tasks.filter(function (x) { return x.due === d; }).sort(C.tasks.sort), ev = L.all('events').filter(function (x) { return x.date === d; }).sort(C.events.sort);
