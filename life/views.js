@@ -1616,14 +1616,36 @@ C.dkb.viewFns = { collections: function (c, rows, key) {
   var loose = rows.filter(function (r) { return !(r.cols || []).filter(function (n) { return names.indexOf(n) >= 0; }).length; });
   var tiles = names.map(function (n) { var rs = rows.filter(function (r) { return (r.cols || []).indexOf(n) >= 0; }); return '<button class="dcol" data-act="dcol" data-v="' + esc(n) + '">' + dcolMosaic(rs, n) + '<b>' + esc(n) + '</b><small>' + rs.length + ' ' + (rs.length === 1 ? 'entry' : 'entries') + '</small></button>'; }).join('');
   tiles += '<button class="dcol dcadd" data-act="dcadd"><div class="dcm"><i>+</i></div><b>New collection</b><small>' + (names.length ? 'group entries your way' : 'e.g. Packaging inspo, Type I love') + '</small></button>';
-  if (loose.length && names.length) tiles += '<button class="dcol dcloose" data-act="dcol" data-v="__none">' + dcolMosaic(loose, '·') + '<b>Not in a collection</b><small>' + loose.length + ' ' + (loose.length === 1 ? 'entry' : 'entries') + '</small></button>';
-  return '<div class="dcgrid">' + tiles + '</div>';
+  // 23/12 Leia: drag a card onto a collection. Unsorted entries sit under the collections as draggable cards (laptop); phone uses "+ Add entries".
+  var card = function (r) { return '<div class="gcard dkdrag" draggable="true" data-dk="' + esc(r.id) + '" data-act="open" data-c="dkb" data-id="' + esc(r.id) + '">' + (r.image ? '<img data-img="' + esc(r.image) + '" alt="" draggable="false">' : '<div class="gph">' + esc(String(r.title || '?').slice(0, 1)) + '</div>') + '<b>' + esc(r.title || 'Untitled') + '</b>' + (r.cat ? '<div class="sub">' + L.chip(r.cat) + '</div>' : '') + '</div>'; };
+  var h = '<div class="dcgrid">' + tiles + '</div>';
+  if (loose.length) h += '<div class="dcloose"><div class="ch"><h3>Not in a collection</h3><span class="mut sm dchint">Drag a card onto a collection</span></div><div class="gallery">' + loose.map(card).join('') + '</div></div>';
+  return h;
 } };
+(function () {
+  // drag & drop entries onto collection tiles (desktop browsers; iOS Safari has no HTML drag here)
+  var dragId = '';
+  document.addEventListener('dragstart', function (e) { var c = e.target.closest && e.target.closest('[data-dk]'); if (!c) return; dragId = c.dataset.dk; c.classList.add('dragging'); try { e.dataTransfer.setData('text/plain', dragId); e.dataTransfer.effectAllowed = 'copy'; } catch (x) { } });
+  document.addEventListener('dragend', function (e) { var c = e.target.closest && e.target.closest('[data-dk]'); if (c) c.classList.remove('dragging'); [].forEach.call(document.querySelectorAll('.dcol.over'), function (x) { x.classList.remove('over'); }); dragId = ''; });
+  var tileOf = function (e) { var t = e.target.closest && e.target.closest('.dcol'); return t && dragId && (t.dataset.v || t.classList.contains('dcadd')) ? t : null; };
+  document.addEventListener('dragover', function (e) { var t = tileOf(e); if (!t) return; e.preventDefault(); try { e.dataTransfer.dropEffect = 'copy'; } catch (x) { } if (!t.classList.contains('over')) { [].forEach.call(document.querySelectorAll('.dcol.over'), function (x) { x.classList.remove('over'); }); t.classList.add('over'); } });
+  document.addEventListener('dragleave', function (e) { var t = e.target.closest && e.target.closest('.dcol'); if (t && !t.contains(e.relatedTarget)) t.classList.remove('over'); });
+  document.addEventListener('drop', function (e) {
+    var t = tileOf(e); if (!t) return; e.preventDefault(); var id = dragId; dragId = ''; t.classList.remove('over');
+    if (t.classList.contains('dcadd')) { L.acts.dcadd(null, id); return; }
+    dcAddTo(t.dataset.v, id);
+  });
+})();
+function dcAddTo(name, id) {
+  var r = L.get('dkb', id); if (!r || !name) return;
+  var cs = (r.cols || []).slice(); if (cs.indexOf(name) >= 0) { L.flash('Already in ' + name); return; }
+  cs.push(name); r.cols = cs; L.save('dkb', r, true); L.render(); L.flash('Added to ' + name);
+}
 L.acts.dcol = function (el) { L.vs.dkb.col = el.dataset.v; L.render(); window.scrollTo(0, 0); };
-L.acts.dcadd = function () {
+L.acts.dcadd = function (el, dropId) {
   var m = L.modal('<h2>New collection</h2><input id="dcn" maxlength="40" placeholder="Collection name"><div class="row mt"><span class="grow"></span><button class="btn ghost" id="dcx">Cancel</button><button class="btn" id="dcs">Create</button></div>');
   var inp = m.el.querySelector('#dcn'); inp.focus();
-  var go = function () { var n = inp.value.trim(); if (!n) return inp.focus(); var ns = L.dcols(); if (ns.indexOf(n) < 0) ns.push(n); L.saveSettings({ dcols: ns }); m.close(); L.vs.dkb.col = n; L.render(); L.acts.dcpick(); };
+  var go = function () { var n = inp.value.trim(); if (!n) return inp.focus(); var ns = L.dcols(); if (ns.indexOf(n) < 0) ns.push(n); L.saveSettings({ dcols: ns }); m.close(); if (typeof dropId === 'string' && dropId) { dcAddTo(n, dropId); return; } L.vs.dkb.col = n; L.render(); L.acts.dcpick(); };
   m.el.querySelector('#dcs').onclick = go; m.el.querySelector('#dcx').onclick = m.close;
   inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
 };
