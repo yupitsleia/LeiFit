@@ -1092,3 +1092,13 @@ a.snapc:hover{background:var(--hover)}
   .pfrow{padding:6px 0;border-top:1px solid var(--line)}
 }
 .pft.first{border-left:0}.pft.first i{left:0}
+/* 23/12 goals board: drag to reorder / move area, quiet delete + to-Bingo icons on hover */
+.g27t[draggable=true]{cursor:grab}.g27t.dragging{opacity:.45}
+.g27col.over{box-shadow:0 0 0 2px var(--cloudysky)}
+.g27t.dropb{box-shadow:inset 0 2px 0 var(--esp)}.g27t.dropa{box-shadow:inset 0 -2px 0 var(--esp)}
+.g27x{display:none;gap:2px}
+.g27t:hover .g27x,.g27r:focus-within .g27x{display:flex}
+.g27x button{border:0;background:none;color:var(--muted);width:24px;height:24px;border-radius:var(--r-sm);cursor:pointer;font-size:15px;line-height:1;padding:0}
+.g27x button:hover{background:var(--hover);color:var(--esp)}
+.g27t:hover .g27p{display:none}
+@media (hover:none){.g27x{display:flex}.g27t:hover .g27p{display:inline}}
