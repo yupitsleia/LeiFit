@@ -5,7 +5,7 @@ var L = window.L, C = L.C, esc = L.esc, $ = L.$;
 
 var MODS = [
   /* 23/12 demo (Leia): Dashboard merged into Planner as its Today tab; Review + Inbox reached from Week (still routable). */
-  { id: 'plan', name: 'Planner', ic: '▦', tabs: [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['goals', 'Goals 2027'], ['tasks', 'Tasks'], ['habits', 'Habits']], extra: ['review', 'inbox'] },
+  { id: 'plan', name: 'Planner', ic: '▦', tabs: [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['goals', 'Goals 2027'], ['habits', 'Habits']], extra: ['tasks', 'review', 'inbox'] },
   { id: 'vision', name: 'Vision board', ic: '✧' },
   { id: 'career', name: 'Career', ic: '✎', tabs: [['portfolio', 'Portfolio'], ['projects', 'Projects'], ['freelance', 'Freelance'], ['clients', 'Clients'], ['docs', 'Documents'], ['dkb', 'Design knowledge']] },
   /* 21/12 Leia removed Finance from the app (data kept; SCREENS.finance code still here, unreachable). */
