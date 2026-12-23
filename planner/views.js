@@ -126,8 +126,10 @@ L.render = function () {
 };
 // motion: entrance only when the page changes (not on every tick), a pop on the habit just done, count-up on rings
 var LASTR = '', POP = '';
+var TICK0 = L.acts.tick; L.acts.tick = function (el, e) { if (el.checked) POP = 'T|' + el.dataset.id; return TICK0.apply(this, arguments); };
 function motion(main, fresh) {
   main.classList.remove('enter'); if (fresh) { void main.offsetWidth; main.classList.add('enter'); }
+  if (POP && POP.indexOf('T|') === 0) { var tk = main.querySelector('input[data-act="tick"][data-id="' + POP.slice(2) + '"]'); if (tk) tk.classList.add('pop'); POP = ''; }
   if (POP) { var p = POP.split('|'), b = main.querySelector('.hcard[data-id="' + p[0] + '"][data-d="' + p[1] + '"],.hq[data-id="' + p[0] + '"][data-d="' + p[1] + '"]'); if (b) b.classList.add('pop'); POP = ''; }
   if (!fresh || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   [].forEach.call(main.querySelectorAll('.pring b'), function (b) {

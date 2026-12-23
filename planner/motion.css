@@ -26,7 +26,7 @@
 /* feedback when you tick something */
 .hcard.pop{animation:pop .45s ease}.hcard.pop .hck{animation:tick .45s ease}.hcard.pop .flw{animation:bloom .6s cubic-bezier(.3,1.4,.5,1)}
 .hq.pop{animation:tick .4s ease}
-.trow input[type=checkbox]:checked{animation:tick .35s ease}
+input[type=checkbox].pop{animation:tick .35s ease}
 .btn,.hcard,.fold,.vt,.wcard,.card a,.ptool a{transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
 .btn:active,.hcard:active,.fold:active{transform:scale(.97)}
 .fold:hover,.wcard:hover{transform:translateY(-3px)}

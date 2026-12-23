@@ -141,7 +141,7 @@ L.render = function () {
   }
   var fn = SCREENS[r.m.id];
   try { h += fn ? fn(r.tab, r.arg) : ''; } catch (e) { h += '<div class="card err">Something broke on this screen: ' + esc(e.message) + '</div>'; console.error(e); }
-  var main = $('main'); main.innerHTML = h; L.loadImgs(main); fitAll(main); var tbo = main.querySelector('.tabs .on'); if (tbo && tbo.parentNode.scrollWidth > tbo.parentNode.clientWidth) tbo.parentNode.scrollLeft = Math.max(0, tbo.offsetLeft - tbo.parentNode.offsetLeft - 24); if (main.querySelector('.payday')) pdCalc(); var hw = main.querySelector('.htwrap'); if (hw) hw.scrollLeft = hw.scrollWidth;
+  var main = $('main'), mkey = r.m.id + '/' + (r.tab || '') + '/' + (r.arg || ''), fresh = mkey !== LASTR && !r.doc; LASTR = mkey; main.innerHTML = h; L.loadImgs(main); motion(main, fresh); fitAll(main); var tbo = main.querySelector('.tabs .on'); if (tbo && tbo.parentNode.scrollWidth > tbo.parentNode.clientWidth) tbo.parentNode.scrollLeft = Math.max(0, tbo.offsetLeft - tbo.parentNode.offsetLeft - 24); if (main.querySelector('.payday')) pdCalc(); var hw = main.querySelector('.htwrap'); if (hw) hw.scrollLeft = hw.scrollWidth;
   // a document opens in place of its list, under the same tabs, search and filters
   if (r.doc) { var slot = document.getElementById('cvb-' + L.C[r.doc.c].doc.key); var dhtml = L.docPage(r.doc.c, r.doc.id); if (slot) { slot.innerHTML = dhtml; } else main.innerHTML += dhtml; L.loadImgs(main); }
   if (L.after) { var a = L.after; L.after = null; a(); }
@@ -320,17 +320,17 @@ function tdStats(t) {
 }
 function tdRing(p, size, label) {
   var r = size / 2 - 9, c = 2 * Math.PI * r; p = L.clamp(Math.round(p || 0), 0, 100);
-  return '<div class="tdring" style="width:' + size + 'px;height:' + size + 'px" role="img" aria-label="' + p + '% of today done"><svg viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="var(--ptrack)" stroke-width="10"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="var(--pfill)" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (c * p / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg><b>' + p + '<i>%</i></b><small>' + label + '</small></div>';
+  return '<div class="tdring" style="width:' + size + 'px;height:' + size + 'px" role="img" aria-label="' + p + '% of today done"><svg viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="var(--ptrack)" stroke-width="10"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + (p > 0 ? 'var(--pfill)' : 'none') + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (c * p / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg><b>' + p + '<i>%</i></b><small>' + label + '</small></div>';
 }
 function tdScene(n) {
-  var s = '<svg class="tdscene" viewBox="0 0 360 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="tdsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky-tint)"/><stop offset="1" style="stop-color:var(--ivory)"/></linearGradient></defs><rect width="360" height="200" fill="url(#tdsky)"/><circle cx="54" cy="52" r="24" fill="var(--butter)" opacity=".9"/><g fill="var(--white)" opacity=".9"><ellipse cx="110" cy="44" rx="26" ry="9"/><ellipse cx="128" cy="38" rx="16" ry="10"/><ellipse cx="206" cy="28" rx="20" ry="7"/></g><path d="M0 150 Q90 112 180 140 T360 128 V200 H0Z" fill="var(--leaf-tint)"/><path d="M0 170 Q120 140 240 166 T360 160 V200 H0Z" fill="var(--leaf)"/>';
+  var s = '<svg class="tdscene" viewBox="0 0 360 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="tdsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky-tint)"/><stop offset="1" style="stop-color:var(--ivory)"/></linearGradient></defs><rect width="360" height="200" fill="url(#tdsky)"/><circle class="sglow" cx="54" cy="52" r="24" fill="var(--butter)" opacity=".9"/><g fill="var(--white)" opacity=".9"><g class="cl1"><ellipse cx="110" cy="44" rx="26" ry="9"/><ellipse cx="128" cy="38" rx="16" ry="10"/></g><ellipse class="cl2" cx="206" cy="28" rx="20" ry="7"/></g><path d="M0 150 Q90 112 180 140 T360 128 V200 H0Z" fill="var(--leaf-tint)"/><path d="M0 170 Q120 140 240 166 T360 160 V200 H0Z" fill="var(--leaf)"/>';
   var cols = ['var(--pink)', 'var(--sky)', 'var(--butter)', 'var(--white)'];
   for (var i = 0; i < Math.min(n, 12); i++) {
     var x = 24 + i * 28 + (i % 2) * 6, y = 176 - (i % 3) * 6, c = cols[i % cols.length];
-    s += '<path d="M' + x + ' ' + (y + 18) + ' V' + y + '" stroke="var(--stem)" stroke-width="2"/>';
+    s += '<g class="gf" style="--i:' + i + ';transform-origin:' + x + 'px ' + (y + 18) + 'px"><path d="M' + x + ' ' + (y + 18) + ' V' + y + '" stroke="var(--stem)" stroke-width="2"/>';
     s += '<path d="M' + x + ' ' + (y + 12) + ' q-6 -2 -7 -7 q5 0 7 5z" fill="var(--leafy)"/>';
     for (var k = 0; k < 5; k++) { var a = (k * 72 - 90) * Math.PI / 180; s += '<ellipse cx="' + (x + 4.6 * Math.cos(a)).toFixed(1) + '" cy="' + (y + 4.6 * Math.sin(a)).toFixed(1) + '" rx="3.4" ry="3.4" fill="' + c + '" stroke="rgba(var(--esp-rgb),.18)" stroke-width=".6"/>'; }
-    s += '<circle cx="' + x + '" cy="' + y + '" r="2.4" fill="var(--butter)" stroke="rgba(var(--esp-rgb),.3)" stroke-width=".6"/>';
+    s += '<circle cx="' + x + '" cy="' + y + '" r="2.4" fill="var(--butter)" stroke="rgba(var(--esp-rgb),.3)" stroke-width=".6"/></g>';
   }
   return s + '</svg>';
 }
@@ -850,9 +850,23 @@ function habitColor(x, i) { return HCOL[x.color] || HCOL[HCOLS[i % HCOLS.length]
 L.acts.hday = function (el) {
   var d = el.dataset.d; if (d > L.today()) return;
   var l = hlog(d); l.done = l.done || {};
-  if (l.done[el.dataset.id]) delete l.done[el.dataset.id]; else l.done[el.dataset.id] = true;
+  if (l.done[el.dataset.id]) delete l.done[el.dataset.id]; else { l.done[el.dataset.id] = true; POP = el.dataset.id + '|' + d; }
   L.save('habitlog', l);
 };
+// 23/12 Leia: same motion as Planner. Entrance only when the page/tab changes, pop on the habit just done, rings count up.
+var LASTR = '', POP = '';
+var TICK0 = L.acts.tick; L.acts.tick = function (el, e) { if (el.checked) POP = 'T|' + el.dataset.id; return TICK0.apply(this, arguments); };
+function motion(main, fresh) {
+  main.classList.remove('enter'); if (fresh) { void main.offsetWidth; main.classList.add('enter'); }
+  if (POP && POP.indexOf('T|') === 0) { var tk = main.querySelector('input[data-act="tick"][data-id="' + POP.slice(2) + '"]'); if (tk) tk.classList.add('pop'); POP = ''; }
+  if (POP) { var p = POP.split('|'), b = main.querySelector('[data-act="hday"][data-id="' + p[0] + '"][data-d="' + p[1] + '"]'); if (b) b.classList.add('pop'); POP = ''; }
+  if (!fresh || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  [].forEach.call(main.querySelectorAll('.tdring b'), function (b) {
+    var tn = b.firstChild, n = parseInt(tn && tn.nodeValue, 10); if (!(n > 0)) return; var t0 = null;
+    var step = function (ts) { if (t0 === null) t0 = ts; var k = Math.min(1, (ts - t0) / 1100), e = 1 - Math.pow(1 - k, 3); tn.nodeValue = String(Math.round(n * e)); if (k < 1) requestAnimationFrame(step); };
+    tn.nodeValue = '0'; requestAnimationFrame(step);
+  });
+}
 function habitCard(x, i, weeks) {
   var col = habitColor(x, i), born = String(x.created || '').slice(0, 10), t = L.today(), mon = L.monday(), start = L.addDays(mon, -7 * (weeks - 1));
   var on = 0, tot = 0, st = 0, counting = true;
