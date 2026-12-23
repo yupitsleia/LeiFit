@@ -1171,9 +1171,20 @@ a.snapc:hover{background:var(--hover)}
 /* 23/12 Vision board sticky notes */
 .vt.vnote{padding:0;min-height:0;aspect-ratio:1/1;display:flex;flex-direction:column;background:var(--butter-tint);border-radius:2px 2px 14px 2px;box-shadow:0 1px 1px rgba(var(--esp-rgb),.06),0 8px 18px -6px rgba(var(--esp-rgb),.25)}
 .vt.vnote::before{content:"";position:absolute;top:-9px;left:50%;width:42%;height:18px;transform:translateX(-50%) rotate(-2deg);background:rgba(255,255,255,.55);border-left:1px dashed rgba(var(--esp-rgb),.12);border-right:1px dashed rgba(var(--esp-rgb),.12)}
-.vt.vnote p{margin:0;padding:16% 10% 10%;flex:1;overflow:hidden;font-family:var(--head);font-weight:600;font-size:clamp(11px,1.15vw,17px);line-height:1.35;color:var(--esp);white-space:pre-wrap;word-break:break-word;pointer-events:none}
+.vt.vnote p{margin:0;padding:16% 10% 10%;flex:1;overflow:hidden;outline:0;cursor:text;font-family:var(--head);font-weight:600;font-size:clamp(11px,1.15vw,17px);line-height:1.35;color:var(--esp);white-space:pre-wrap;word-break:break-word;pointer-events:none}
 .nButter{background:var(--butter-tint)!important}.nRose{background:var(--rose-tint-2)!important}.nSky{background:var(--sky-tint)!important}.nMint{background:var(--habit-mint-off)!important}.nLavender{background:var(--habit-lavender-off)!important}
 .vncol .sw i.nButter{background:var(--buttercream)!important}.vncol .sw i.nRose{background:var(--rosemist)!important}.vncol .sw i.nSky{background:var(--cloudysky)!important}.vncol .sw i.nMint{background:var(--habit-mint)!important}.vncol .sw i.nLavender{background:var(--habit-lavender)!important}
-.vnta{width:100%;font-size:var(--fs-body);margin-bottom:10px}
-.vncol{margin-bottom:4px}
 @media (max-width:700px){.vt.vnote p{font-size:10px;padding:14% 8% 8%}}
+
+.vt.vnote.editing p{pointer-events:auto;user-select:text;-webkit-user-select:text}
+.vt.vnote.editing{cursor:text;outline:2px solid var(--focus);outline-offset:2px}
+.vnpal{position:absolute;left:50%;top:calc(100% + 10px);transform:translateX(-50%);display:none;align-items:center;gap:6px;padding:6px 8px;background:var(--paperwhite);border:1px solid var(--line);border-radius:99px;box-shadow:var(--sh);white-space:nowrap;z-index:5}
+.vt.vnote.sel .vnpal,.vt.vnote.editing .vnpal{display:flex}
+.vcanvas.multi .vt.vnote.sel .vnpal{display:none}
+.vnpal button,.vnpal .vnown{width:20px;height:20px;padding:0;border-radius:50%;border:1px solid rgba(var(--esp-rgb),.18);cursor:pointer;position:relative}
+.vnpal button.nButter{background:var(--buttercream)!important}.vnpal button.nRose{background:var(--rosemist)!important}.vnpal button.nSky{background:var(--cloudysky)!important}.vnpal button.nMint{background:var(--habit-mint)!important}.vnpal button.nLavender{background:var(--habit-lavender)!important}
+.vnpal .on{box-shadow:0 0 0 2px var(--paperwhite),0 0 0 3.5px var(--espresso)}
+.vnpal .vnown{background:conic-gradient(#f7b6c8,#f7e594,#bfe3d6,#b9d3f5,#d9cdf0,#f7b6c8);overflow:hidden}
+.vnpal .vnown input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.vnpal .vndel{border:0;background:none!important;color:var(--mut);font-size:17px;line-height:1;width:auto;margin-left:2px}
+.vnpal .vndel:hover{color:var(--acc)}

@@ -1027,32 +1027,40 @@ function visionTile(r) {
 /* Free-form vision board: x/y in % of the board, w in % of board width, rot in degrees, z for stacking */
 function vRand(a, b) { return Math.round((a + Math.random() * (b - a)) * 10) / 10; }
 function vMaxZ() { return L.all('vision').reduce(function (m, x) { return Math.max(m, L.num(x.z)); }, 0); }
-// 23/12 Leia: sticky notes on the vision board (kind 'note', text + colour), moved/rotated/resized like pictures
+// 23/12 Leia: sticky notes on the vision board. "+ Note" drops a blank sticker; click it to type (inline), colour dots show when selected.
 var VNC = ['Butter', 'Rose', 'Sky', 'Mint', 'Lavender'];
 function vNote(r) {
-  var hx = isHex(r.ncol), c = hx ? 'Own' : VNC.indexOf(r.ncol) >= 0 ? r.ncol : 'Butter';
-  return '<figure class="vt vnote n' + c + '"' + (hx ? '' : '') + ' data-id="' + esc(r.id) + '" style="left:' + L.num(r.x) + '%;top:' + L.num(r.y) + '%;width:' + (L.num(r.w) || 18) + '%;transform:rotate(' + L.num(r.rot) + 'deg);z-index:' + (L.num(r.z) || 1) + (hx ? ';background:' + esc(hexTint(r.ncol, 0.45)) : '') + '">'
-    + '<p>' + esc(r.text || '') + '</p>'
+  var hx = isHex(r.ncol), c = hx ? 'Own' : VNC.indexOf(r.ncol) >= 0 ? r.ncol : 'Butter', own = hx ? r.ncol : '#C8B6E2';
+  return '<figure class="vt vnote n' + c + '" data-id="' + esc(r.id) + '" style="left:' + L.num(r.x) + '%;top:' + L.num(r.y) + '%;width:' + (L.num(r.w) || 18) + '%;transform:rotate(' + L.num(r.rot) + 'deg);z-index:' + (L.num(r.z) || 1) + (hx ? ';background:' + esc(hexTint(r.ncol, 0.45)) : '') + '">'
+    + '<p class="vntx" spellcheck="false">' + esc(r.text || '') + '</p>'
     + '<span class="vrot" title="Drag to rotate" aria-hidden="true"></span><span class="vrs" title="Drag to resize" aria-hidden="true"></span>'
-    + '<button class="vedit" data-act="vnedit" data-id="' + esc(r.id) + '" aria-label="Edit note">✎</button></figure>';
+    + '<div class="vnpal" role="group" aria-label="Note colour">' + VNC.map(function (k) { return '<button class="n' + k + (k === r.ncol || (!r.ncol && k === 'Butter') ? ' on' : '') + '" data-act="vncol" data-id="' + esc(r.id) + '" data-c="' + k + '" title="' + k + '" aria-label="' + k + '"></button>'; }).join('')
+    + '<label class="vnown' + (hx ? ' on' : '') + '" title="My own colour"' + (hx ? ' style="background:' + esc(r.ncol) + '"' : '') + '><input type="color" data-vn="' + esc(r.id) + '" value="' + esc(own) + '" aria-label="My own colour"></label>'
+    + '<button class="vndel" data-act="vndel" data-id="' + esc(r.id) + '" title="Remove note" aria-label="Remove note">×</button></div></figure>';
 }
-L.acts.vnedit = function (el) {
-  var id = el && el.dataset && el.dataset.id, r = id ? L.get('vision', id) : null, col = r && r.ncol || 'Butter';
-  var m = L.modal('<h2>' + (r ? 'Note' : 'New note') + '</h2><textarea id="vnt" rows="5" class="vnta" aria-label="Note">' + esc(r ? r.text || '' : '') + '</textarea>' +
-    '<div class="swatches vncol" role="radiogroup" aria-label="Colour">' + VNC.map(function (c) { return '<label class="sw" title="' + c + '"><input type="radio" name="vnc" value="' + c + '"' + (c === col ? ' checked' : '') + '><i class="n' + c + '"></i></label>'; }).join('') +
-    (function () { var own = isHex(col) ? col : ''; return '<label class="sw swc" title="My own colour"><input type="radio" name="vnc" value="' + esc(own || '#C8B6E2') + '"' + (own ? ' checked' : '') + '><i' + (own ? ' style="background:' + esc(own) + '"' : '') + '>+</i><input type="color" value="' + esc(own || '#C8B6E2') + '" aria-label="My own colour"></label>'; })() + '</div>' +
-    '<div class="row mt">' + (r ? '<button class="btn ghost" id="vnd">Delete</button>' : '') + '<span class="grow"></span><button class="btn ghost" id="vnc">Cancel</button><button class="btn" id="vns">' + (r ? 'Save' : 'Add note') + '</button></div>');
-  var ta = m.el.querySelector('#vnt'); setTimeout(function () { ta.focus(); }, 30);
-  m.el.querySelector('#vnc').onclick = m.close;
-  if (r) m.el.querySelector('#vnd').onclick = function () { L.del('vision', r.id); m.close(); L.render(); };
-  m.el.querySelector('#vns').onclick = function () {
-    var t = ta.value.trim(), c = (m.el.querySelector('input[name=vnc]:checked') || {}).value || 'Butter'; if (!t) { ta.focus(); return; }
-    if (r) { r.text = t; r.ncol = c; L.save('vision', r, true); }
-    else L.save('vision', { kind: 'note', text: t, ncol: c, board: vBoard() || '', x: vRand(6, 70), y: vRand(6, 55), w: 18, rot: vRand(-5, 5), z: vMaxZ() + 1 }, true);
-    m.close(); L.render();
-  };
+L.acts.vnadd = function () {
+  var r = L.save('vision', { kind: 'note', text: '', ncol: 'Butter', board: vBoard() || '', x: vRand(30, 60), y: vRand(20, 45), w: 18, rot: vRand(-5, 5), z: vMaxZ() + 1 }, true);
+  L.render(); var t = document.querySelector('.vnote[data-id="' + r.id + '"]'); if (t) { t.classList.add('sel'); vNoteEdit(t); }
 };
-document.addEventListener('dblclick', function (e) { var n = e.target.closest && e.target.closest('.vnote'); if (n) L.acts.vnedit(n); });
+L.acts.vncol = function (el, e) { e.stopPropagation(); var r = L.get('vision', el.dataset.id); if (!r) return; r.ncol = el.dataset.c; L.save('vision', r, true); L.render(); var t = document.querySelector('.vnote[data-id="' + r.id + '"]'); if (t) t.classList.add('sel'); };
+L.acts.vndel = function (el, e) { e.stopPropagation(); L.del('vision', el.dataset.id, true); L.render(); };
+document.addEventListener('input', function (e) {
+  var id = e.target.dataset && e.target.dataset.vn; if (!id) return;
+  var t = e.target.closest('.vnote'), lb = e.target.parentNode; t.style.background = hexTint(e.target.value, 0.45); lb.style.background = e.target.value;
+});
+document.addEventListener('change', function (e) {
+  var id = e.target.dataset && e.target.dataset.vn; if (!id) return; var r = L.get('vision', id); if (!r) return; r.ncol = e.target.value; L.save('vision', r, true);
+});
+function vNoteEdit(t) {
+  var p = t.querySelector('.vntx'); if (!p || p.isContentEditable) return;
+  p.contentEditable = 'true'; t.classList.add('editing'); p.focus();
+  var rg = document.createRange(); rg.selectNodeContents(p); rg.collapse(false); var sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(rg);
+  p.onblur = function () {
+    p.contentEditable = 'false'; t.classList.remove('editing'); p.onblur = null;
+    var r = L.get('vision', t.dataset.id), v = (p.innerText || '').replace(/\n+$/, '').trim(); if (r && v !== (r.text || '')) { r.text = v; L.save('vision', r, true); }
+  };
+}
+L.vNoteEdit = vNoteEdit;
 function vPiece(r) {
   if (r.kind === 'note') return vNote(r);
   var g = r.goal ? L.get('goals', r.goal) : null, cap = r.caption || (g ? g.name : '');
@@ -1101,7 +1109,7 @@ PLAN.vision = function () {
   if (bl) tabs = tabs.replace(/ on"/g, '"');
   tabs += '<button class="chipbtn blchip' + (bl ? ' on' : '') + '" data-act="blset">✦ Bingo card' + (bAll.length ? ' <small>' + bDone + '/25</small>' : '') + '</button>';
   if (bl) return '<div class="vtabs">' + tabs + '<button class="btn ghost sm" data-act="vbedit">Edit boards</button></div>' + bucketHtml();
-  var h = '<div class="vtabs">' + tabs + '<button class="btn ghost sm" data-act="vbedit">Edit boards</button><span class="grow"></span><button class="btn ghost sm" data-act="vnedit">+ Note</button><button class="btn sm" data-act="vmulti">+ Pictures</button></div>';
+  var h = '<div class="vtabs">' + tabs + '<button class="btn ghost sm" data-act="vbedit">Edit boards</button><span class="grow"></span><button class="btn ghost sm" data-act="vnadd">+ Note</button><button class="btn sm" data-act="vmulti">+ Pictures</button></div>';
   h += '<p class="mut sm vhint">Drag to move, corner to resize, top dot to rotate. Drag on empty space to select several, Ctrl+A selects all, Delete removes. Paste (Ctrl+V) or drop images onto the board.</p>';
   h += '<div class="vselbar" id="vselbar" hidden><b id="vseln"></b><span class="grow"></span><label class="sm mut">Move to <select id="vselmove"><option value="">…</option>' + vBoards().map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>'; }).join('') + '<option value="__none">Unsorted</option></select></label><button class="btn ghost sm" data-act="vselclear">Clear</button><button class="btn sm danger" data-act="vseldel">Delete</button></div>';
   return h + '<div class="vcanvas" id="vcanvas">' + rs.map(vPiece).join('') + (rs.length ? '' : '<p class="vempty">Paste or drop pictures, or add a note, for this part of your life.</p>') + '</div>';
@@ -1225,7 +1233,8 @@ L.acts.vshuffle = function () {
       try { cv.setPointerCapture(e.pointerId); } catch (er) {}
       e.preventDefault(); vSelUpdate(); return;
     }
-    if (e.target.closest('.vedit,.vcrop')) return;
+    if (e.target.closest('.vedit,.vcrop,.vnpal')) return;
+    if (e.target.isContentEditable) return;
     var r = L.get('vision', t.dataset.id); if (!r) return;
     e.preventDefault();
     if (e.shiftKey || e.ctrlKey || e.metaKey) { t.classList.toggle('sel'); vSelUpdate(); return; }
@@ -1257,13 +1266,14 @@ L.acts.vshuffle = function () {
   function end() {
     if (marq) { marq.box.remove(); marq = null; vSelUpdate(); return; }
     if (!drag) return; var d = drag; drag = null;
+    if (!d.moved && d.mode === 'move' && d.r.kind === 'note' && !d.group.length) setTimeout(function () { L.vNoteEdit(d.t); }, 0);
     if (d.moved || d.zc) L.save('vision', d.r, true);
     if (d.moved) d.group.forEach(function (g) { L.save('vision', g.r, true); });
   }
   document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
   document.addEventListener('keydown', function (e) {
     if (!onBoard() || document.querySelector('.mwrap')) return;
-    var tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT')) return;
+    var tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable)) return;
     if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A')) { e.preventDefault(); canvas().querySelectorAll('.vt').forEach(function (t) { t.classList.add('sel'); }); vSelUpdate(); }
     else if ((e.key === 'Delete' || e.key === 'Backspace') && vSel().length) { e.preventDefault(); vDeleteSel(); }
     else if (e.key === 'Escape' && vSel().length) { vSel().forEach(function (t) { t.classList.remove('sel'); }); vSelUpdate(); }
@@ -1279,6 +1289,7 @@ L.acts.vshuffle = function () {
     if ((location.hash || '').indexOf('#/vision') !== 0) return;
     var tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA')) return;
     var cd = e.clipboardData; if (!cd) return;
+    if (tg && tg.isContentEditable) { e.preventDefault(); document.execCommand('insertText', false, cd.getData('text/plain') || ''); return; }
     var files = []; Array.prototype.forEach.call(cd.items || [], function (it) { if (it.kind === 'file') { var f = it.getAsFile(); if (f) files.push(f); } });
     if (readFiles(files)) { e.preventDefault(); return; }
     var txt = (cd.getData('text') || '').trim();
