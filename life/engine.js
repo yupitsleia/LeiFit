@@ -314,10 +314,10 @@ L.calView = function (key, c, rows, opts) {
 };
 L.monthGrid = function (mk, cellFn, key) {
   var p = mk.split('-'), first = new Date(+p[0], +p[1] - 1, 1), start = (first.getDay() + 6) % 7, days = new Date(+p[0], +p[1], 0).getDate();
-  var h = '<div class="calhead"><button class="btn ghost sm" data-act="mon" data-k="' + key + '" data-d="-1">‹</button><b>' + L.fmonth(mk) + '</b><button class="btn ghost sm" data-act="mon" data-k="' + key + '" data-d="1">›</button></div><div class="mcal">' + L.DOW.map(function (d) { return '<i>' + d + '</i>'; }).join('');
+  var h = '<div class="calhead"><button class="btn ghost sm" data-act="mon" data-k="' + key + '" data-d="-1">‹</button><b>' + L.fmonth(mk) + '</b><button class="btn ghost sm" data-act="mon" data-k="' + key + '" data-d="1">›</button></div><div class="mcal" data-k="' + key + '">' + L.DOW.map(function (d) { return '<i>' + d + '</i>'; }).join('');
   for (var i = 0; i < start; i++) h += '<div class="cd blank"></div>';
   var t = L.today();
-  for (var dd = 1; dd <= days; dd++) { var ds = mk + '-' + (dd < 10 ? '0' : '') + dd; var lu = L.lunar ? L.lunar(ds) : null; h += '<div class="cd' + (ds === t ? ' today' : '') + '"><span class="dn">' + dd + '</span>' + (lu ? '<span class="lu' + (lu.d === 1 || lu.d === 15 ? ' key' : '') + '" title="Lunar ' + lu.d + '/' + lu.m + '">' + (lu.d === 1 ? lu.d + '/' + lu.m : lu.d) + '</span>' : '') + cellFn(ds) + '</div>'; }
+  for (var dd = 1; dd <= days; dd++) { var ds = mk + '-' + (dd < 10 ? '0' : '') + dd; var lu = L.lunar ? L.lunar(ds) : null; h += '<div class="cd' + (ds === t ? ' today' : '') + '" data-d="' + ds + '"><span class="dn">' + dd + '</span>' + (lu ? '<span class="lu' + (lu.d === 1 || lu.d === 15 ? ' key' : '') + '" title="Lunar ' + lu.d + '/' + lu.m + '">' + (lu.d === 1 ? lu.d + '/' + lu.m : lu.d) + '</span>' : '') + cellFn(ds) + '</div>'; }
   return h + '</div>';
 };
 

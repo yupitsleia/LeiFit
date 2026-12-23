@@ -1903,4 +1903,25 @@ function pfTimeline(ph) {
     return '<div class="pfrow"><a class="pfl" data-act="open" data-c="pphases" data-id="' + esc(p.id) + '"><span class="pn">' + (p.status === 'Completed' ? '✓' : i + 1) + '</span><span><b>' + esc(p.name) + '</b><small' + (late ? ' class="due"' : '') + '>' + (r.e ? (p.start ? L.fdate(p.start) + ' – ' : 'by ') + L.fdate(r.e) + (late ? ' · late' : '') : '') + '</small></span></a><div class="pftrack">' + bar + '<span class="pftoday" style="left:' + pos(t) + '%"></span></div></div>';
   }).join('') + '</div>';
 }
+// 23/12 Leia: tap a day in Planner > Month to add a task or event on that day (one line + Enter)
+L.dayAdd = function (d, kind) {
+  kind = kind || 'task';
+  var w = new Date(d + 'T00:00:00'), DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var m = L.modal('<h3>' + DN[w.getDay()] + ' ' + L.fdate(d) + '</h3><div class="seg dseg" role="tablist"><button type="button" data-k="task">Task</button><button type="button" data-k="event">Event</button></div>' +
+    '<form class="dadd"><input class="dname" aria-label="Name"><input class="dtime" type="time" aria-label="Time"><div class="row end dbtn"><button type="button" class="btn ghost sm dmore">More details</button><button class="btn">Add</button></div></form>');
+  var el = m.el, nm = el.querySelector('.dname'), tm = el.querySelector('.dtime');
+  function set(k) { kind = k; Array.prototype.forEach.call(el.querySelectorAll('.dseg button'), function (b) { b.classList.toggle('on', b.dataset.k === k); b.setAttribute('aria-selected', b.dataset.k === k); }); tm.style.display = k === 'event' ? '' : 'none'; nm.setAttribute('aria-label', k === 'event' ? 'Event name' : 'Task name'); nm.focus(); }
+  Array.prototype.forEach.call(el.querySelectorAll('.dseg button'), function (b) { b.addEventListener('click', function () { set(b.dataset.k); }); });
+  function rec() {
+    var v = nm.value.trim(); if (kind === 'event') return { c: 'events', r: { name: v, date: d, time: tm.value || '' } };
+    var r = L.parseTask(v), o = { status: 'To Do', repeat: 'None', name: r.name || v, pri: r.pri, due: d }; if (r.area) o.area = r.area; if (r.cat) o.cat = r.cat; return { c: 'tasks', r: o };
+  }
+  el.querySelector('.dadd').addEventListener('submit', function (e) { e.preventDefault(); if (!nm.value.trim()) { nm.focus(); return; } var x = rec(); m.close(); L.save(x.c, x.r); L.flash((kind === 'event' ? 'Event' : 'Task') + ' added · ' + L.fdate(d)); });
+  el.querySelector('.dmore').addEventListener('click', function () { var x = rec(); m.close(); if (!x.r.name) delete x.r.name; L.form(x.c, null, x.r); });
+  set(kind);
+};
+document.addEventListener('click', function (e) {
+  var cd = e.target.closest && e.target.closest('.mcal[data-k="month"] .cd[data-d]'); if (!cd || e.target.closest('a,button,[data-act]')) return;
+  L.dayAdd(cd.dataset.d);
+});
 })();
