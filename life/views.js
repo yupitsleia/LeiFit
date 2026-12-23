@@ -1027,7 +1027,34 @@ function visionTile(r) {
 /* Free-form vision board: x/y in % of the board, w in % of board width, rot in degrees, z for stacking */
 function vRand(a, b) { return Math.round((a + Math.random() * (b - a)) * 10) / 10; }
 function vMaxZ() { return L.all('vision').reduce(function (m, x) { return Math.max(m, L.num(x.z)); }, 0); }
+// 23/12 Leia: sticky notes on the vision board (kind 'note', text + colour), moved/rotated/resized like pictures
+var VNC = ['Butter', 'Rose', 'Sky', 'Mint', 'Lavender'];
+function vNote(r) {
+  var hx = isHex(r.ncol), c = hx ? 'Own' : VNC.indexOf(r.ncol) >= 0 ? r.ncol : 'Butter';
+  return '<figure class="vt vnote n' + c + '"' + (hx ? '' : '') + ' data-id="' + esc(r.id) + '" style="left:' + L.num(r.x) + '%;top:' + L.num(r.y) + '%;width:' + (L.num(r.w) || 18) + '%;transform:rotate(' + L.num(r.rot) + 'deg);z-index:' + (L.num(r.z) || 1) + (hx ? ';background:' + esc(hexTint(r.ncol, 0.45)) : '') + '">'
+    + '<p>' + esc(r.text || '') + '</p>'
+    + '<span class="vrot" title="Drag to rotate" aria-hidden="true"></span><span class="vrs" title="Drag to resize" aria-hidden="true"></span>'
+    + '<button class="vedit" data-act="vnedit" data-id="' + esc(r.id) + '" aria-label="Edit note">✎</button></figure>';
+}
+L.acts.vnedit = function (el) {
+  var id = el && el.dataset && el.dataset.id, r = id ? L.get('vision', id) : null, col = r && r.ncol || 'Butter';
+  var m = L.modal('<h2>' + (r ? 'Note' : 'New note') + '</h2><textarea id="vnt" rows="5" class="vnta" aria-label="Note">' + esc(r ? r.text || '' : '') + '</textarea>' +
+    '<div class="swatches vncol" role="radiogroup" aria-label="Colour">' + VNC.map(function (c) { return '<label class="sw" title="' + c + '"><input type="radio" name="vnc" value="' + c + '"' + (c === col ? ' checked' : '') + '><i class="n' + c + '"></i></label>'; }).join('') +
+    (function () { var own = isHex(col) ? col : ''; return '<label class="sw swc" title="My own colour"><input type="radio" name="vnc" value="' + esc(own || '#C8B6E2') + '"' + (own ? ' checked' : '') + '><i' + (own ? ' style="background:' + esc(own) + '"' : '') + '>+</i><input type="color" value="' + esc(own || '#C8B6E2') + '" aria-label="My own colour"></label>'; })() + '</div>' +
+    '<div class="row mt">' + (r ? '<button class="btn ghost" id="vnd">Delete</button>' : '') + '<span class="grow"></span><button class="btn ghost" id="vnc">Cancel</button><button class="btn" id="vns">' + (r ? 'Save' : 'Add note') + '</button></div>');
+  var ta = m.el.querySelector('#vnt'); setTimeout(function () { ta.focus(); }, 30);
+  m.el.querySelector('#vnc').onclick = m.close;
+  if (r) m.el.querySelector('#vnd').onclick = function () { L.del('vision', r.id); m.close(); L.render(); };
+  m.el.querySelector('#vns').onclick = function () {
+    var t = ta.value.trim(), c = (m.el.querySelector('input[name=vnc]:checked') || {}).value || 'Butter'; if (!t) { ta.focus(); return; }
+    if (r) { r.text = t; r.ncol = c; L.save('vision', r, true); }
+    else L.save('vision', { kind: 'note', text: t, ncol: c, board: vBoard() || '', x: vRand(6, 70), y: vRand(6, 55), w: 18, rot: vRand(-5, 5), z: vMaxZ() + 1 }, true);
+    m.close(); L.render();
+  };
+};
+document.addEventListener('dblclick', function (e) { var n = e.target.closest && e.target.closest('.vnote'); if (n) L.acts.vnedit(n); });
 function vPiece(r) {
+  if (r.kind === 'note') return vNote(r);
   var g = r.goal ? L.get('goals', r.goal) : null, cap = r.caption || (g ? g.name : '');
   return '<figure class="vt" data-id="' + esc(r.id) + '" style="left:' + L.num(r.x) + '%;top:' + L.num(r.y) + '%;width:' + (L.num(r.w) || 22) + '%;transform:rotate(' + L.num(r.rot) + 'deg);z-index:' + (L.num(r.z) || 1) + '">'
     + '<img data-img="' + esc(r.photo) + '" alt="' + esc(cap) + '" draggable="false">' + (cap ? '<figcaption>' + esc(cap) + '</figcaption>' : '')
@@ -1063,7 +1090,7 @@ function vAdd(photo, x, y) {
   L.save('vision', { photo: photo, caption: '', board: vBoard() || '', x: x != null ? L.clamp(x - w / 2, 0, 100 - w) : vRand(4, 70), y: y != null ? L.clamp(y - 12, 0, 80) : vRand(4, 55), w: w, rot: vRand(-7, 7), z: z }, true);
 }
 PLAN.vision = function () {
-  var cur = vBoard(), all = L.all('vision').filter(function (x) { return x.photo; });
+  var cur = vBoard(), all = L.all('vision').filter(function (x) { return x.photo || x.kind === 'note'; });
   var rs = all.filter(function (x) { return (x.board || '') === cur; }).sort(C.vision.sort);
   rs.forEach(function (r, i) { if (r.x == null) { r.x = 3 + (i % 4) * 24; r.y = 4 + Math.floor(i / 4) * 34; r.w = 21; r.rot = vRand(-6, 6); r.z = i + 1; L.save('vision', r, true); } });
   var cnt = function (id) { return all.filter(function (x) { return (x.board || '') === id; }).length; };
@@ -1074,10 +1101,10 @@ PLAN.vision = function () {
   if (bl) tabs = tabs.replace(/ on"/g, '"');
   tabs += '<button class="chipbtn blchip' + (bl ? ' on' : '') + '" data-act="blset">✦ Bingo card' + (bAll.length ? ' <small>' + bDone + '/25</small>' : '') + '</button>';
   if (bl) return '<div class="vtabs">' + tabs + '<button class="btn ghost sm" data-act="vbedit">Edit boards</button></div>' + bucketHtml();
-  var h = '<div class="vtabs">' + tabs + '<button class="btn ghost sm" data-act="vbedit">Edit boards</button><span class="grow"></span><button class="btn sm" data-act="vmulti">+ Pictures</button></div>';
+  var h = '<div class="vtabs">' + tabs + '<button class="btn ghost sm" data-act="vbedit">Edit boards</button><span class="grow"></span><button class="btn ghost sm" data-act="vnedit">+ Note</button><button class="btn sm" data-act="vmulti">+ Pictures</button></div>';
   h += '<p class="mut sm vhint">Drag to move, corner to resize, top dot to rotate. Drag on empty space to select several, Ctrl+A selects all, Delete removes. Paste (Ctrl+V) or drop images onto the board.</p>';
   h += '<div class="vselbar" id="vselbar" hidden><b id="vseln"></b><span class="grow"></span><label class="sm mut">Move to <select id="vselmove"><option value="">…</option>' + vBoards().map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>'; }).join('') + '<option value="__none">Unsorted</option></select></label><button class="btn ghost sm" data-act="vselclear">Clear</button><button class="btn sm danger" data-act="vseldel">Delete</button></div>';
-  return h + '<div class="vcanvas" id="vcanvas">' + rs.map(vPiece).join('') + (rs.length ? '' : '<p class="vempty">Paste or drop pictures for this part of your life here.</p>') + '</div>';
+  return h + '<div class="vcanvas" id="vcanvas">' + rs.map(vPiece).join('') + (rs.length ? '' : '<p class="vempty">Paste or drop pictures, or add a note, for this part of your life.</p>') + '</div>';
 };
 L.acts.vmulti = function () {
   var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
