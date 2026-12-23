@@ -219,12 +219,13 @@ C.vision = { label: 'Vision board', one: 'Picture', title: 'caption', titleFn: f
 };
 /* first line of a document body, for list cards (L.docText lives in doc.js, loaded later) */
 function docSnip(v) { if (!v || !L.docText) return ''; var t = L.docText(v); return t ? '<span class="snip">' + esc(t.length > 120 ? t.slice(0, 118) + '…' : t) + '</span>' : ''; }
-C.dkb = { label: 'Design knowledge', one: 'Entry', title: 'title', views: ['list', 'gallery'], img: 'image', filters: ['cat', 'tags'],
+C.dkb = { label: 'Design knowledge', one: 'Entry', title: 'title', views: ['collections', 'gallery', 'list'], img: 'image', filters: ['cat', 'tags'],
   doc: { key: 'dkb', body: 'desc', home: { h: '#/career/dkb', m: 'career', name: 'Design knowledge' } },
   open: function (r) { L.docOpen('dkb', r.id); }, create: function (pre) { L.docNew('dkb', pre); },
   fields: [
     { k: 'title', l: 'Title', req: true },
     { k: 'cat', l: 'Category', t: 'select', o: ['Branding & Strategy', 'Typography', 'Logo Design', 'Visual Identity Systems', 'Print Production', 'Packaging', 'Color Theory', 'Layout & Composition', 'Design Resources', 'Software & Tools'] },
+    { k: 'cols', l: 'Collections', t: 'multi', o: function () { return L.dcols(); }, none: 'No collections yet. Make one under Collections.' },
     { k: 'desc', l: 'Notes', t: 'long', rows: 5 }, { k: 'link', l: 'Reference link', t: 'url' }, { k: 'image', l: 'Cover image', t: 'image' },
     { k: 'project', l: 'Related portfolio project', t: 'ref', r: 'pprojects' }, { k: 'tags', l: 'Tags', t: 'tags' }
   ],

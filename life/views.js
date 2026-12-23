@@ -1592,6 +1592,74 @@ C.kb.viewFns = { shelf: function (c, rows) {
   }).join('');
 } };
 L.acts.kbc = function (el) { L.vs.kb.f.cat = el.dataset.v; L.render(); };
+/* ===== Design knowledge: Collections (23/12 Leia) =====
+   Her own named sets (like Pinterest boards). settings.dcols = ordered names; entry.cols = names. One entry can sit in several. */
+L.dcols = function () { return (L.settings().dcols || []).slice(); };
+function dcolRows(name) { return L.all('dkb').filter(function (r) { return (r.cols || []).indexOf(name) >= 0; }).sort(function (a, b) { return String(b.updated || b.created || '').localeCompare(String(a.updated || a.created || '')); }); }
+function dcolMosaic(rs, name) {
+  var ims = rs.filter(function (r) { return r.image; }).slice(0, 4);
+  if (!ims.length) return '<div class="dcm n0"><em>' + esc(String(name || '?').slice(0, 1).toUpperCase()) + '</em></div>';
+  var cells = ''; for (var i = 0; i < 4; i++) cells += ims[i] ? '<img data-img="' + esc(ims[i].image) + '" alt="">' : '<span></span>';
+  return '<div class="dcm n' + ims.length + '">' + cells + '</div>';
+}
+C.dkb.viewFns = { collections: function (c, rows, key) {
+  var st = L.vs[key], names = L.dcols(), cur = st.col;
+  if (cur && cur !== '__none' && names.indexOf(cur) < 0) cur = st.col = '';
+  if (cur) {
+    var rs = cur === '__none' ? rows.filter(function (r) { return !(r.cols || []).filter(function (n) { return names.indexOf(n) >= 0; }).length; }) : rows.filter(function (r) { return (r.cols || []).indexOf(cur) >= 0; });
+    var h = '<div class="dchead"><button class="btn ghost sm" data-act="dcol" data-v="" aria-label="All collections">←</button><h3>' + esc(cur === '__none' ? 'Not in a collection' : cur) + '</h3><span class="mut sm">' + rs.length + ' ' + (rs.length === 1 ? 'entry' : 'entries') + '</span><span class="grow"></span>' +
+      (cur === '__none' ? '' : '<button class="btn ghost sm" data-act="dcpick">+ Add entries</button><button class="btn ghost sm" data-act="dcren" aria-label="Rename or delete collection">⋯</button>') + '</div>';
+    var cards = rs.map(function (r) { return '<div class="gcard" data-act="open" data-c="dkb" data-id="' + esc(r.id) + '">' + (r.image ? '<img data-img="' + esc(r.image) + '" alt="">' : '<div class="gph">' + esc(String(r.title || '?').slice(0, 1)) + '</div>') + '<b>' + esc(r.title || 'Untitled') + '</b><div class="sub">' + C.dkb.sub(r) + '</div></div>'; }).join('');
+    if (cur !== '__none') cards += '<button class="gcard dcnew" data-act="new" data-c="dkb" data-preset="' + esc(JSON.stringify({ cols: [cur] })) + '"><span>+</span>New entry here</button>';
+    return h + (cards ? '<div class="gallery">' + cards + '</div>' : L.empty('Nothing here yet'));
+  }
+  var loose = rows.filter(function (r) { return !(r.cols || []).filter(function (n) { return names.indexOf(n) >= 0; }).length; });
+  var tiles = names.map(function (n) { var rs = rows.filter(function (r) { return (r.cols || []).indexOf(n) >= 0; }); return '<button class="dcol" data-act="dcol" data-v="' + esc(n) + '">' + dcolMosaic(rs, n) + '<b>' + esc(n) + '</b><small>' + rs.length + ' ' + (rs.length === 1 ? 'entry' : 'entries') + '</small></button>'; }).join('');
+  tiles += '<button class="dcol dcadd" data-act="dcadd"><div class="dcm"><i>+</i></div><b>New collection</b><small>' + (names.length ? 'group entries your way' : 'e.g. Packaging inspo, Type I love') + '</small></button>';
+  if (loose.length && names.length) tiles += '<button class="dcol dcloose" data-act="dcol" data-v="__none">' + dcolMosaic(loose, '·') + '<b>Not in a collection</b><small>' + loose.length + ' ' + (loose.length === 1 ? 'entry' : 'entries') + '</small></button>';
+  return '<div class="dcgrid">' + tiles + '</div>';
+} };
+L.acts.dcol = function (el) { L.vs.dkb.col = el.dataset.v; L.render(); window.scrollTo(0, 0); };
+L.acts.dcadd = function () {
+  var m = L.modal('<h2>New collection</h2><input id="dcn" maxlength="40" placeholder="Collection name"><div class="row mt"><span class="grow"></span><button class="btn ghost" id="dcx">Cancel</button><button class="btn" id="dcs">Create</button></div>');
+  var inp = m.el.querySelector('#dcn'); inp.focus();
+  var go = function () { var n = inp.value.trim(); if (!n) return inp.focus(); var ns = L.dcols(); if (ns.indexOf(n) < 0) ns.push(n); L.saveSettings({ dcols: ns }); m.close(); L.vs.dkb.col = n; L.render(); L.acts.dcpick(); };
+  m.el.querySelector('#dcs').onclick = go; m.el.querySelector('#dcx').onclick = m.close;
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+};
+L.acts.dcpick = function () {
+  var cur = L.vs.dkb.col, all = L.all('dkb').sort(function (a, b) { return String(a.title || '').localeCompare(String(b.title || '')); });
+  if (!all.length) { L.flash('Add an entry first'); return; }
+  var m = L.modal('<h2>Add to ' + esc(cur) + '</h2><p class="mut sm">Tick the entries that belong here. An entry can be in more than one collection.</p><div class="dcpick">' + all.map(function (r) { var on = (r.cols || []).indexOf(cur) >= 0; return '<label class="dcpi"><input type="checkbox" value="' + esc(r.id) + '"' + (on ? ' checked' : '') + '>' + (r.image ? '<img data-img="' + esc(r.image) + '" alt="">' : '<span class="dcph">' + esc(String(r.title || '?').slice(0, 1)) + '</span>') + '<b>' + esc(r.title || 'Untitled') + '</b></label>'; }).join('') + '</div><div class="row mt"><span class="grow"></span><button class="btn ghost" id="dpx">Cancel</button><button class="btn" id="dps">Done</button></div>', { wide: true });
+  m.el.querySelector('#dpx').onclick = m.close;
+  m.el.querySelector('#dps').onclick = function () {
+    [].forEach.call(m.el.querySelectorAll('.dcpick input'), function (x) {
+      var r = L.get('dkb', x.value); if (!r) return; var cs = (r.cols || []).slice(), i = cs.indexOf(cur);
+      if (x.checked && i < 0) cs.push(cur); else if (!x.checked && i >= 0) cs.splice(i, 1); else return;
+      r.cols = cs; L.save('dkb', r, true);
+    });
+    m.close(); L.render();
+  };
+};
+L.acts.dcren = function () {
+  var cur = L.vs.dkb.col;
+  var m = L.modal('<h2>Collection</h2><label class="fld"><span>Name</span><input id="dcr" maxlength="40" value="' + esc(cur) + '"></label><div class="row mt"><button class="btn ghost sm" id="dcd">Delete collection</button><span class="grow"></span><button class="btn ghost" id="drx">Cancel</button><button class="btn" id="drs">Save</button></div><p class="mut sm mt">Deleting keeps the entries; they just leave this collection.</p>');
+  m.el.querySelector('#drx').onclick = m.close;
+  m.el.querySelector('#drs').onclick = function () {
+    var n = m.el.querySelector('#dcr').value.trim(); if (!n || n === cur) { m.close(); return; }
+    var ns = L.dcols().map(function (x) { return x === cur ? n : x; }).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    L.all('dkb').forEach(function (r) { var i = (r.cols || []).indexOf(cur); if (i >= 0) { r.cols = r.cols.slice(); r.cols[i] = n; r.cols = r.cols.filter(function (x, j, a) { return a.indexOf(x) === j; }); L.save('dkb', r, true); } });
+    L.saveSettings({ dcols: ns }); L.vs.dkb.col = n; m.close(); L.render();
+  };
+  m.el.querySelector('#dcd').onclick = function () {
+    m.close();
+    L.confirm('Delete the collection "' + cur + '"? Its entries stay in Design knowledge.', function () {
+      L.all('dkb').forEach(function (r) { var i = (r.cols || []).indexOf(cur); if (i >= 0) { r.cols = r.cols.filter(function (x) { return x !== cur; }); L.save('dkb', r, true); } });
+      L.saveSettings({ dcols: L.dcols().filter(function (x) { return x !== cur; }) }); L.vs.dkb.col = ''; L.render();
+    });
+  };
+};
+
 
 /* ===== Life admin ===== */
 SCREENS.admin = function (tab) {
