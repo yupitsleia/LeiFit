@@ -52,15 +52,17 @@ function ring(p, size, label) {
 function bar(p) { p = L.clamp(Math.round(p || 0), 0, 100); return '<span class="pbar"><i style="width:' + p + '%"></i></span>'; }
 /* a flower that grows with the streak: seed → sprout → bud → bloom */
 function flower(st, col) {
-  var stage = st >= 7 ? 3 : st >= 3 ? 2 : st >= 1 ? 1 : 0, pc = tone(col);
-  var s = '<svg class="flw s' + stage + '" viewBox="0 0 40 56" aria-hidden="true">';
-  if (stage === 0) return s + '<ellipse cx="20" cy="50" rx="5" ry="3.5" fill="rgba(var(--esp-rgb),.35)"/></svg>';
-  var top = stage === 1 ? 38 : stage === 2 ? 24 : 18;
-  s += '<path d="M20 54 V' + top + '" stroke="var(--stem)" stroke-width="2.4" stroke-linecap="round"/>';
-  s += '<path d="M20 46 C12 44 10 38 11 35 C16 36 20 40 20 46Z" fill="var(--leafy)"/>';
-  if (stage >= 2) s += '<path d="M20 40 C28 38 30 32 29 29 C24 30 20 34 20 40Z" fill="var(--leafy)"/>';
-  if (stage === 2) s += '<ellipse cx="20" cy="' + (top - 4) + '" rx="5" ry="7" fill="' + pc + '"/>';
-  if (stage === 3) { for (var i = 0; i < 6; i++) { var a = i * 60 * Math.PI / 180; s += '<circle cx="' + (20 + 8 * Math.cos(a)).toFixed(1) + '" cy="' + (top - 4 + 8 * Math.sin(a)).toFixed(1) + '" r="6" fill="' + pc + '"/>'; } s += '<circle cx="20" cy="' + (top - 4) + '" r="4.5" fill="var(--butter)" stroke="rgba(var(--esp-rgb),.25)"/>'; }
+  // seed → sprout (two leaves) → bud → bloom; drawn with gaps so petals read as petals
+  var stage = st >= 7 ? 3 : st >= 3 ? 2 : st >= 1 ? 1 : 0, pc = tone(col), ln = 'rgba(var(--esp-rgb),.2)';
+  var s = '<svg class="flw s' + stage + '" viewBox="0 0 40 56" aria-hidden="true"><ellipse cx="20" cy="53" rx="9" ry="2.5" fill="rgba(var(--esp-rgb),.12)"/>';
+  if (!stage) return s + '<ellipse cx="20" cy="49" rx="4.5" ry="3.2" fill="rgba(var(--esp-rgb),.4)"/><path d="M20 46 v-3" stroke="var(--stem)" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  if (stage === 1) return s + '<path d="M20 53 V40" stroke="var(--stem)" stroke-width="2.4" stroke-linecap="round"/><path d="M20 41 C14 41 10 37 10 32 C16 32 20 36 20 41Z" fill="var(--leafy)" stroke="var(--stem)" stroke-width=".8"/><path d="M20 41 C26 41 30 37 30 32 C24 32 20 36 20 41Z" fill="var(--leafy)" stroke="var(--stem)" stroke-width=".8"/></svg>';
+  var top = stage === 2 ? 24 : 20;
+  s += '<path d="M20 53 V' + top + '" stroke="var(--stem)" stroke-width="2.4" stroke-linecap="round"/><path d="M20 46 C13 45 10 40 10 36 C16 37 20 41 20 46Z" fill="var(--leafy)" stroke="var(--stem)" stroke-width=".8"/><path d="M20 40 C27 39 30 34 30 30 C24 31 20 35 20 40Z" fill="var(--leafy)" stroke="var(--stem)" stroke-width=".8"/>';
+  if (stage === 2) return s + '<path d="M20 ' + (top + 1) + ' C14 ' + (top - 2) + ' 15 ' + (top - 11) + ' 20 ' + (top - 14) + ' C25 ' + (top - 11) + ' 26 ' + (top - 2) + ' 20 ' + (top + 1) + 'Z" fill="' + pc + '" stroke="' + ln + '" stroke-width=".8"/><path d="M20 ' + (top + 1) + ' l-4 -4 M20 ' + (top + 1) + ' l4 -4" stroke="var(--stem)" stroke-width="1.4" stroke-linecap="round"/></svg>';
+  var cy = top - 7;
+  for (var i = 0; i < 6; i++) { var a = (i * 60 - 90) * Math.PI / 180; s += '<ellipse cx="' + (20 + 6.5 * Math.cos(a)).toFixed(1) + '" cy="' + (cy + 6.5 * Math.sin(a)).toFixed(1) + '" rx="4.6" ry="4.6" fill="' + pc + '" stroke="' + ln + '" stroke-width=".8"/>'; }
+  s += '<circle cx="20" cy="' + cy + '" r="3.8" fill="var(--butter)" stroke="rgba(var(--esp-rgb),.3)" stroke-width=".8"/>';
   return s + '</svg>';
 }
 /* level from everything done in the app */
@@ -175,8 +177,9 @@ function scene(p, flowers) {
   for (var i = 0; i < Math.min(flowers, 12); i++) {
     var x = 24 + i * 28 + (i % 2) * 6, y = 176 - (i % 3) * 6, c = cols[i % cols.length];
     s += '<path d="M' + x + ' ' + (y + 18) + ' V' + y + '" stroke="var(--stem)" stroke-width="2"/>';
-    for (var k = 0; k < 5; k++) { var a = k * 72 * Math.PI / 180; s += '<circle cx="' + (x + 5 * Math.cos(a)).toFixed(1) + '" cy="' + (y + 5 * Math.sin(a)).toFixed(1) + '" r="4" fill="' + c + '"/>'; }
-    s += '<circle cx="' + x + '" cy="' + y + '" r="2.6" fill="var(--butter)"/>';
+    s += '<path d="M' + x + ' ' + (y + 12) + ' q-6 -2 -7 -7 q5 0 7 5z" fill="var(--leafy)"/>';
+    for (var k = 0; k < 5; k++) { var a = (k * 72 - 90) * Math.PI / 180; s += '<ellipse cx="' + (x + 4.6 * Math.cos(a)).toFixed(1) + '" cy="' + (y + 4.6 * Math.sin(a)).toFixed(1) + '" rx="3.4" ry="3.4" fill="' + c + '" stroke="rgba(var(--esp-rgb),.18)" stroke-width=".6"/>'; }
+    s += '<circle cx="' + x + '" cy="' + y + '" r="2.4" fill="var(--butter)" stroke="rgba(var(--esp-rgb),.3)" stroke-width=".6"/>';
   }
   return s + '</svg>';
 }
