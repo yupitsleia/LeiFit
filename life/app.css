@@ -994,3 +994,4 @@ a.snapc:hover{background:var(--hover)}
 @media (prefers-reduced-motion:reduce){.tdflw.s3{animation:none}}
 @media (max-width:760px){.tdhero{grid-template-columns:1fr}.tdart{min-height:170px;order:-1}.tdtext{padding:18px}.tdtext h1{font-size:var(--fs-head)}.tdgrid{grid-template-columns:1fr}.tdhgrid{grid-template-columns:1fr 1fr}.tdint input{font-size:var(--fs-input)}}
 .tdgrid.one{grid-template-columns:1fr}
+.wkx .row{gap:8px;flex-wrap:wrap}

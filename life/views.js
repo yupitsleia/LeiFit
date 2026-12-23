@@ -4,8 +4,8 @@
 var L = window.L, C = L.C, esc = L.esc, $ = L.$;
 
 var MODS = [
-  { id: 'dash', name: 'Dashboard', ic: '⌂' },
-  { id: 'plan', name: 'Planner', ic: '▦', tabs: [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['goals', 'Goals 2027'], ['tasks', 'Tasks'], ['habits', 'Habits'], ['review', 'Review'], ['inbox', 'Inbox']] },
+  /* 23/12 demo (Leia): Dashboard merged into Planner as its Today tab; Review + Inbox reached from Week (still routable). */
+  { id: 'plan', name: 'Planner', ic: '▦', tabs: [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['goals', 'Goals 2027'], ['tasks', 'Tasks'], ['habits', 'Habits']], extra: ['review', 'inbox'] },
   { id: 'vision', name: 'Vision board', ic: '✧' },
   { id: 'career', name: 'Career', ic: '✎', tabs: [['portfolio', 'Portfolio'], ['projects', 'Projects'], ['freelance', 'Freelance'], ['clients', 'Clients'], ['docs', 'Documents'], ['dkb', 'Design knowledge']] },
   /* 21/12 Leia removed Finance from the app (data kept; SCREENS.finance code still here, unreachable). */
@@ -21,8 +21,8 @@ var MODS = [
 ];
 L.MODS = MODS;
 
-function route() { var h = (location.hash || '#/dash').slice(2).split('/');
-  if (h[0] === 'doc' && L.C[h[1]] && L.C[h[1]].doc) { var dh = L.C[h[1]].doc.home; return { m: MODS.filter(function (x) { return x.id === dh.m; })[0] || MODS[0], tab: dh.h.split('/')[2] || '', doc: { c: h[1], id: h[2] } }; } var m = MODS.filter(function (x) { return x.id === h[0]; })[0] || MODS[0]; var tab = m.tabs ? (m.tabs.filter(function (t) { return t[0] === h[1]; })[0] || m.tabs[0])[0] : ''; return { m: m, tab: tab, arg: h[2] }; }
+function route() { var h = (location.hash || '#/plan/today').slice(2).split('/'); if (h[0] === 'dash' || !h[0]) h = ['plan', 'today'];
+  if (h[0] === 'doc' && L.C[h[1]] && L.C[h[1]].doc) { var dh = L.C[h[1]].doc.home; return { m: MODS.filter(function (x) { return x.id === dh.m; })[0] || MODS[0], tab: dh.h.split('/')[2] || '', doc: { c: h[1], id: h[2] } }; } var m = MODS.filter(function (x) { return x.id === h[0]; })[0] || MODS[0]; var tab = m.tabs ? (m.extra && m.extra.indexOf(h[1]) >= 0 ? h[1] : (m.tabs.filter(function (t) { return t[0] === h[1]; })[0] || m.tabs[0])[0]) : ''; return { m: m, tab: tab, arg: h[2] }; }
 
 /* ---------------- shell ---------------- */
 var readyOnce = false;
@@ -128,15 +128,15 @@ L.render = function () {
   // sidebar
   $('side').innerHTML = '<div class="brand"><span class="script">Leia\'s</span><b>Journey</b><small>2027</small></div><nav>' + MODS.map(function (m) { return '<a href="#/' + m.id + '" class="' + (m === r.m ? 'on' : '') + '"><i>' + m.ic + '</i>' + esc(m.name) + '</a>'; }).join('') + '</nav><div class="sidefoot"><button class="btn cap" data-act="capture">+ Quick capture</button></div>';
   // bottom nav (phone)
-  var bn = [['dash', 'Home', '⌂'], ['plan', 'Planner', '▦'], ['__cap', '', '+'], ['journal', 'Journal', '❧'], ['__more', 'More', '☰']];
+  var bn = [['plan', 'Today', '⌂'], ['vision', 'Vision', '✧'], ['__cap', '', '+'], ['journal', 'Journal', '❧'], ['__more', 'More', '☰']];
   $('bnav').innerHTML = bn.map(function (b) {
     if (b[0] === '__cap') return '<button class="bcap" data-act="capture" aria-label="Quick capture">+</button>';
-    if (b[0] === '__more') return '<button data-act="more" class="' + (['dash', 'plan', 'journal'].indexOf(r.m.id) < 0 ? 'on' : '') + '"><i>' + b[2] + '</i>' + b[1] + '</button>';
+    if (b[0] === '__more') return '<button data-act="more" class="' + (['plan', 'vision', 'journal'].indexOf(r.m.id) < 0 ? 'on' : '') + '"><i>' + b[2] + '</i>' + b[1] + '</button>';
     return '<a href="#/' + b[0] + '" class="' + (r.m.id === b[0] ? 'on' : '') + '"><i>' + b[2] + '</i>' + b[1] + '</a>';
   }).join('');
   var h = '';
   if (r.m.id !== 'dash') {
-    h += '<header class="phead"><h1>' + esc(r.m.name) + '</h1></header>';
+    if (!(r.m.id === 'plan' && r.tab === 'today')) h += '<header class="phead"><h1>' + esc(r.m.name) + '</h1></header>';
     if (r.m.tabs) h += '<div class="tabs">' + r.m.tabs.map(function (t) { return '<a href="#/' + r.m.id + '/' + t[0] + '" class="' + (t[0] === r.tab ? 'on' : '') + '">' + esc(t[1]) + '</a>'; }).join('') + '</div>';
   }
   var fn = SCREENS[r.m.id];
@@ -717,7 +717,8 @@ WID.inbox = function () {
 /* ===== Planner ===== */
 SCREENS.plan = function (tab, arg) { return PLAN[tab](arg); };
 var PLAN = {};
-PLAN.today = function () {
+PLAN.today = function () { return SCREENS.dash(); };
+PLAN.oldToday = function () {
   var vs = L.vs.day = L.vs.day || { d: L.today() }, d = vs.d, ot = openTasks();
   var h = '<div class="daynav"><button class="btn ghost sm" data-act="day" data-n="-1">‹</button><b>' + (d === L.today() ? 'Today · ' : '') + L.fdate(d) + '</b><button class="btn ghost sm" data-act="day" data-n="1">›</button>' + (d !== L.today() ? '<button class="btn ghost sm" data-act="day" data-n="0">Today</button>' : '') + '</div>';
   var due = ot.filter(function (x) { return x.due === d; }).sort(C.tasks.sort), over = d === L.today() ? ot.filter(function (x) { return x.due && x.due < d; }) : [];
@@ -749,7 +750,12 @@ L.acts.rollover = function () { var t = L.today(); openTasks().filter(function (
 L.acts.journal = function (el) { L.openJournal(el.dataset.d || L.today()); };
 L.openJournal = function (d) { C.journal.create({ date: d }); };
 
-PLAN.week = function () {
+PLAN.week = function () { return PLAN.week0() + weekExtras(); };
+function weekExtras() {
+  var notes = L.all('notes').length, ideas = L.all('kb').filter(function (x) { return x.cat === 'Inbox'; }).length, n = notes + ideas;
+  return '<section class="card wkx"><div class="ch"><h3>End of week</h3></div><div class="row"><a class="btn ghost" href="#/plan/review">Weekly review →</a><a class="btn ghost" href="#/plan/inbox">Inbox' + (n ? ' · ' + n + ' to sort' : '') + ' →</a></div></section>';
+}
+PLAN.week0 = function () {
   var vs = L.vs.week = L.vs.week || { mon: L.monday() }, mon = vs.mon, sun = L.addDays(mon, 6), t = L.today();
   var h = '<div class="daynav"><button class="btn ghost sm" data-act="wk" data-n="-7">‹</button><b>' + L.dm(mon) + ' – ' + L.dm(sun) + '</b><button class="btn ghost sm" data-act="wk" data-n="7">›</button>' + (mon !== L.monday() ? '<button class="btn ghost sm" data-act="wk" data-n="0">This week</button>' : '') + '</div>';
   var tasks = L.all('tasks').filter(function (x) { return x.due >= mon && x.due <= sun && x.status !== 'Cancelled'; });
