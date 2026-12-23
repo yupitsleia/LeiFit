@@ -1123,3 +1123,14 @@ a.snapc:hover{background:var(--hover)}
   .vhint{display:none}}
 @media (hover:none){.vhint{display:none}}
 .hm.now{box-shadow:0 0 0 2px var(--paperwhite),0 0 0 3.5px var(--cloudysky)}
+/* 23/12 My progress charts */
+.pth{display:flex;align-items:center;justify-content:space-between;gap:8px}.pth .tchip{margin-top:0}
+.pch{width:100%;height:92px;margin-top:8px;overflow:visible}
+.pch .pax{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+.pch .pl0{fill:none;stroke:rgba(var(--esp-rgb),.35);stroke-width:1.5;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.pch .pl1{fill:none;stroke:var(--sky-ink);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.pch .par{fill:var(--sky-tint);opacity:.8}
+.pch .pdot{fill:var(--paperwhite);stroke:var(--sky-ink);stroke-width:2;vector-effect:non-scaling-stroke}
+.ptile{background:var(--paperwhite)}
+.pleg{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-small);color:var(--mut)}
+.pleg i{display:inline-block;width:16px;height:0;border-top:2.5px solid var(--sky-ink)}.pleg i.pl0{border-top:1.5px dashed rgba(var(--esp-rgb),.45);margin-left:8px}

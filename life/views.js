@@ -514,28 +514,51 @@ function trendChip(now, prev, upGood, fmt) {
   var good = upGood ? d > 0 : d < 0;
   return '<span class="tchip ' + (good ? 'good' : 'bad') + '">' + (d > 0 ? '↑ ' : '↓ ') + (fmt ? fmt(Math.abs(d)) : Math.abs(d)) + '</span>';
 }
+// 23/12 Leia: My progress as charts. Running total day by day: this month (solid sky) vs last month (dashed), x = day of month.
+function pSeries(fn, back) {
+  var t = L.today(), d0 = L.parse(t.slice(0, 7) + '-01'); d0.setMonth(d0.getMonth() - back);
+  var mk = d0.getFullYear() + '-' + ('0' + (d0.getMonth() + 1)).slice(-2), dim = new Date(d0.getFullYear(), d0.getMonth() + 1, 0).getDate(), last = back ? dim : Math.min(+t.slice(8, 10), dim), out = [];
+  for (var k = 1; k <= last; k++) out.push({ k: k, v: fn({ a: mk + '-01', b: mk + '-' + ('0' + k).slice(-2) }) });
+  return out;
+}
+function pChart(x, f) {
+  if (!x.fn) return '';
+  var s1 = pSeries(x.fn, 0), s0 = pSeries(x.fn, 1), all = s1.concat(s0).map(function (p) { return p.v; }).filter(function (v) { return v != null; });
+  if (!all.length) return '';
+  var W = 300, H = 92, P = 6, lo = x.free ? Math.min.apply(null, all) : 0, hi = x.pct ? 100 : Math.max.apply(null, all.concat([lo + 1]));
+  if (x.free) { var pad = Math.max(0.5, (hi - lo) * 0.2); lo -= pad; hi += pad; }
+  function X(k) { return (P + (k - 1) / 30 * (W - 2 * P)).toFixed(1); } function Y(v) { return (H - P - (v - lo) / (hi - lo) * (H - 2 * P)).toFixed(1); }
+  function line(sr) { var pts = sr.filter(function (p) { return p.v != null; }); return pts.length ? pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p.k) + ' ' + Y(p.v); }).join('') : ''; }
+  var l1 = line(s1), last = s1.filter(function (p) { return p.v != null; }).pop();
+  var area = !x.free && l1 && last ? l1 + 'L' + X(last.k) + ' ' + (H - P) + 'L' + X(s1.filter(function (p) { return p.v != null; })[0].k) + ' ' + (H - P) + 'Z' : '';
+  return '<svg class="pch" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc(x.n + ': ' + (last ? f(last.v) : '–') + ' so far this month') + '">' +
+    '<line x1="' + P + '" x2="' + (W - P) + '" y1="' + (H - P) + '" y2="' + (H - P) + '" class="pax"/>' +
+    '<path d="' + line(s0) + '" class="pl0"/>' + (area ? '<path d="' + area + '" class="par"/>' : '') + '<path d="' + l1 + '" class="pl1"/>' +
+    (last ? '<circle cx="' + X(last.k) + '" cy="' + Y(last.v) + '" r="3.5" class="pdot"/>' : '') + '</svg>';
+}
 WID.board = function () {
   var w1 = pWin(0), w0 = pWin(1), mk = w1.a.slice(0, 7);
   var hs = L.all('habits').filter(function (x) { return x.active !== false; }).sort(C.habits.sort);
   var tiles = [];
   if (hs.length) {
     var avg = function (w) { var v = hs.map(function (x) { return habitPct(x, w); }).filter(function (v) { return v != null; }); return v.length ? Math.round(L.sum(v, function (x) { return x; }) / v.length) : null; };
-    tiles.push({ n: 'Habits', h: '#/plan/habits', v: avg(w1), p: avg(w0), up: true, f: function (v) { return v + '%'; }, s: 'kept on scheduled days' });
+    tiles.push({ n: 'Habits', h: '#/plan/habits', v: avg(w1), p: avg(w0), fn: avg, pct: true, up: true, f: function (v) { return v + '%'; }, s: 'kept on scheduled days' });
   }
   var tcount = function (w) { return L.all('tasks').filter(function (x) { return x.status === 'Done' && inW(x.doneAt, w); }).length; };
-  tiles.push({ n: 'Tasks', h: '#/plan/tasks', v: tcount(w1), p: tcount(w0), up: true, s: 'tasks finished' });
+  tiles.push({ n: 'Tasks', h: '#/plan/tasks', v: tcount(w1), p: tcount(w0), fn: tcount, up: true, s: 'tasks finished' });
   var jc = function (w) { return L.all('journal').filter(function (x) { return inW(x.date, w); }).length; };
-  if (L.all('journal').length) tiles.push({ n: 'Journal', h: '#/journal/archive', v: jc(w1), p: jc(w0), up: true, s: 'days written' });
+  if (L.all('journal').length) tiles.push({ n: 'Journal', h: '#/journal/archive', v: jc(w1), p: jc(w0), fn: jc, up: true, s: 'days written' });
   var lastW = function (w) { var m = L.all('measure').filter(function (x) { return inW(x.date, w) && x.w; }).sort(function (a, b) { return String(b.date).localeCompare(a.date); })[0]; return m ? +m.w : null; };
   var wv = lastW(w1), wp = lastW(w0);
-  if (wv != null || wp != null) { var bg = L.all('bodygoal')[0], tgt = bg && bg.w ? +bg.w : null; tiles.push({ n: 'Health', h: '#/health', v: wv, p: wp, up: tgt == null || tgt >= (wv || wp), f: function (v) { return Math.round(v * 10) / 10 + ' kg'; }, s: 'weight' + (tgt ? ' · goal ' + tgt + ' kg' : '') }); }
+  if (wv != null || wp != null) { var bg = L.all('bodygoal')[0], tgt = bg && bg.w ? +bg.w : null; tiles.push({ n: 'Health', h: '#/health', v: wv, p: wp, fn: lastW, free: true, up: tgt == null || tgt >= (wv || wp), f: function (v) { return Math.round(v * 10) / 10 + ' kg'; }, s: 'weight' + (tgt ? ' · goal ' + tgt + ' kg' : '') }); }
   var money = function (c, w) { return L.sum(L.all(c).filter(function (x) { return inW(x.date, w); }), function (x) { return L.toVnd ? L.toVnd(x.amount, x.cur) : L.num(x.amount); }); };
   if (false) tiles.push({ n: 'Spending', h: '#/finance/expense', v: money('expense', w1), p: money('expense', w0), up: false, f: L.money, s: 'spent so far this month' });
   if (false) tiles.push({ n: 'Saving', h: '#/finance/savings', v: money('savetx', w1), p: money('savetx', w0), up: true, f: L.money, s: 'put into savings' });
-  var h = '<section class="card w3 pboard"><div class="ch"><h3>My progress</h3><span class="mut sm">' + MONTHS[+mk.slice(5, 7) - 1] + ' so far · arrows compare with the same days last month</span></div>';
+  var lm = MONTHS[+w0.a.slice(5, 7) - 1].slice(0, 3), tm = MONTHS[+mk.slice(5, 7) - 1].slice(0, 3);
+  var h = '<section class="card w3 pboard"><div class="ch"><h3>My progress</h3><span class="pleg"><i class="pl1"></i>' + tm + ' so far <i class="pl0"></i>' + lm + '</span></div>';
   h += '<div class="ptiles">' + tiles.map(function (x) {
     var f = x.f || function (v) { return v; };
-    return '<a class="ptile" href="' + x.h + '"><small>' + x.n + '</small><b>' + (x.v == null ? '–' : f(x.v)) + '</b><span class="sm mut">' + x.s + '</span>' + trendChip(x.v, x.p, x.up, x.f) + '</a>';
+    return '<a class="ptile" href="' + x.h + '"><div class="pth"><small>' + x.n + '</small>' + trendChip(x.v, x.p, x.up, x.f) + '</div><b>' + (x.v == null ? '–' : f(x.v)) + '</b><span class="sm mut">' + x.s + '</span>' + pChart(x, f) + '</a>';
   }).join('') + '</div><div class="pbg">';
   h += '<div class="pbc" hidden><h4 class="gh">Habits this month</h4>';
   if (!hs.length) h += '<p class="mut sm"><a href="#/plan/habits">Add a habit</a> to see it here.</p>';
