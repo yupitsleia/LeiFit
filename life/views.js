@@ -745,7 +745,7 @@ L.acts.feeled = function () {
   var save = function () { L.saveSettings({ feels: i.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 10) }); m.close(); L.render(); };
   m.el.querySelector('#fws').onclick = save; i.addEventListener('keydown', function (e) { if (e.key === 'Enter') save(); });
 };
-WID.top3 = function () { var mon = L.monday(); return '<section class="card wk3"><div class="ch"><h3>This week</h3><span class="mut sm">' + L.dm(mon) + ' – ' + L.dm(L.addDays(mon, 6)) + '</span><a href="#/plan/week" class="more">Week →</a></div><div class="wk3g"><div><h4 class="gh">Week Top 3</h4>' + top3Html(mon) + '</div>' + weekGarden() + '</div></section>'; };
+WID.top3 = function () { var mon = L.monday(); return '<section class="card wk3"><div class="ch"><h3>This week</h3><span class="mut sm">' + L.dm(mon) + ' – ' + L.dm(L.addDays(mon, 6)) + '</span><a href="#/plan/week" class="more">Week →</a></div><div class="wk3g"><div><h4 class="gh">Week goals</h4>' + top3Html(mon) + '</div>' + weekGarden() + '</div></section>'; };
 WID.review = function () {
   var d = new Date().getDay(), mon = L.monday(), lastMon = L.addDays(mon, -7);
   var wkId = d === 0 ? 'W-' + mon : 'W-' + lastMon, wkFor = d === 0 ? mon : lastMon;
@@ -1383,7 +1383,7 @@ function weeklyReview(mon) {
   var spent = L.sum(L.all('expense').filter(function (x) { return inW(x.date); }), function (x) { return L.toVnd(x.amount, x.cur); });
   var jn = L.all('journal').filter(function (x) { return inW(x.date); }).length;
   var h = '<p><a href="#/plan/review">← All reviews</a></p><section class="card review"><h2>Weekly review · ' + L.dm(mon) + ' – ' + L.dm(sun) + '</h2>';
-  h += '<div class="stats"><div><small>Tasks done</small><b>' + done.length + '</b></div><div><small>Slipped</small><b class="' + (missed.length ? 'neg' : '') + '">' + missed.length + '</b></div><div><small>Top 3</small><b>' + top.filter(function (x) { return x.done; }).length + '/' + top.filter(function (x) { return x.t; }).length + '</b></div><div><small>Habits</small><b>' + (hp == null ? '—' : hp + '%') + '</b></div><div><small>Spent</small><b>' + L.money(spent) + '</b></div><div><small>Journal</small><b>' + jn + '/7</b></div></div>';
+  h += '<div class="stats"><div><small>Tasks done</small><b>' + done.length + '</b></div><div><small>Slipped</small><b class="' + (missed.length ? 'neg' : '') + '">' + missed.length + '</b></div><div><small>Week goals</small><b>' + top.filter(function (x) { return x.done; }).length + '/' + top.filter(function (x) { return x.t; }).length + '</b></div><div><small>Habits</small><b>' + (hp == null ? '—' : hp + '%') + '</b></div><div><small>Spent</small><b>' + L.money(spent) + '</b></div><div><small>Journal</small><b>' + jn + '/7</b></div></div>';
   if (missed.length) h += '<details class="mt"><summary>' + missed.length + ' tasks slipped — decide: move, drop, or do</summary><div class="mini">' + missed.map(taskRow).join('') + '</div></details>';
   var q = function (k, label, ph, rows) { return '<label class="fld wide"><span>' + label + '</span><textarea data-rv="' + k + '" rows="' + (rows || 3) + '" placeholder="' + esc(ph || '') + '">' + esc(r[k] || '') + '</textarea></label>'; };
   h += '<div class="frm mt">' + q('wins', '1. What went well? What am I proud of?', '') + q('miss', '2. What did not go to plan, and why?', 'Be honest, not harsh') + q('learn', '3. What did I learn?', '', 2);
