@@ -17,7 +17,7 @@ ALL.push(['habits', 'Habit tracker', '✿'], ['settings', 'Settings', '⚙']);
 function navName(id) { var x = ALL.filter(function (a) { return a[0] === id; })[0]; return x ? x[1] : ''; }
 
 /* ---------------- helpers ---------------- */
-var TONE = { Sky: 'var(--sky)', Rose: 'var(--pink)', Pink: 'var(--pink)', Butter: 'var(--butter)', Green: 'var(--leaf)', Espresso: 'rgba(var(--esp-rgb),.55)' };
+var TONE = { Sky: 'var(--sky)', Rose: 'var(--pink)', Pink: 'var(--pink)', Butter: 'var(--butter)', Green: 'var(--leaf)', Espresso: '#D9B3C3' };
 var TINT = { Sky: 'var(--sky-tint)', Rose: 'var(--rose-tint)', Pink: 'var(--rose-tint)', Butter: 'var(--butter-tint)', Green: 'var(--leaf-tint)', Espresso: 'var(--espresso-tint)' };
 function tone(c) { return TONE[c] || TONE.Sky; }
 function tint(c) { return TINT[c] || TINT.Sky; }
@@ -51,18 +51,22 @@ function ring(p, size, label) {
 }
 function bar(p) { p = L.clamp(Math.round(p || 0), 0, 100); return '<span class="pbar"><i style="width:' + p + '%"></i></span>'; }
 /* a flower that grows with the streak: seed → sprout → bud → bloom */
+var PET = { Sky: ['#EEE9FD', '#A894E6'], Rose: ['#FDE3EB', '#E07A9C'], Pink: ['#FDE3EB', '#E07A9C'], Butter: ['#FFF0D9', '#F0A866'], Green: ['#E3F6EA', '#6FBF8F'], Espresso: ['#F3E3EA', '#B07A92'] };
 function flower(st, col) {
-  // seed → sprout (two leaves) → bud → bloom; drawn with gaps so petals read as petals
-  var stage = st >= 7 ? 3 : st >= 3 ? 2 : st >= 1 ? 1 : 0, pc = tone(col), ln = 'rgba(var(--esp-rgb),.2)';
-  var s = '<svg class="flw s' + stage + '" viewBox="0 0 40 56" aria-hidden="true"><ellipse cx="20" cy="53" rx="9" ry="2.5" fill="rgba(var(--esp-rgb),.12)"/>';
-  if (!stage) return s + '<ellipse cx="20" cy="49" rx="4.5" ry="3.2" fill="rgba(var(--esp-rgb),.4)"/><path d="M20 46 v-3" stroke="var(--stem)" stroke-width="1.6" stroke-linecap="round"/></svg>';
-  if (stage === 1) return s + '<path d="M20 53 V40" stroke="var(--stem)" stroke-width="2.4" stroke-linecap="round"/><path d="M20 41 C14 41 10 37 10 32 C16 32 20 36 20 41Z" fill="var(--leafy)" stroke="var(--stem)" stroke-width=".8"/><path d="M20 41 C26 41 30 37 30 32 C24 32 20 36 20 41Z" fill="var(--leafy)" stroke="var(--stem)" stroke-width=".8"/></svg>';
-  var top = stage === 2 ? 24 : 20;
-  s += '<path d="M20 53 V' + top + '" stroke="var(--stem)" stroke-width="2.4" stroke-linecap="round"/><path d="M20 46 C13 45 10 40 10 36 C16 37 20 41 20 46Z" fill="var(--leafy)" stroke="var(--stem)" stroke-width=".8"/><path d="M20 40 C27 39 30 34 30 30 C24 31 20 35 20 40Z" fill="var(--leafy)" stroke="var(--stem)" stroke-width=".8"/>';
-  if (stage === 2) return s + '<path d="M20 ' + (top + 1) + ' C14 ' + (top - 2) + ' 15 ' + (top - 11) + ' 20 ' + (top - 14) + ' C25 ' + (top - 11) + ' 26 ' + (top - 2) + ' 20 ' + (top + 1) + 'Z" fill="' + pc + '" stroke="' + ln + '" stroke-width=".8"/><path d="M20 ' + (top + 1) + ' l-4 -4 M20 ' + (top + 1) + ' l4 -4" stroke="var(--stem)" stroke-width="1.4" stroke-linecap="round"/></svg>';
+  // seed → sprout → bud → bloom, with soft gradients so it reads as a little 3D plant
+  var stage = st >= 7 ? 3 : st >= 3 ? 2 : st >= 1 ? 1 : 0, pc = PET[col] || PET.Sky, g = 'fl' + (GID++);
+  var s = '<svg class="flw s' + stage + '" viewBox="0 0 40 56" aria-hidden="true"><defs><radialGradient id="' + g + 'p" cx=".35" cy=".3"><stop offset="0" stop-color="' + pc[0] + '"/><stop offset="1" stop-color="' + pc[1] + '"/></radialGradient><linearGradient id="' + g + 'l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#CBEBD8"/><stop offset="1" stop-color="#7FB596"/></linearGradient><radialGradient id="' + g + 'c" cx=".4" cy=".35"><stop offset="0" stop-color="#FFF1C9"/><stop offset="1" stop-color="#EDB65A"/></radialGradient></defs>' +
+    '<ellipse cx="20" cy="53" rx="10" ry="2.6" fill="rgba(var(--wine-rgb),.12)"/>';
+  if (!stage) return s + '<ellipse cx="20" cy="49" rx="5" ry="3.6" fill="#A8807A"/><ellipse cx="18.5" cy="48" rx="1.6" ry="1" fill="#fff" opacity=".5"/><path d="M20 45.5 q1 -3 3 -3.5" stroke="var(--stem)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
+  var leafL = '<path d="M20 LY C13 LY 9.5 LZ 9.5 LW C15.5 LW 20 LV 20 LY Z" fill="url(#' + g + 'l)"/>', leafR = '<path d="M20 LY C27 LY 30.5 LZ 30.5 LW C24.5 LW 20 LV 20 LY Z" fill="url(#' + g + 'l)"/>';
+  var leaf = function (t, y) { return t.replace(/LY/g, y).replace(/LZ/g, y - 4).replace(/LW/g, y - 9).replace(/LV/g, y - 5); };
+  if (stage === 1) return s + '<path d="M20 53 V41" stroke="var(--stem)" stroke-width="2.6" stroke-linecap="round"/>' + leaf(leafL, 42) + leaf(leafR, 42) + '</svg>';
+  var top = stage === 2 ? 24 : 21;
+  s += '<path d="M20 53 Q19 38 20 ' + top + '" stroke="var(--stem)" stroke-width="2.6" fill="none" stroke-linecap="round"/>' + leaf(leafL, 47) + leaf(leafR, 41);
+  if (stage === 2) return s + '<path d="M20 ' + (top + 1) + ' C13.5 ' + (top - 2) + ' 14.5 ' + (top - 12) + ' 20 ' + (top - 15) + ' C25.5 ' + (top - 12) + ' 26.5 ' + (top - 2) + ' 20 ' + (top + 1) + 'Z" fill="url(#' + g + 'p)"/><path d="M20 ' + (top + 1) + ' l-4.5 -4 M20 ' + (top + 1) + ' l4.5 -4" stroke="var(--stem)" stroke-width="1.6" stroke-linecap="round"/></svg>';
   var cy = top - 7;
-  for (var i = 0; i < 6; i++) { var a = (i * 60 - 90) * Math.PI / 180; s += '<ellipse cx="' + (20 + 6.5 * Math.cos(a)).toFixed(1) + '" cy="' + (cy + 6.5 * Math.sin(a)).toFixed(1) + '" rx="4.6" ry="4.6" fill="' + pc + '" stroke="' + ln + '" stroke-width=".8"/>'; }
-  s += '<circle cx="20" cy="' + cy + '" r="3.8" fill="var(--butter)" stroke="rgba(var(--esp-rgb),.3)" stroke-width=".8"/>';
+  for (var i = 0; i < 6; i++) { var a = (i * 60 - 90) * Math.PI / 180; s += '<ellipse cx="' + (20 + 7 * Math.cos(a)).toFixed(1) + '" cy="' + (cy + 7 * Math.sin(a)).toFixed(1) + '" rx="5" ry="5" fill="url(#' + g + 'p)"/>'; }
+  s += '<circle cx="20" cy="' + cy + '" r="4.2" fill="url(#' + g + 'c)"/><circle cx="18.6" cy="' + (cy - 1.4) + '" r="1.1" fill="#fff" opacity=".7"/>';
   return s + '</svg>';
 }
 /* level from everything done in the app */
@@ -167,19 +171,28 @@ function taskRow(t) {
 var SCREENS = {};
 
 /* ---------------- Today ---------------- */
+var GID = 0;
 function scene(p, flowers) {
-  // calm illustrated garden in the app palette; one flower per habit done today
-  var s = '<svg class="scene" viewBox="0 0 360 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky-tint)"/><stop offset="1" style="stop-color:var(--ivory)"/></linearGradient></defs>' +
-    '<rect width="360" height="200" fill="url(#sky)"/><circle cx="54" cy="52" r="24" fill="var(--butter)" opacity=".9"/>' +
-    '<g fill="var(--white)" opacity=".9"><ellipse cx="110" cy="44" rx="26" ry="9"/><ellipse cx="128" cy="38" rx="16" ry="10"/><ellipse cx="206" cy="28" rx="20" ry="7"/></g>' +
-    '<path d="M0 150 Q90 112 180 140 T360 128 V200 H0Z" fill="var(--leaf-tint)"/><path d="M0 170 Q120 140 240 166 T360 160 V200 H0Z" fill="var(--leaf)"/>';
-  var cols = ['var(--pink)', 'var(--sky)', 'var(--butter)', 'var(--white)', 'var(--pink)', 'var(--sky)'];
+  // illustrated garden with depth: dawn sky, glowing sun, layered hills, a little house; one flower per habit done today
+  var g = 'sc' + (GID++);
+  var s = '<svg class="scene" viewBox="0 0 360 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>' +
+    '<linearGradient id="' + g + 'k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9D3F7"/><stop offset=".55" stop-color="#F6E3EC"/><stop offset="1" stop-color="#FDEFE2"/></linearGradient>' +
+    '<radialGradient id="' + g + 's"><stop offset="0" stop-color="#FFF4D6"/><stop offset=".55" stop-color="#F9D88E"/><stop offset="1" stop-color="#F9D88E" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="' + g + 'h1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D6EEDF"/><stop offset="1" stop-color="#B9DEC8"/></linearGradient>' +
+    '<linearGradient id="' + g + 'h2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B7DDC6"/><stop offset="1" stop-color="#8FC5A6"/></linearGradient>' +
+    '<radialGradient id="' + g + 'c" cx=".4" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#F3EEF8"/></radialGradient></defs>' +
+    '<rect width="360" height="220" fill="url(#' + g + 'k)"/><circle cx="62" cy="62" r="46" fill="url(#' + g + 's)"/><circle cx="62" cy="62" r="20" fill="#FBE3A6"/>' +
+    '<g fill="url(#' + g + 'c)"><path d="M98 58c0-9 8-15 17-13 3-8 14-11 21-5 9-3 18 4 17 13 6 1 9 6 7 11H95c-4-2-2-7 3-6z"/><path d="M200 34c0-7 6-11 13-10 3-6 11-8 16-4 7-2 13 3 13 10 4 1 6 5 5 8h-50c-3-2-1-5 3-4z" opacity=".9"/></g>' +
+    '<path d="M0 150 Q80 108 170 136 T360 118 V220 H0Z" fill="url(#' + g + 'h1)"/>' +
+    '<g transform="translate(262 104)"><path d="M0 22 L16 8 L32 22 V42 H0Z" fill="#FFF7F2" stroke="rgba(var(--wine-rgb),.18)"/><path d="M-3 23 L16 5 L35 23" fill="none" stroke="#C2557A" stroke-width="5" stroke-linejoin="round"/><rect x="12" y="28" width="8" height="14" rx="2" fill="#E89AB2"/><rect x="4" y="26" width="6" height="6" rx="1" fill="#D9D3F7"/></g>' +
+    '<path d="M0 170 Q110 140 230 166 T360 158 V220 H0Z" fill="url(#' + g + 'h2)"/>';
+  var cols = [['#FBD3DF', '#E889A8'], ['#E4DCFB', '#A894E6'], ['#FFE7C7', '#F2AE6B'], ['#FFFFFF', '#E6D4DC'], ['#FBD3DF', '#D9638A'], ['#DDEBFB', '#8FB0E8']];
   for (var i = 0; i < Math.min(flowers, 12); i++) {
-    var x = 24 + i * 28 + (i % 2) * 6, y = 176 - (i % 3) * 6, c = cols[i % cols.length];
-    s += '<path d="M' + x + ' ' + (y + 18) + ' V' + y + '" stroke="var(--stem)" stroke-width="2"/>';
-    s += '<path d="M' + x + ' ' + (y + 12) + ' q-6 -2 -7 -7 q5 0 7 5z" fill="var(--leafy)"/>';
-    for (var k = 0; k < 5; k++) { var a = (k * 72 - 90) * Math.PI / 180; s += '<ellipse cx="' + (x + 4.6 * Math.cos(a)).toFixed(1) + '" cy="' + (y + 4.6 * Math.sin(a)).toFixed(1) + '" rx="3.4" ry="3.4" fill="' + c + '" stroke="rgba(var(--esp-rgb),.18)" stroke-width=".6"/>'; }
-    s += '<circle cx="' + x + '" cy="' + y + '" r="2.4" fill="var(--butter)" stroke="rgba(var(--esp-rgb),.3)" stroke-width=".6"/>';
+    var x = 26 + i * 27 + (i % 2) * 6, y = 190 - (i % 3) * 7, c = cols[i % cols.length], id = g + 'f' + i;
+    s += '<defs><radialGradient id="' + id + '" cx=".35" cy=".3"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></radialGradient></defs>';
+    s += '<ellipse cx="' + x + '" cy="' + (y + 22) + '" rx="7" ry="2" fill="rgba(var(--wine-rgb),.12)"/><path d="M' + x + ' ' + (y + 22) + ' Q' + (x - 2) + ' ' + (y + 10) + ' ' + x + ' ' + y + '" stroke="var(--stem)" stroke-width="2" fill="none"/><path d="M' + x + ' ' + (y + 14) + ' q-7 -2 -8 -8 q6 0 8 6z" fill="var(--leafy)"/>';
+    for (var k = 0; k < 5; k++) { var a = (k * 72 - 90) * Math.PI / 180; s += '<ellipse cx="' + (x + 5 * Math.cos(a)).toFixed(1) + '" cy="' + (y + 5 * Math.sin(a)).toFixed(1) + '" rx="4.2" ry="4.2" fill="url(#' + id + ')"/>'; }
+    s += '<circle cx="' + x + '" cy="' + y + '" r="2.8" fill="#F9D88E" stroke="#E5B65C" stroke-width=".6"/>';
   }
   return s + '</svg>';
 }
@@ -286,6 +299,7 @@ SCREENS.work = function () { return L.collView('work', 'projects', { addLabel: '
 /* ---------------- Vision board: folders, ready-made tiles, bingo ---------------- */
 var TILES = ['Stay in my own lane', 'Soft life, strong mind', 'I finish what I start', 'Healthy, rested, glowing', 'Say yes to adventures', 'Money flows to me', 'Learn something every week', 'Home feels calm', 'More time with my people', 'Be proud of my work'];
 var FCOL = ['Sky', 'Butter', 'Green', 'Rose'];
+var FOLD = ['#8E2C4E', '#5C1A33', '#A87882', '#C96F92', '#B59A86', '#7A4B63', '#D08AA5', '#9F6B7E'];
 function vtile(v) {
   if (v.photo) return '<a class="vt" data-act="open" data-c="vision" data-id="' + esc(v.id) + '"><img data-img="' + esc(v.photo) + '" alt="">' + (v.caption ? '<span>' + esc(v.caption) + '</span>' : '') + '</a>';
   return '<a class="vt word" data-act="open" data-c="vision" data-id="' + esc(v.id) + '"><span>' + esc(v.caption || '') + '</span></a>';
@@ -301,7 +315,7 @@ SCREENS.vision = function (folder) {
   h += tilesCard('');
   h += '<section class="card"><div class="ch"><h3>My folders</h3><button class="btn ghost sm" data-act="fedit">Edit folders</button></div><div class="fgrid">' + fs.map(function (f, i) {
     var n = all.filter(function (v) { return v.folder === f; }).length, c = FCOL[i % FCOL.length];
-    return '<a class="fold" href="#/vision/' + encodeURIComponent(f) + '" style="--fc:' + tone(c) + ';--ft:' + tint(c) + '"><span class="ftab"></span><b>' + esc(f) + '</b><small>' + n + ' item' + (n === 1 ? '' : 's') + '</small></a>';
+    return '<a class="fold" href="#/vision/' + encodeURIComponent(f) + '" style="--fc:' + FOLD[i % FOLD.length] + '"><span class="ftab"></span><b>' + esc(f) + '</b><small>' + n + ' item' + (n === 1 ? '' : 's') + '</small></a>';
   }).join('') + '</div></section>';
   return h + bingo();
 };
