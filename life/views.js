@@ -1102,12 +1102,12 @@ PLAN.vision = function () {
   var rs = all.filter(function (x) { return (x.board || '') === cur; }).sort(C.vision.sort);
   rs.forEach(function (r, i) { if (r.x == null) { r.x = 3 + (i % 4) * 24; r.y = 4 + Math.floor(i / 4) * 34; r.w = 21; r.rot = vRand(-6, 6); r.z = i + 1; L.save('vision', r, true); } });
   var cnt = function (id) { return all.filter(function (x) { return (x.board || '') === id; }).length; };
-  var tabs = vBoards().map(function (a) { var n = cnt(a.id); return '<button class="chipbtn' + (cur === a.id ? ' on' : '') + '" data-act="vbset" data-id="' + esc(a.id) + '">' + esc(a.name) + (n ? ' <small>' + n + '</small>' : '') + '</button>'; }).join('');
-  var un = cnt(''); if (un || !vBoards().length) tabs += '<button class="chipbtn' + (cur === '' ? ' on' : '') + '" data-act="vbset" data-id="">Unsorted' + (un ? ' <small>' + un + '</small>' : '') + '</button>';
+  var tabs = vBoards().map(function (a) { var n = cnt(a.id); return '<button class="chipbtn' + (cur === a.id ? ' on' : '') + '" data-act="vbset" data-id="' + esc(a.id) + '">' + esc(a.name) + '</button>'; }).join(''); // 23/12 Leia: no counts on board tabs
+  var un = cnt(''); if (un || !vBoards().length) tabs += '<button class="chipbtn' + (cur === '' ? ' on' : '') + '" data-act="vbset" data-id="">Unsorted</button>';
   var preset = esc(JSON.stringify({ board: cur }));
   var bl = L.vs.vb && L.vs.vb.bl, bAll = L.all('bucket'), bDone = bAll.filter(function (x) { return x.done; }).length;
   if (bl) tabs = tabs.replace(/ on"/g, '"');
-  tabs += '<button class="chipbtn blchip' + (bl ? ' on' : '') + '" data-act="blset">✦ Bingo card' + (bAll.length ? ' <small>' + bDone + '/25</small>' : '') + '</button>';
+  tabs += '<button class="chipbtn blchip' + (bl ? ' on' : '') + '" data-act="blset">✦ Bingo card</button>';
   if (bl) return '<div class="vtabs">' + tabs + '<button class="btn ghost sm" data-act="vbedit">Edit boards</button></div>' + bucketHtml();
   var h = '<div class="vtabs">' + tabs + '<button class="btn ghost sm" data-act="vbedit">Edit boards</button><span class="grow"></span><button class="btn ghost sm" data-act="vnadd">+ Note</button><button class="btn sm" data-act="vmulti">+ Pictures</button></div>';
   h += '<p class="mut sm vhint">Drag to move, corner to resize, top dot to rotate. Drag on empty space to select several, Ctrl+A selects all, Delete removes. Paste (Ctrl+V) or drop images onto the board.</p>';
