@@ -1029,3 +1029,13 @@ a.snapc:hover{background:var(--hover)}
 .cd{position:relative}.cd .lu{position:absolute;top:4px;right:6px;font-size:10px;line-height:1.4;color:var(--mut);opacity:.75}
 .cd .lu.key{opacity:1;color:var(--esp);font-weight:700;background:var(--butter2);border-radius:var(--r-xs);padding:0 4px}
 @media (max-width:760px){.cd .lu{top:2px;right:3px;font-size:9px}}
+/* 23/12 Bucket list (Vision board tab) */
+.blcard .pbar{margin:4px 0 12px}
+.bladd input{width:100%}
+.blcols{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:16px}
+.blcols h4{margin:0 0 6px;font-size:var(--fs-small);text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}.blcols h4 small{font-weight:600}
+.blrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.blrow a{flex:1;min-width:0;color:var(--esp);text-decoration:none;cursor:pointer}.blrow a:hover{text-decoration:underline}
+.blrow small{color:var(--mut);font-size:var(--fs-small)}
+.blrow.done{background:var(--done-bg);border-radius:var(--r-sm);padding:9px 10px;margin:4px 0;border-top:0}.blrow.done a{color:var(--done-ink);text-decoration:line-through}
+@media (max-width:760px){.blcols{grid-template-columns:1fr;gap:12px}}

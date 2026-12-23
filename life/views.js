@@ -868,7 +868,7 @@ var LASTR = '', POP = '';
 var TICK0 = L.acts.tick; L.acts.tick = function (el, e) { if (el.checked) POP = 'T|' + el.dataset.id; return TICK0.apply(this, arguments); };
 function motion(main, fresh) {
   main.classList.remove('enter'); if (fresh) { void main.offsetWidth; main.classList.add('enter'); }
-  if (POP && POP.indexOf('T|') === 0) { var tk = main.querySelector('input[data-act="tick"][data-id="' + POP.slice(2) + '"]'); if (tk) tk.classList.add('pop'); POP = ''; }
+  if (POP && POP.indexOf('T|') === 0) { var tk = main.querySelector('input[type=checkbox][data-id="' + POP.slice(2) + '"]'); if (tk) tk.classList.add('pop'); POP = ''; }
   if (POP) { var p = POP.split('|'), b = main.querySelector('[data-act="hday"][data-id="' + p[0] + '"][data-d="' + p[1] + '"]'); if (b) b.classList.add('pop'); POP = ''; }
   if (!fresh || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   [].forEach.call(main.querySelectorAll('.tdring b'), function (b) {
@@ -996,6 +996,10 @@ PLAN.vision = function () {
   var tabs = vBoards().map(function (a) { var n = cnt(a.id); return '<button class="chipbtn' + (cur === a.id ? ' on' : '') + '" data-act="vbset" data-id="' + esc(a.id) + '">' + esc(a.name) + (n ? ' <small>' + n + '</small>' : '') + '</button>'; }).join('');
   var un = cnt(''); if (un || !vBoards().length) tabs += '<button class="chipbtn' + (cur === '' ? ' on' : '') + '" data-act="vbset" data-id="">Unsorted' + (un ? ' <small>' + un + '</small>' : '') + '</button>';
   var preset = esc(JSON.stringify({ board: cur }));
+  var bl = L.vs.vb && L.vs.vb.bl, bAll = L.all('bucket'), bDone = bAll.filter(function (x) { return x.done; }).length;
+  if (bl) tabs = tabs.replace(/ on"/g, '"');
+  tabs += '<button class="chipbtn blchip' + (bl ? ' on' : '') + '" data-act="blset">✓ Bucket list' + (bAll.length ? ' <small>' + bDone + '/' + bAll.length + '</small>' : '') + '</button>';
+  if (bl) return '<div class="vtabs">' + tabs + '<button class="btn ghost sm" data-act="vbedit">Edit boards</button></div>' + bucketHtml();
   var h = '<div class="vtabs">' + tabs + '<button class="btn ghost sm" data-act="vbedit">Edit boards</button><span class="grow"></span><button class="btn sm" data-act="vmulti">+ Pictures</button></div>';
   h += '<p class="mut sm vhint">Drag to move, corner to resize, top dot to rotate. Drag on empty space to select several, Ctrl+A selects all, Delete removes. Paste (Ctrl+V) or drop images onto the board.</p>';
   h += '<div class="vselbar" id="vselbar" hidden><b id="vseln"></b><span class="grow"></span><label class="sm mut">Move to <select id="vselmove"><option value="">…</option>' + vBoards().map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>'; }).join('') + '<option value="__none">Unsorted</option></select></label><button class="btn ghost sm" data-act="vselclear">Clear</button><button class="btn sm danger" data-act="vseldel">Delete</button></div>';
@@ -1011,7 +1015,25 @@ L.acts.vmulti = function () {
   };
   inp.click();
 };
-L.acts.vbset = function (el) { (L.vs.vb = L.vs.vb || {}).cur = el.dataset.id; L.render(); };
+L.acts.blset = function () { (L.vs.vb = L.vs.vb || {}).bl = true; L.render(); };
+function bucketHtml() {
+  var all = L.all('bucket'), todo = all.filter(function (x) { return !x.done; }).sort(function (a, b) { return String(a.created || '').localeCompare(String(b.created || '')); }),
+    done = all.filter(function (x) { return x.done; }).sort(function (a, b) { return String(b.doneOn || '').localeCompare(String(a.doneOn || '')); });
+  var row = function (x) { return '<div class="blrow' + (x.done ? ' done' : '') + '"><input type="checkbox" data-act="bltick" data-id="' + esc(x.id) + '"' + (x.done ? ' checked' : '') + ' aria-label="Done"><a data-act="open" data-c="bucket" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>' + (x.done && x.doneOn ? '<small>' + L.fdate(x.doneOn) + '</small>' : '') + '</div>'; };
+  var p = all.length ? Math.round(100 * done.length / all.length) : 0;
+  var h = '<section class="card blcard"><div class="ch"><h3>Bucket list</h3><span class="mut sm">' + done.length + ' of ' + all.length + ' done</span></div>' + (all.length ? L.barp(p) : '') +
+    '<form class="bladd"><input name="n" maxlength="120" placeholder="Add to my bucket list" autocomplete="off"></form>' +
+    '<div class="blcols"><div><h4>To do <small>' + todo.length + '</small></h4>' + (todo.length ? todo.map(row).join('') : '<p class="mut sm">' + (all.length ? 'All done. Time to dream bigger.' : 'Start with one thing, e.g. "See the northern lights".') + '</p>') + '</div>' +
+    (done.length ? '<div><h4>Done <small>' + done.length + '</small></h4>' + done.map(row).join('') + '</div>' : '') + '</div></section>';
+  return h;
+}
+L.acts.bltick = function (el, e) { if (e) e.stopPropagation(); var r = L.get('bucket', el.dataset.id); if (!r) return; r.done = el.checked; r.doneOn = el.checked ? (r.doneOn || L.today()) : ''; if (el.checked) POP = 'T|' + r.id; L.save('bucket', r); if (el.checked) L.flash('Done! ✓'); };
+document.addEventListener('submit', function (e) {
+  var f = e.target; if (!f.classList || !f.classList.contains('bladd')) return; e.preventDefault();
+  var n = f.n.value.trim(); if (!n) return; L.save('bucket', { name: n, done: false }, true); L.render();
+  var ni = document.querySelector('.bladd input'); if (ni) ni.focus();
+});
+L.acts.vbset = function (el) { var st = (L.vs.vb = L.vs.vb || {}); st.cur = el.dataset.id; st.bl = false; L.render(); };
 function vSel() { var cv = document.getElementById('vcanvas'); return cv ? Array.prototype.slice.call(cv.querySelectorAll('.vt.sel')) : []; }
 function vSelUpdate() {
   var s = vSel(), bar = document.getElementById('vselbar'), cv = document.getElementById('vcanvas'); if (!bar || !cv) return;

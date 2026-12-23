@@ -209,6 +209,10 @@ C.cdocs = { label: 'Documents & templates', one: 'Document', title: 'name', view
   cols: ['name', 'cat', 'file', 'upd', 'link'],
   sub: function (r) { return j([r.cat && r.cat !== r.name ? L.chip(r.cat) : '', r.file && r.file.ref ? L.fmtVal({ t: 'file' }, r.file) : '', r.upd ? 'updated ' + L.fdate(r.upd) : '']); }
 };
+/* 23/12 Leia: Bucket list on the Vision board (things to do in life; tick = done with date) */
+C.bucket = { label: 'Bucket list', one: 'Bucket list item', title: 'name', views: ['list'],
+  fields: [{ k: 'name', l: 'What', req: true }, { k: 'done', l: 'Done', t: 'check', cl: 'Done it' }, { k: 'doneOn', l: 'Done on', t: 'date' }, { k: 'note', l: 'Note / memory', t: 'long', rows: 3 }, { k: 'photo', l: 'Photo', t: 'image' }]
+};
 C.vision = { label: 'Vision board', one: 'Picture', title: 'caption', titleFn: function (r) { return r.caption || 'Picture'; }, views: ['gallery'], img: 'photo',
   fields: [
     { k: 'photo', l: 'Picture', t: 'image', req: true }, { k: 'caption', l: 'Caption', ph: 'A calm morning in my own flat' },
