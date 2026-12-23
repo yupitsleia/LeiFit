@@ -1115,3 +1115,11 @@ a.snapc:hover{background:var(--hover)}
 .dadd{display:flex;flex-direction:column;gap:10px}.dadd .dtime{max-width:160px}
 .dbtn{gap:8px;margin-top:4px}
 .dcol{display:flex;flex-direction:column;gap:2px}.dcol .swatches{padding:0}
+/* 23/12 QA */
+.g27h .btn.ghost{margin-left:auto}.g27h .btn.ghost+.btn{margin-left:0}
+@media (max-width:760px){.g27h .btn.ghost{margin-left:0}
+  .tbl.cmp th,.tbl.cmp td{padding:8px 6px;font-size:var(--fs-small)}
+  .ch{flex-wrap:wrap;row-gap:8px}.ch .seg{max-width:100%;overflow-x:auto}
+  .vhint{display:none}}
+@media (hover:none){.vhint{display:none}}
+.hm.now{box-shadow:0 0 0 2px var(--paperwhite),0 0 0 3.5px var(--cloudysky)}

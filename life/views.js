@@ -787,12 +787,7 @@ PLAN.week0 = function () {
     h += '<div class="mini">' + dt.map(taskRow).join('') + '</div>' + dayPlant(d) + '</div>';
   }
   h += '</div>';
-  var dl = upcoming(30).filter(function (x) { return x.d >= mon && x.d <= sun && x.kind !== 'Task' && x.kind !== 'Event'; });
-  // design review 23/12: no empty cards; one card goes full width
-  var ap = L.all('projects').filter(function (x) { return x.status === 'Active'; }), bot = [];
-  if (dl.length) bot.push('<section class="card"><div class="ch"><h3>Deadlines this week</h3></div>' + upcomingHtml(dl) + '</section>');
-  if (ap.length) bot.push('<section class="card"><div class="ch"><h3>Active projects</h3></div><div class="mini">' + ap.map(function (r) { return L.miniRow('projects', r); }).join('') + '</div></section>');
-  if (bot.length) h += bot.length > 1 ? '<div class="cols2">' + bot.join('') + '</div>' : bot[0];
+  // 23/12 Leia: Week = the 7 day cards only (Deadlines / Active projects cards removed)
   var noDate = openTasks().filter(function (x) { return !x.due; });
   if (noDate.length) h += '<section class="card"><div class="ch"><h3>Unscheduled tasks</h3><span class="mut sm">give them a day</span></div><div class="mini">' + noDate.sort(C.tasks.sort).map(taskRow).join('') + '</div></section>';
   return h;
@@ -825,7 +820,7 @@ PLAN.goals = function () {
   var yg = L.all('goals').filter(function (g) { return g.horizon === 'Year' && g.status !== 'Dropped' && (!g.target || g.target.slice(0, 4) === Y); });
   var avg = yg.length ? Math.round(L.sum(yg, function (g) { return L.prog('goals', g) || 0; }) / yg.length) : 0, done = yg.filter(function (g) { return g.status === 'Done'; }).length;
   var pre = esc(JSON.stringify({ horizon: 'Year', start: Y + '-01-01', target: Y + '-12-31', status: 'Active' }));
-  var h = '<section class="card g27h"><div class="grow"><h2>' + Y + ' goals</h2><p class="mut sm">' + (yg.length ? yg.length + ' goal' + (yg.length > 1 ? 's' : '') + ' · ' + done + ' done' : 'Pick a few things that would make ' + Y + ' a good year. Three to five is plenty.') + '</p></div><button class="btn" data-act="new" data-c="goals" data-preset="' + pre + '">+ ' + Y + ' goal</button></section>';
+  var h = '<section class="card g27h"><div class="grow"><h2>' + Y + ' goals</h2><p class="mut sm">' + (yg.length ? yg.length + ' goal' + (yg.length > 1 ? 's' : '') + ' · ' + done + ' done' : 'Pick a few things that would make ' + Y + ' a good year. Three to five is plenty.') + '</p></div><button class="btn ghost" data-act="new" data-c="areas" data-preset="' + esc(JSON.stringify({ order: L.all('areas').length + 1 })) + '">+ Column</button><button class="btn" data-act="new" data-c="goals" data-preset="' + pre + '">+ ' + Y + ' goal</button></section>';
   {
     // 21/12 Leia found one-row-per-area too scattered: one board, a column per life area (all areas, empty ones offer "+ goal").
     var areas = L.all('areas').sort(C.areas.sort), groups = areas.map(function (a, i) { return { a: a, n: a.name, col: areaTone(a, i), gs: yg.filter(function (g) { return g.area === a.id; }).sort(g27sort) }; });
@@ -840,7 +835,7 @@ PLAN.goals = function () {
           (st.length ? '<ul class="g27s">' + st.map(function (x, i) { return '<li class="' + (x.done ? 'on' : '') + '"><label><input type="checkbox" data-act="g27step" data-id="' + esc(g.id) + '" data-i="' + i + '"' + (x.done ? ' checked' : '') + '><span>' + esc(x.t) + '</span></label></li>'; }).join('') + '</ul>' : '') +
           (dn ? '' : '<form class="g27f" data-id="' + esc(g.id) + '"><input placeholder="+ milestone" aria-label="Add a milestone to ' + esc(g.name) + '"></form>') + '</div>';
       }).join('') + add + '</section>';
-    }).join('') + '<button type="button" class="g27new" data-act="new" data-c="areas" data-preset="' + esc(JSON.stringify({ order: areas.length + 1 })) + '">+ Column</button></div>';
+    }).join('') + '</div>';
   }
   h += '<h3 class="sh mt2">Quarter & month goals</h3>' + L.collView('goals', 'goals', { filters: ['area', 'horizon', 'status'], addLabel: 'Quarter or month goal', preset: { horizon: 'Quarter' }, where: function (g) { return g.horizon !== 'Year' && ((L.vs.goals && L.vs.goals.f.status) || g.status !== 'Dropped'); } }).replace('<button class="btn" data-act="new" data-c="goals"', '<button class="btn ghost" data-act="new" data-c="goals"');
   return h;
@@ -1898,6 +1893,7 @@ function pfTimeline(ph) {
   var d0 = new Date(lo * 864e5), ticks = '<span class="pft first" style="left:0%"><i>' + MONTHS[d0.getUTCMonth()].slice(0, 3) + ' ' + String(d0.getUTCFullYear()).slice(2) + '</i></span>', m = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1));
   while (m.getTime() / 864e5 <= hi) { var mk = m.toISOString().slice(0, 10); ticks += '<span class="pft" style="left:' + pos(mk) + '%"><i>' + MONTHS[m.getUTCMonth()].slice(0, 3) + (m.getUTCMonth() ? '' : ' ' + String(m.getUTCFullYear()).slice(2)) + '</i></span>'; m.setUTCMonth(m.getUTCMonth() + 1); }
   var today = '<span class="pftoday" style="left:' + pos(t) + '%"><i>Today</i></span>';
+  if (!dated.length) return '<div class="phases">' + ph.map(function (p, i) { var pr = L.prog('pphases', p); return '<a class="phase" data-act="open" data-c="pphases" data-id="' + esc(p.id) + '"><span class="pn">' + (i + 1) + '</span><span class="grow"><b>' + esc(p.name) + '</b><small class="mut">Add From/To dates to see it on the timeline</small>' + L.bar(pr) + '</span><small>' + pr + '%</small></a>'; }).join('') + '</div>';
   return '<div class="pftl"><div class="pfaxis"><span></span><div class="pftrack">' + ticks + today + '</div></div>' + rows.map(function (r, i) {
     var p = r.p, pr = L.prog('pphases', p), cls = p.status === 'Completed' ? 'done' : p.status === 'In Progress' ? 'now' : '', late = r.e && r.e < t && p.status !== 'Completed';
     var bar = r.s && r.e ? '<a class="pfbar ' + cls + (late ? ' late' : '') + '" style="left:' + pos(r.s) + '%;width:' + Math.max(1.5, (day(r.e) - day(r.s) + 1) / span * 100).toFixed(2) + '%" data-act="open" data-c="pphases" data-id="' + esc(p.id) + '" title="' + esc(L.fdate(r.s) + ' – ' + L.fdate(r.e)) + '"><i style="width:' + pr + '%"></i><span>' + pr + '%</span></a>' : '<span class="mut sm pfnod">Add dates</span>';
