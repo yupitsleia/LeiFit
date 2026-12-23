@@ -1023,3 +1023,9 @@ a.snapc:hover{background:var(--hover)}
 .dcol.over .dcm{transform:scale(1.04);border:2px solid var(--esp);box-shadow:0 14px 30px rgba(var(--esp-rgb),.18)}
 .dcol.over b{text-decoration:underline}
 @media (max-width:760px),(hover:none){.dchint{display:none}}
+/* 23/12 clock + lunar date */
+.tdclock{font-weight:600;color:var(--mut);margin-left:6px;font-variant-numeric:tabular-nums}
+.tdlunar{margin:-8px 0 12px;font-size:var(--fs-small);color:var(--mut);display:flex;align-items:center;gap:6px}.tdlunar .moon{color:var(--esp2);font-size:11px}
+.cd{position:relative}.cd .lu{position:absolute;top:4px;right:6px;font-size:10px;line-height:1.4;color:var(--mut);opacity:.75}
+.cd .lu.key{opacity:1;color:var(--esp);font-weight:700;background:var(--butter2);border-radius:var(--r-xs);padding:0 4px}
+@media (max-width:760px){.cd .lu{top:2px;right:3px;font-size:9px}}
