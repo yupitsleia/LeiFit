@@ -25,6 +25,7 @@ function fmtVal(f, v, rec) {
     case 'refs': return (v || []).map(function (id) { return esc(L.refName(f.r, id)); }).filter(Boolean).join(', ');
     case 'multi': case 'tags': return (v || []).map(function (x) { return L.chip(x); }).join(' ');
     case 'select': return L.chip(v, L.tone(v));
+    case 'swatch': return '<i class="swdot" style="background:' + esc(L.hc(v).sw) + '"></i>';
     case 'url': return '<a href="' + esc(v) + '" target="_blank" rel="noopener" class="lnk" data-stop>Open ↗</a>';
     case 'image': return '<img data-img="' + esc(v) + '" class="thumb" alt="">';
     case 'file': return v && v.ref ? '<a class="lnk fchip" data-act="openfile" data-v="' + esc(v.ref) + '" data-n="' + esc(v.name || 'file') + '">' + esc(v.name || 'File') + '</a>' : '';
@@ -51,6 +52,11 @@ function inputFor(f, v, rec) {
     case 'select':
       var opts = typeof f.o === 'function' ? f.o() : f.o;
       return '<select id="' + id + '"><option value="">—</option>' + opts.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + (v && opts.indexOf(v) < 0 ? '<option selected>' + esc(v) + '</option>' : '') + '</select>';
+    case 'swatch':
+      // 23/12 Leia: pick a colour by sight; last dot = her own colour (native picker)
+      var so = f.o(), cust = v && so.indexOf(v) < 0 ? v : '', nm = 'sw_' + f.k;
+      return '<div class="swatches" id="' + id + '" role="radiogroup">' + so.map(function (o) { return '<label class="sw" title="' + esc(o) + '"><input type="radio" name="' + nm + '" value="' + esc(o) + '"' + (o === v ? ' checked' : '') + '><i style="background:' + L.hc(o).sw + '"></i><span class="vh">' + esc(o) + '</span></label>'; }).join('') +
+        '<label class="sw swc" title="My own colour"><input type="radio" name="' + nm + '" value="' + esc(cust || '#C8B6E2') + '"' + (cust ? ' checked' : '') + '><i' + (cust ? ' style="background:' + esc(cust) + '"' : '') + '>+</i><input type="color" value="' + esc(cust || '#C8B6E2') + '" aria-label="My own colour"></label></div>';
     case 'multi':
       var mo = typeof f.o === 'function' ? f.o() : f.o; v = v || [];
       if (!mo.length && f.none) return '<p class="mut sm" id="' + id + '">' + esc(f.none) + '</p>';
@@ -82,6 +88,7 @@ function readInput(f, el) {
     case 'money': return el.value === '' ? '' : L.num(el.value);
     case 'check': return el.checked;
     case 'rating': return +el.getAttribute('data-v') || 0;
+    case 'swatch': var sc = el.querySelector('input[type=radio]:checked'); return sc ? sc.value : '';
     case 'multi': case 'refs': return Array.prototype.map.call(el.querySelectorAll('input:checked'), function (x) { return x.value; });
     case 'tags': return el.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
     case 'image': return el.getAttribute('data-v') || '';
@@ -342,6 +349,8 @@ document.addEventListener('click', function (e) {
   a(el, e);
 });
 document.addEventListener('input', function (e) {
+  var cp = e.target.type === 'color' && e.target.closest('.swc');
+  if (cp) { var rr = cp.querySelector('input[type=radio]'); rr.value = e.target.value; rr.checked = true; cp.querySelector('i').style.background = e.target.value; cp.querySelector('i').textContent = ''; return; }
   var k = e.target.dataset && e.target.dataset.search; if (!k) return;
   L.vs[k].q = e.target.value; L.refreshView(k);
 });

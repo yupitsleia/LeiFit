@@ -312,7 +312,13 @@ L.widgetOrder = widgetOrder;
 var TD_TONE = { Sky: 'var(--sky)', Rose: 'var(--pink)', Pink: 'var(--pink)', Butter: 'var(--butter)', Green: 'var(--leaf)', Espresso: 'rgba(var(--esp-rgb),.55)' };
 var TD_TINT = { Sky: 'var(--sky-tint)', Rose: 'var(--rose-tint)', Pink: 'var(--rose-tint)', Butter: 'var(--butter-tint)', Green: 'var(--leaf-tint)', Espresso: 'var(--espresso-tint)' };
 var TD_COLS = ['Sky', 'Rose', 'Butter', 'Green'];
-function tdCol(x, i) { return x.color && TD_TONE[x.color] ? x.color : TD_COLS[i % TD_COLS.length]; }
+['Lavender', 'Peach', 'Mint', 'Sand'].forEach(function (n) { var k = n.toLowerCase(); TD_TONE[n] = 'var(--habit-' + k + ')'; TD_TINT[n] = 'var(--habit-' + k + '-off)'; });
+// 23/12 Leia: habit palette = brand pastels + 4 soft extras + her own hex colour
+L.HPAL = ['Sky', 'Rose', 'Butter', 'Green', 'Lavender', 'Peach', 'Mint', 'Sand', 'Espresso'];
+function isHex(v) { return /^#[0-9a-f]{6}$/i.test(v || ''); }
+function hexTint(h, w) { var n = parseInt(h.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; function m(c) { return Math.round(c + (255 - c) * w); } return 'rgb(' + m(r) + ',' + m(g) + ',' + m(b) + ')'; }
+L.hc = function (v) { if (isHex(v)) { var t = hexTint(v, 0.8); return { sw: v, c: v, off: t, tint: t }; } return { sw: (HCOL[v] || HCOL.Sky)[0], c: TD_TONE[v] || TD_TONE.Sky, off: (HCOL[v] || HCOL.Sky)[1], tint: TD_TINT[v] || TD_TINT.Sky }; };
+function tdCol(x, i) { return x.color && (TD_TONE[x.color] || isHex(x.color)) ? x.color : TD_COLS[i % TD_COLS.length]; }
 function tdStats(t) {
   var hs = habitsFor(t), lg = hlog(t).done || {}, hd = hs.filter(function (x) { return lg[x.id]; }).length;
   var ts = L.all('tasks').filter(function (x) { return x.due === t && x.status !== 'Cancelled'; }), td = ts.filter(function (x) { return x.status === 'Done'; }).length;
@@ -336,7 +342,7 @@ function tdScene(n) {
 }
 function tdFlower(st, col) {
   // seed → sprout (two leaves) → bud → bloom; drawn with gaps so petals read as petals
-  var stage = st >= 7 ? 3 : st >= 3 ? 2 : st >= 1 ? 1 : 0, pc = TD_TONE[col] || TD_TONE.Sky, ln = 'rgba(var(--esp-rgb),.2)';
+  var stage = st >= 7 ? 3 : st >= 3 ? 2 : st >= 1 ? 1 : 0, pc = L.hc(col).c, ln = 'rgba(var(--esp-rgb),.2)';
   var s = '<svg class="tdflw s' + stage + '" viewBox="0 0 40 56" aria-hidden="true"><ellipse cx="20" cy="53" rx="9" ry="2.5" fill="rgba(var(--esp-rgb),.12)"/>';
   if (!stage) return s + '<ellipse cx="20" cy="49" rx="4.5" ry="3.2" fill="rgba(var(--esp-rgb),.4)"/><path d="M20 46 v-3" stroke="var(--stem)" stroke-width="1.6" stroke-linecap="round"/></svg>';
   if (stage === 1) return s + '<path d="M20 53 V40" stroke="var(--stem)" stroke-width="2.4" stroke-linecap="round"/><path d="M20 41 C14 41 10 37 10 32 C16 32 20 36 20 41Z" fill="var(--leafy)" stroke="var(--stem)" stroke-width=".8"/><path d="M20 41 C26 41 30 37 30 32 C24 32 20 36 20 41Z" fill="var(--leafy)" stroke="var(--stem)" stroke-width=".8"/></svg>';
@@ -377,7 +383,7 @@ function tdBlock() {
   h += '<section class="card tdhabs"><div class="ch"><h3>Today’s habits</h3><span class="mut sm">' + st.hd + ' of ' + st.hn + ' done</span><a href="#/plan/habits" class="more">Tracker →</a></div>';
   h += hs.length ? '<div class="tdhgrid">' + hs.map(function (x, i) {
     var on = !!lg[x.id], s = streakOf(x), col = tdCol(x, i);
-    return '<button class="tdhc' + (on ? ' on' : '') + '" style="--hc:' + TD_TONE[col] + ';--ht:' + TD_TINT[col] + '" data-act="hday" data-d="' + t + '" data-id="' + esc(x.id) + '" aria-pressed="' + on + '"><span class="hic">' + esc(x.icon || '✿') + '</span><span class="hck" aria-hidden="true">' + (on ? '✓' : '') + '</span><b>' + esc(x.name) + '</b><small>' + (s ? s + ' day streak' : 'Start today') + '</small>' + tdFlower(s, col) + '</button>';
+    return '<button class="tdhc' + (on ? ' on' : '') + '" style="--hc:' + L.hc(col).c + ';--ht:' + L.hc(col).tint + '" data-act="hday" data-d="' + t + '" data-id="' + esc(x.id) + '" aria-pressed="' + on + '"><span class="hic">' + esc(x.icon || '✿') + '</span><span class="hck" aria-hidden="true">' + (on ? '✓' : '') + '</span><b>' + esc(x.name) + '</b><small>' + (s ? s + ' day streak' : 'Start today') + '</small>' + tdFlower(s, col) + '</button>';
   }).join('') + '</div>' : '<p class="empty">No habits for today. <a href="#/plan/habits">Set up your habits</a></p>';
   return h + '</section>';
 }
@@ -854,9 +860,10 @@ function careerProjects() {
 
 // Only the app palette: Cloudy Sky, Rose Mist, Butter Cream, Espresso (done colour, light tint for missed days)
 var HCOL = { Sky: ['var(--habit-sky)', 'var(--habit-sky-off)'], Rose: ['var(--habit-rose)', 'var(--habit-rose-off)'], Butter: ['var(--habit-butter)', 'var(--habit-butter-off)'], Espresso: ['var(--habit-espresso)', 'var(--habit-espresso-off)'], Green: ['var(--habit-green)', 'var(--habit-green-off)'] };
+['Lavender', 'Peach', 'Mint', 'Sand'].forEach(function (n) { var k = n.toLowerCase(); HCOL[n] = ['var(--habit-' + k + ')', 'var(--habit-' + k + '-off)']; });
 var HCOLS = ['Sky', 'Rose', 'Butter', 'Espresso'];
 L.HCOLS = HCOLS;
-function habitColor(x, i) { return HCOL[x.color] || HCOL[HCOLS[i % HCOLS.length]]; }
+function habitColor(x, i) { if (isHex(x.color)) { var t = L.hc(x.color); return [t.c, t.off]; } return HCOL[x.color] || HCOL[HCOLS[i % HCOLS.length]]; }
 L.acts.hday = function (el) {
   var d = el.dataset.d; if (d > L.today()) return;
   var l = hlog(d); l.done = l.done || {};

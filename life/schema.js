@@ -128,7 +128,7 @@ C.habits = { label: 'Habits', one: 'Habit', title: 'name', views: ['list'],
     { k: 'days', l: 'Days', t: 'multi', o: L.DOW, def: function () { return L.DOW.slice(); } },
     { k: 'why', l: 'Why it matters', ph: 'e.g. Strong, not just thin' },
     { k: 'area', l: 'Area', t: 'ref', r: 'areas' },
-    { k: 'color', l: 'Color', t: 'select', o: ['Sky', 'Rose', 'Butter', 'Espresso', 'Green'] },
+    { k: 'color', l: 'Color', t: 'swatch', o: function () { return L.HPAL; } },
     { k: 'active', l: 'Active', t: 'check', def: true, cl: 'Show it in my day' },
     { k: 'order', l: 'Order', t: 'num', hide: true }, { k: 'x', l: 'x', t: 'num', hide: true }, { k: 'y', l: 'y', t: 'num', hide: true }, { k: 'w', l: 'w', t: 'num', hide: true }, { k: 'rot', l: 'rot', t: 'num', hide: true }, { k: 'z', l: 'z', t: 'num', hide: true }, { k: 'orig', l: 'orig', hide: true }, { k: 'crop', l: 'crop', hide: true }
   ],

@@ -72,6 +72,11 @@
   --habit-butter:var(--buttercream); --habit-butter-off:var(--butter-tint-2);
   --habit-espresso:var(--espresso); --habit-espresso-off:var(--espresso-tint);
   --habit-green:var(--leaf); --habit-green-off:var(--leaf-tint); /* Leia 22/12: Journaling habit light green */
+  /* Leia 23/12: more soft habit colours (same pastel weight as the brand) + her own via the custom swatch */
+  --habit-lavender:#D9CDF0; --habit-lavender-off:#F3EFFB;
+  --habit-peach:#F8D3BC;    --habit-peach-off:#FDF1EA;
+  --habit-mint:#BFE3D6;     --habit-mint-off:#ECF7F3;
+  --habit-sand:#E2D2BE;     --habit-sand-off:#F6F0E8;
   --chart-1:var(--cloudysky); --chart-2:var(--rosemist); --chart-3:var(--espresso);
 
   /* ---- 7. Shape, depth, type ------------------------------------------ */
