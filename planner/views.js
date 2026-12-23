@@ -47,7 +47,7 @@ function relChip(d) {
 }
 function ring(p, size, label) {
   size = size || 120; var r = size / 2 - 9, c = 2 * Math.PI * r; p = L.clamp(Math.round(p || 0), 0, 100);
-  return '<div class="pring" style="width:' + size + 'px;height:' + size + 'px" role="img" aria-label="' + p + '%"><svg viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="var(--ptrack)" stroke-width="10"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="var(--pfill)" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (c * p / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg><b>' + p + '<i>%</i></b>' + (label ? '<small>' + label + '</small>' : '') + '</div>';
+  return '<div class="pring" style="width:' + size + 'px;height:' + size + 'px" role="img" aria-label="' + p + '%"><svg viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="var(--ptrack)" stroke-width="10"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + (p > 0 ? 'var(--pfill)' : 'none') + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (c * p / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg><b>' + p + '<i>%</i></b>' + (label ? '<small>' + label + '</small>' : '') + '</div>';
 }
 function bar(p) { p = L.clamp(Math.round(p || 0), 0, 100); return '<span class="pbar"><i style="width:' + p + '%"></i></span>'; }
 /* a flower that grows with the streak: seed → sprout → bud → bloom */
@@ -120,8 +120,22 @@ L.render = function () {
   }).join('');
   var h = r.id === 'today' ? '' : '<header class="phead"><h1>' + esc(navName(r.id)) + '</h1></header>';
   try { h += SCREENS[r.id](r.arg); } catch (e) { h += '<div class="card err">Something broke on this screen: ' + esc(e.message) + '</div>'; if (window.console) console.error(e); }
-  var main = $('main'); main.innerHTML = h; L.loadImgs(main);
+  var main = $('main'), key = r.id + '/' + r.arg, fresh = key !== LASTR; LASTR = key;
+  main.innerHTML = h; L.loadImgs(main);
+  motion(main, fresh);
 };
+// motion: entrance only when the page changes (not on every tick), a pop on the habit just done, count-up on rings
+var LASTR = '', POP = '';
+function motion(main, fresh) {
+  main.classList.remove('enter'); if (fresh) { void main.offsetWidth; main.classList.add('enter'); }
+  if (POP) { var p = POP.split('|'), b = main.querySelector('.hcard[data-id="' + p[0] + '"][data-d="' + p[1] + '"],.hq[data-id="' + p[0] + '"][data-d="' + p[1] + '"]'); if (b) b.classList.add('pop'); POP = ''; }
+  if (!fresh || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  [].forEach.call(main.querySelectorAll('.pring b'), function (b) {
+    var n = parseInt(b.textContent, 10); if (!(n > 0)) return; var t0 = null, tn = b.firstChild;
+    var step = function (ts) { if (t0 === null) t0 = ts; var k = Math.min(1, (ts - t0) / 1100), e = 1 - Math.pow(1 - k, 3); tn.nodeValue = String(Math.round(n * e)); if (k < 1) requestAnimationFrame(step); };
+    tn.nodeValue = '0'; requestAnimationFrame(step);
+  });
+}
 L.acts.more = function () {
   var m = L.modal('<h2>All pages</h2><div class="moregrid">' + ALL.map(function (x) { return '<a href="#/' + x[0] + '" data-close><i>' + x[2] + '</i>' + esc(x[1]) + '</a>'; }).join('') + '</div>');
   m.el.querySelectorAll('[data-close]').forEach(function (a) { a.addEventListener('click', function () { m.close(); }); });
@@ -137,7 +151,7 @@ L.acts.hday = function (el, e) {
   if (e) e.stopPropagation();
   var d = el.dataset.d; if (d > L.today()) return;
   var l = hlog(d); l.done = l.done || {};
-  if (l.done[el.dataset.id]) delete l.done[el.dataset.id]; else l.done[el.dataset.id] = true;
+  if (l.done[el.dataset.id]) delete l.done[el.dataset.id]; else { l.done[el.dataset.id] = true; POP = el.dataset.id + '|' + d; }
   L.save('habitlog', l);
 };
 L.acts.ttick = function (el, e) { e.stopPropagation(); var r = L.get('tasks', el.dataset.id); if (r) C.tasks.check.set(r, el.checked); };
@@ -181,8 +195,8 @@ function scene(p, flowers) {
     '<linearGradient id="' + g + 'h1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D6EEDF"/><stop offset="1" stop-color="#B9DEC8"/></linearGradient>' +
     '<linearGradient id="' + g + 'h2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B7DDC6"/><stop offset="1" stop-color="#8FC5A6"/></linearGradient>' +
     '<radialGradient id="' + g + 'c" cx=".4" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#F3EEF8"/></radialGradient></defs>' +
-    '<rect width="360" height="220" fill="url(#' + g + 'k)"/><circle cx="62" cy="62" r="46" fill="url(#' + g + 's)"/><circle cx="62" cy="62" r="20" fill="#FBE3A6"/>' +
-    '<g fill="url(#' + g + 'c)"><path d="M98 58c0-9 8-15 17-13 3-8 14-11 21-5 9-3 18 4 17 13 6 1 9 6 7 11H95c-4-2-2-7 3-6z"/><path d="M200 34c0-7 6-11 13-10 3-6 11-8 16-4 7-2 13 3 13 10 4 1 6 5 5 8h-50c-3-2-1-5 3-4z" opacity=".9"/></g>' +
+    '<rect width="360" height="220" fill="url(#' + g + 'k)"/><circle class="sglow" cx="62" cy="62" r="46" fill="url(#' + g + 's)"/><circle cx="62" cy="62" r="20" fill="#FBE3A6"/>' +
+    '<g fill="url(#' + g + 'c)"><path class="cl1" d="M98 58c0-9 8-15 17-13 3-8 14-11 21-5 9-3 18 4 17 13 6 1 9 6 7 11H95c-4-2-2-7 3-6z"/><path class="cl2" d="M200 34c0-7 6-11 13-10 3-6 11-8 16-4 7-2 13 3 13 10 4 1 6 5 5 8h-50c-3-2-1-5 3-4z" opacity=".9"/></g>' +
     '<path d="M0 150 Q80 108 170 136 T360 118 V220 H0Z" fill="url(#' + g + 'h1)"/>' +
     '<g transform="translate(262 104)"><path d="M0 22 L16 8 L32 22 V42 H0Z" fill="#FFF7F2" stroke="rgba(var(--wine-rgb),.18)"/><path d="M-3 23 L16 5 L35 23" fill="none" stroke="#C2557A" stroke-width="5" stroke-linejoin="round"/><rect x="12" y="28" width="8" height="14" rx="2" fill="#E89AB2"/><rect x="4" y="26" width="6" height="6" rx="1" fill="#D9D3F7"/></g>' +
     '<path d="M0 170 Q110 140 230 166 T360 158 V220 H0Z" fill="url(#' + g + 'h2)"/>';
@@ -190,9 +204,9 @@ function scene(p, flowers) {
   for (var i = 0; i < Math.min(flowers, 12); i++) {
     var x = 26 + i * 27 + (i % 2) * 6, y = 190 - (i % 3) * 7, c = cols[i % cols.length], id = g + 'f' + i;
     s += '<defs><radialGradient id="' + id + '" cx=".35" cy=".3"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></radialGradient></defs>';
-    s += '<ellipse cx="' + x + '" cy="' + (y + 22) + '" rx="7" ry="2" fill="rgba(var(--wine-rgb),.12)"/><path d="M' + x + ' ' + (y + 22) + ' Q' + (x - 2) + ' ' + (y + 10) + ' ' + x + ' ' + y + '" stroke="var(--stem)" stroke-width="2" fill="none"/><path d="M' + x + ' ' + (y + 14) + ' q-7 -2 -8 -8 q6 0 8 6z" fill="var(--leafy)"/>';
+    s += '<ellipse cx="' + x + '" cy="' + (y + 22) + '" rx="7" ry="2" fill="rgba(var(--wine-rgb),.12)"/><g class="gf" style="--i:' + i + ';transform-origin:' + x + 'px ' + (y + 22) + 'px"><path d="M' + x + ' ' + (y + 22) + ' Q' + (x - 2) + ' ' + (y + 10) + ' ' + x + ' ' + y + '" stroke="var(--stem)" stroke-width="2" fill="none"/><path d="M' + x + ' ' + (y + 14) + ' q-7 -2 -8 -8 q6 0 8 6z" fill="var(--leafy)"/>';
     for (var k = 0; k < 5; k++) { var a = (k * 72 - 90) * Math.PI / 180; s += '<ellipse cx="' + (x + 5 * Math.cos(a)).toFixed(1) + '" cy="' + (y + 5 * Math.sin(a)).toFixed(1) + '" rx="4.2" ry="4.2" fill="url(#' + id + ')"/>'; }
-    s += '<circle cx="' + x + '" cy="' + y + '" r="2.8" fill="#F9D88E" stroke="#E5B65C" stroke-width=".6"/>';
+    s += '<circle cx="' + x + '" cy="' + y + '" r="2.8" fill="#F9D88E" stroke="#E5B65C" stroke-width=".6"/></g>';
   }
   return s + '</svg>';
 }
