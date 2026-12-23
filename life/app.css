@@ -1102,3 +1102,9 @@ a.snapc:hover{background:var(--hover)}
 .g27x button:hover{background:var(--hover);color:var(--esp)}
 .g27t:hover .g27p{display:none}
 @media (hover:none){.g27x{display:flex}.g27t:hover .g27p{display:inline}}
+/* 23/12 goals board: her own columns (life areas) */
+.g27ch[draggable=true]{cursor:grab}.g27ch h3 a{color:inherit;text-decoration:none;cursor:pointer}.g27ch h3 a:hover{text-decoration:underline}
+.g27col.dragging{opacity:.5}
+.g27col.dropl{box-shadow:-3px 0 0 var(--esp)}.g27col.dropr{box-shadow:3px 0 0 var(--esp)}
+.g27new{border:1.5px dashed var(--line2);background:transparent;border-radius:var(--r);min-height:96px;color:var(--muted);font:inherit;font-size:var(--fs-small);cursor:pointer}
+.g27new:hover{background:var(--hover);color:var(--esp)}

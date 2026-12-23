@@ -616,6 +616,7 @@ WID.priorities = function () {
 WID.habits = function () { return '<section class="card"><div class="ch"><h3>Habits</h3><a href="#/plan/habits" class="more">Edit</a></div>' + habitsHtml(L.today()) + '</section>'; };
 /* ---- bento widgets (21/12) ---- */
 var AREA_TONE = { Pink: 'var(--pink)', Rose: 'var(--pink)', Sky: 'var(--sky)', Butter: 'var(--butter)', Espresso: 'rgba(var(--esp-rgb),.5)', Green: 'var(--leaf)' }, TONES = ['var(--sky)', 'var(--pink)', 'var(--butter)', 'rgba(var(--esp-rgb),.5)'];
+function areaTone(a, i) { return AREA_TONE[a.color] || (a.color ? L.hc(a.color).c : TONES[i % 4]); };
 WID.goals27 = function () {
   var gs = yearGoals().filter(function (g) { return g.horizon === 'Year' && g.status !== 'Dropped'; });
   var p = gs.length ? Math.round(L.sum(gs, function (g) { return L.prog('goals', g) || 0; }) / gs.length) : 0;
@@ -642,7 +643,7 @@ WID.wheel = function () {
   var rows = as.map(function (a, i) {
     var gs = L.all('goals').filter(function (g) { return g.area === a.id && g.status !== 'Dropped'; });
     var p = gs.length ? Math.round(L.sum(gs, function (g) { return L.prog('goals', g) || 0; }) / gs.length) : null;
-    return { a: a, p: p, n: gs.length, col: AREA_TONE[a.color] || TONES[i % 4] };
+    return { a: a, p: p, n: gs.length, col: areaTone(a, i) };
   });
   // 21/12: show every area so the empty ones invite a goal (Leia: where do I track the other areas?)
   var n = rows.length, cx = 70, cy = 70, R = 64, r0 = 14, svg = '';
@@ -823,22 +824,22 @@ PLAN.goals = function () {
   var yg = L.all('goals').filter(function (g) { return g.horizon === 'Year' && g.status !== 'Dropped' && (!g.target || g.target.slice(0, 4) === Y); });
   var avg = yg.length ? Math.round(L.sum(yg, function (g) { return L.prog('goals', g) || 0; }) / yg.length) : 0, done = yg.filter(function (g) { return g.status === 'Done'; }).length;
   var pre = esc(JSON.stringify({ horizon: 'Year', start: Y + '-01-01', target: Y + '-12-31', status: 'Active' }));
-  var h = '<section class="card g27h"><div>' + L.ring(avg, 64) + '</div><div class="grow"><h2>' + Y + ' goals</h2><p class="mut sm">' + (yg.length ? yg.length + ' goal' + (yg.length > 1 ? 's' : '') + ' · ' + done + ' done · ' + avg + '% overall' : 'Pick a few things that would make ' + Y + ' a good year. Three to five is plenty.') + '</p></div><button class="btn" data-act="new" data-c="goals" data-preset="' + pre + '">+ ' + Y + ' goal</button></section>';
-  if (yg.length) {
+  var h = '<section class="card g27h"><div class="grow"><h2>' + Y + ' goals</h2><p class="mut sm">' + (yg.length ? yg.length + ' goal' + (yg.length > 1 ? 's' : '') + ' · ' + done + ' done' : 'Pick a few things that would make ' + Y + ' a good year. Three to five is plenty.') + '</p></div><button class="btn" data-act="new" data-c="goals" data-preset="' + pre + '">+ ' + Y + ' goal</button></section>';
+  {
     // 21/12 Leia found one-row-per-area too scattered: one board, a column per life area (all areas, empty ones offer "+ goal").
-    var areas = L.all('areas').sort(C.areas.sort), groups = areas.map(function (a, i) { return { a: a, n: a.name, col: AREA_TONE[a.color] || TONES[i % 4], gs: yg.filter(function (g) { return g.area === a.id; }).sort(g27sort) }; });
+    var areas = L.all('areas').sort(C.areas.sort), groups = areas.map(function (a, i) { return { a: a, n: a.name, col: areaTone(a, i), gs: yg.filter(function (g) { return g.area === a.id; }).sort(g27sort) }; });
     var none = yg.filter(function (g) { return !g.area || !L.get('areas', g.area); }).sort(g27sort); if (none.length) groups.push({ n: 'Other', col: 'var(--line)', gs: none });
     h += '<div class="g27b">' + groups.map(function (gr) {
       var ap = gr.gs.length ? Math.round(L.sum(gr.gs, function (g) { return L.prog('goals', g) || 0; }) / gr.gs.length) : null;
       var add = gr.a ? '<a href="#" class="g27add" data-act="new" data-c="goals" data-preset="' + esc(JSON.stringify({ horizon: 'Year', start: Y + '-01-01', target: Y + '-12-31', status: 'Active', area: gr.a.id })) + '">+ goal</a>' : '';
       // 21/12 Leia: goals as a to-do list. Tick a goal = Done; milestones are ticks under it; Enter adds one.
-      return '<section class="card g27col" data-area="' + esc(gr.a ? gr.a.id : '') + '" style="--ac:' + gr.col + '"><div class="g27ch"><i></i><h3>' + esc(gr.n) + '</h3>' + (gr.gs.length > 1 ? '<b>' + ap + '%</b>' : '') + '</div>' + gr.gs.map(function (g) {
+      return '<section class="card g27col" data-area="' + esc(gr.a ? gr.a.id : '') + '" style="--ac:' + gr.col + '"><div class="g27ch"' + (gr.a ? ' draggable="true" data-ar="' + esc(gr.a.id) + '" title="Drag to move this column"' : '') + '><i></i><h3>' + (gr.a ? '<a data-act="open" data-c="areas" data-id="' + esc(gr.a.id) + '" title="Rename, colour or delete">' + esc(gr.n) + '</a>' : esc(gr.n)) + '</h3>' + (gr.gs.length > 1 ? '<b>' + ap + '%</b>' : '') + '</div>' + gr.gs.map(function (g) {
         var p = L.prog('goals', g) || 0, st = (g.steps || []), dn = g.status === 'Done';
         return '<div class="g27t' + (dn ? ' done' : '') + '" draggable="true" data-g="' + esc(g.id) + '"><div class="g27r"><input type="checkbox" data-act="g27done" data-id="' + esc(g.id) + '"' + (dn ? ' checked' : '') + ' aria-label="Mark goal done"><a class="g27n" data-act="open" data-c="goals" data-id="' + esc(g.id) + '">' + esc(g.name) + '</a><span class="g27p">' + p + '%</span><span class="g27x"><button type="button" data-act="g27bingo" data-id="' + esc(g.id) + '" title="Move to Bingo card" aria-label="Move to Bingo card">✦</button><button type="button" data-act="g27del" data-id="' + esc(g.id) + '" title="Delete goal" aria-label="Delete goal">×</button></span></div>' +
           (st.length ? '<ul class="g27s">' + st.map(function (x, i) { return '<li class="' + (x.done ? 'on' : '') + '"><label><input type="checkbox" data-act="g27step" data-id="' + esc(g.id) + '" data-i="' + i + '"' + (x.done ? ' checked' : '') + '><span>' + esc(x.t) + '</span></label></li>'; }).join('') + '</ul>' : '') +
           (dn ? '' : '<form class="g27f" data-id="' + esc(g.id) + '"><input placeholder="+ milestone" aria-label="Add a milestone to ' + esc(g.name) + '"></form>') + '</div>';
       }).join('') + add + '</section>';
-    }).join('') + '</div>';
+    }).join('') + '<button type="button" class="g27new" data-act="new" data-c="areas" data-preset="' + esc(JSON.stringify({ order: areas.length + 1 })) + '">+ Column</button></div>';
   }
   h += '<h3 class="sh mt2">Quarter & month goals</h3>' + L.collView('goals', 'goals', { filters: ['area', 'horizon', 'status'], addLabel: 'Quarter or month goal', preset: { horizon: 'Quarter' }, where: function (g) { return g.horizon !== 'Year' && ((L.vs.goals && L.vs.goals.f.status) || g.status !== 'Dropped'); } }).replace('<button class="btn" data-act="new" data-c="goals"', '<button class="btn ghost" data-act="new" data-c="goals"');
   return h;
@@ -853,12 +854,21 @@ L.acts.g27bingo = function (el) {
   L.del('goals', g.id); L.flash('Moved to your Bingo card ✦');
 };
 (function () {
-  var drag = null;
-  function clear() { Array.prototype.forEach.call(document.querySelectorAll('.g27col.over,.g27t.dropb,.g27t.dropa'), function (x) { x.classList.remove('over', 'dropb', 'dropa'); }); }
+  var drag = null, dragA = null;
+  document.addEventListener('dragstart', function (e) { var h = e.target.closest && e.target.closest('.g27ch[data-ar]'); if (!h || e.target.closest('.g27t')) return; dragA = h.dataset.ar; e.stopPropagation(); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', dragA); } catch (x) { } h.closest('.g27col').classList.add('dragging'); }, true);
+  document.addEventListener('dragover', function (e) { if (!dragA) return; var col = e.target.closest && e.target.closest('.g27col[data-area]'); if (!col || !col.dataset.area) return; e.preventDefault(); clear(); if (col.dataset.area !== dragA) { var r = col.getBoundingClientRect(); col.classList.add(e.clientX < r.left + r.width / 2 ? 'dropl' : 'dropr'); } });
+  document.addEventListener('drop', function (e) {
+    if (!dragA) return; var col = e.target.closest && e.target.closest('.g27col[data-area]'); var a = dragA; dragA = null; clear(); if (!col || !col.dataset.area || col.dataset.area === a) return; e.preventDefault();
+    var ids = L.all('areas').sort(C.areas.sort).map(function (x) { return x.id; }).filter(function (id) { return id !== a; }), r = col.getBoundingClientRect();
+    ids.splice(ids.indexOf(col.dataset.area) + (e.clientX < r.left + r.width / 2 ? 0 : 1), 0, a);
+    ids.forEach(function (id, i) { var x = L.get('areas', id); if (x && x.order !== i + 1) { x.order = i + 1; L.save('areas', x, true); } }); L.render();
+  });
+  document.addEventListener('dragend', function () { dragA = null; clear(); Array.prototype.forEach.call(document.querySelectorAll('.g27col.dragging'), function (x) { x.classList.remove('dragging'); }); });
+  function clear() { Array.prototype.forEach.call(document.querySelectorAll('.g27col.dropl,.g27col.dropr'), function (x) { x.classList.remove('dropl', 'dropr'); }); Array.prototype.forEach.call(document.querySelectorAll('.g27col.over,.g27t.dropb,.g27t.dropa'), function (x) { x.classList.remove('over', 'dropb', 'dropa'); }); }
   document.addEventListener('dragstart', function (e) { var t = e.target.closest && e.target.closest('.g27t[data-g]'); if (!t) return; if (e.target.closest('input,form')) { e.preventDefault(); return; } drag = t.dataset.g; t.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', drag); } catch (x) { } });
   document.addEventListener('dragend', function () { drag = null; clear(); Array.prototype.forEach.call(document.querySelectorAll('.g27t.dragging'), function (x) { x.classList.remove('dragging'); }); });
   document.addEventListener('dragover', function (e) {
-    if (!drag) return; var col = e.target.closest && e.target.closest('.g27col'); if (!col) return; e.preventDefault(); clear(); col.classList.add('over');
+    if (!drag || dragA) return; var col = e.target.closest && e.target.closest('.g27col'); if (!col) return; e.preventDefault(); clear(); col.classList.add('over');
     var row = e.target.closest('.g27t[data-g]'); if (row && row.dataset.g !== drag) { var r = row.getBoundingClientRect(); row.classList.add(e.clientY < r.top + r.height / 2 ? 'dropb' : 'dropa'); }
   });
   document.addEventListener('drop', function (e) {
@@ -890,6 +900,7 @@ function careerProjects() {
 
 // Only the app palette: Cloudy Sky, Rose Mist, Butter Cream, Espresso (done colour, light tint for missed days)
 var HCOL = { Sky: ['var(--habit-sky)', 'var(--habit-sky-off)'], Rose: ['var(--habit-rose)', 'var(--habit-rose-off)'], Butter: ['var(--habit-butter)', 'var(--habit-butter-off)'], Espresso: ['var(--habit-espresso)', 'var(--habit-espresso-off)'], Green: ['var(--habit-green)', 'var(--habit-green-off)'] };
+HCOL.Pink = HCOL.Rose;
 ['Lavender', 'Peach', 'Mint', 'Sand'].forEach(function (n) { var k = n.toLowerCase(); HCOL[n] = ['var(--habit-' + k + ')', 'var(--habit-' + k + '-off)']; });
 var HCOLS = ['Sky', 'Rose', 'Butter', 'Espresso'];
 L.HCOLS = HCOLS;
