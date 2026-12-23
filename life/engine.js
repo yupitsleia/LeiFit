@@ -152,7 +152,7 @@ L.form = function (c, rec, preset, onSaved) {
   fs.forEach(function (f) {
     if (ends[f.k]) return; // drawn together with its start date
     if (f.range) { var e = spec.fields.filter(function (x) { return x.k === f.range; })[0]; h += '<div class="fld wide' + (quick && quick.indexOf(f.k) >= 0 ? ' fmore' : '') + '"><span>Dates</span><div class="drange">' + inputFor(f, rec[f.k], rec) + '<span class="mut" aria-hidden="true">→</span>' + inputFor(e, rec[e.k], rec) + '</div></div>'; return; }
-    h += '<label class="fld' + (quick && quick.indexOf(f.k) >= 0 ? ' fmore' : '') + (f.w || ['long', 'multi', 'refs', 'image', 'checklist'].indexOf(f.t) >= 0 ? ' wide' : '') + '"><span>' + esc(f.l) + (f.req ? ' *' : '') + (f.help ? ' <small>' + esc(f.help) + '</small>' : '') + '</span>' + inputFor(f, rec[f.k], rec) + '</label>';
+    h += '<label class="fld' + (quick && quick.indexOf(f.k) >= 0 ? ' fmore' : '') + (f.w || f.k === spec.title || ['long', 'multi', 'refs', 'image', 'checklist', 'swatch'].indexOf(f.t) >= 0 ? ' wide' : '') + '"><span>' + esc(f.l) + (f.req ? ' *' : '') + (f.help ? ' <small>' + esc(f.help) + '</small>' : '') + '</span>' + inputFor(f, rec[f.k], rec) + '</label>';
   });
   h += '</form>' + (quick ? '<button type="button" class="btn ghost sm fmorebtn" data-more>More details (' + quick.length + ')</button>' : '') + '<div class="row end mt">' + (isNew ? '' : '<button class="btn ghost danger" data-del>Delete</button><span class="grow"></span>') + '<button class="btn ghost" data-cancel>Cancel</button><button class="btn" data-ok>' + (isNew ? 'Add' : 'Save') + '</button></div>';
   if (!isNew) h += L.linkedHtml(c, rec);
