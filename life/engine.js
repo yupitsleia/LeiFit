@@ -57,6 +57,11 @@ function inputFor(f, v, rec) {
       var so = f.o(), cust = v && so.indexOf(v) < 0 ? v : '', nm = 'sw_' + f.k;
       return '<div class="swatches" id="' + id + '" role="radiogroup">' + so.map(function (o) { return '<label class="sw" title="' + esc(o) + '"><input type="radio" name="' + nm + '" value="' + esc(o) + '"' + (o === v ? ' checked' : '') + '><i style="background:' + L.hc(o).sw + '"></i><span class="vh">' + esc(o) + '</span></label>'; }).join('') +
         '<label class="sw swc" title="My own colour"><input type="radio" name="' + nm + '" value="' + esc(cust || '#C8B6E2') + '"' + (cust ? ' checked' : '') + '><i' + (cust ? ' style="background:' + esc(cust) + '"' : '') + '>+</i><input type="color" value="' + esc(cust || '#C8B6E2') + '" aria-label="My own colour"></label></div>';
+    case 'emoji':
+      // 23/12 Leia: typing an emoji on Windows is hard, so pick one by tapping; "Other" box for anything else
+      var eo = f.o(), eown = v && eo.indexOf(v) < 0 ? v : '', en = 'em_' + f.k;
+      return '<div class="swatches emojis" id="' + id + '" role="radiogroup">' + eo.map(function (o) { return '<label class="sw em"><input type="radio" name="' + en + '" value="' + esc(o) + '"' + (o === v ? ' checked' : '') + '><i>' + esc(o) + '</i></label>'; }).join('') +
+        '<input class="emo" maxlength="8" value="' + esc(eown) + '" placeholder="+" title="Type your own emoji" aria-label="Your own emoji"></div>';
     case 'multi':
       var mo = typeof f.o === 'function' ? f.o() : f.o; v = v || [];
       if (!mo.length && f.none) return '<p class="mut sm" id="' + id + '">' + esc(f.none) + '</p>';
@@ -88,6 +93,7 @@ function readInput(f, el) {
     case 'money': return el.value === '' ? '' : L.num(el.value);
     case 'check': return el.checked;
     case 'rating': return +el.getAttribute('data-v') || 0;
+    case 'emoji': var eot = el.querySelector('.emo'), ec = el.querySelector('input[type=radio]:checked'); return eot && eot.value.trim() ? eot.value.trim() : (ec ? ec.value : '');
     case 'swatch': var sc = el.querySelector('input[type=radio]:checked'); return sc ? sc.value : '';
     case 'multi': case 'refs': return Array.prototype.map.call(el.querySelectorAll('input:checked'), function (x) { return x.value; });
     case 'tags': return el.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
@@ -152,7 +158,7 @@ L.form = function (c, rec, preset, onSaved) {
   fs.forEach(function (f) {
     if (ends[f.k]) return; // drawn together with its start date
     if (f.range) { var e = spec.fields.filter(function (x) { return x.k === f.range; })[0]; h += '<div class="fld wide' + (quick && quick.indexOf(f.k) >= 0 ? ' fmore' : '') + '"><span>Dates</span><div class="drange">' + inputFor(f, rec[f.k], rec) + '<span class="mut" aria-hidden="true">→</span>' + inputFor(e, rec[e.k], rec) + '</div></div>'; return; }
-    h += '<label class="fld' + (quick && quick.indexOf(f.k) >= 0 ? ' fmore' : '') + (f.w || f.k === spec.title || ['long', 'multi', 'refs', 'image', 'checklist', 'swatch'].indexOf(f.t) >= 0 ? ' wide' : '') + '"><span>' + esc(f.l) + (f.req ? ' *' : '') + (f.help ? ' <small>' + esc(f.help) + '</small>' : '') + '</span>' + inputFor(f, rec[f.k], rec) + '</label>';
+    h += '<label class="fld' + (quick && quick.indexOf(f.k) >= 0 ? ' fmore' : '') + (f.w || f.k === spec.title || ['long', 'multi', 'refs', 'image', 'checklist', 'swatch', 'emoji'].indexOf(f.t) >= 0 ? ' wide' : '') + '"><span>' + esc(f.l) + (f.req ? ' *' : '') + (f.help ? ' <small>' + esc(f.help) + '</small>' : '') + '</span>' + inputFor(f, rec[f.k], rec) + '</label>';
   });
   h += '</form>' + (quick ? '<button type="button" class="btn ghost sm fmorebtn" data-more>More details (' + quick.length + ')</button>' : '') + '<div class="row end mt">' + (isNew ? '' : '<button class="btn ghost danger" data-del>Delete</button><span class="grow"></span>') + '<button class="btn ghost" data-cancel>Cancel</button><button class="btn" data-ok>' + (isNew ? 'Add' : 'Save') + '</button></div>';
   if (!isNew) h += L.linkedHtml(c, rec);
@@ -348,9 +354,13 @@ document.addEventListener('click', function (e) {
   if (el.tagName !== 'INPUT') e.preventDefault();
   a(el, e);
 });
+document.addEventListener('change', function (e) {
+  if (e.target.type === 'radio' && e.target.closest('.emojis')) { var eb = e.target.closest('.emojis').querySelector('.emo'); if (eb) eb.value = ''; }
+});
 document.addEventListener('input', function (e) {
   var cp = e.target.type === 'color' && e.target.closest('.swc');
   if (cp) { var rr = cp.querySelector('input[type=radio]'); rr.value = e.target.value; rr.checked = true; cp.querySelector('i').style.background = e.target.value; cp.querySelector('i').textContent = ''; return; }
+  if (e.target.classList && e.target.classList.contains('emo') && e.target.value) Array.prototype.forEach.call(e.target.parentNode.querySelectorAll('input[type=radio]'), function (r) { r.checked = false; });
   var k = e.target.dataset && e.target.dataset.search; if (!k) return;
   L.vs[k].q = e.target.value; L.refreshView(k);
 });

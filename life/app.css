@@ -1134,3 +1134,9 @@ a.snapc:hover{background:var(--hover)}
 .ptile{background:var(--paperwhite)}
 .pleg{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-small);color:var(--mut)}
 .pleg i{display:inline-block;width:16px;height:0;border-top:2.5px solid var(--sky-ink)}.pleg i.pl0{border-top:1.5px dashed rgba(var(--esp-rgb),.45);margin-left:8px}
+/* 23/12 habit icon picker */
+.emojis .sw.em i{font-size:17px;background:var(--paperwhite);color:inherit}
+.emojis .sw.em input:checked+i{background:var(--sky-tint)}
+.swatches.emojis input.emo{width:44px;height:30px;min-height:0;padding:0;text-align:center;font-size:15px;border-radius:var(--r-pill)}
+
+.pboard .pbg.one{display:none}.pboard .ptiles{margin-bottom:4px}

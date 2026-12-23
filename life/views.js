@@ -567,17 +567,8 @@ WID.board = function () {
     return '<a class="pbrow" href="#/plan/habits"><span class="pbn">' + esc(x.name) + '</span>' + L.barp(p1 || 0) + '<span class="pbs">' + (st > 1 ? '<span><b>' + st + '</b>-day streak</span>' : '') + (d ? '<i class="' + (d > 0 ? 'good' : 'bad') + '">' + (d > 0 ? '↑' : '↓') + Math.abs(d) + '%</i>' : '') + '</span></a>';
   }).join('');
   h += '</div>';
-  var mon = L.monday(), wk = [], mx = 1;
-  for (var i = 5; i >= 0; i--) {
-    var a = L.addDays(mon, -7 * i), b = L.addDays(a, 6);
-    var n = L.all('tasks').filter(function (x) { return x.status === 'Done' && x.doneAt && x.doneAt >= a && x.doneAt <= b; }).length;
-    wk.push({ a: a, n: n }); if (n > mx) mx = n;
-  }
-  if (wk.filter(function (w) { return w.n; }).length < 2) return h.replace('<div class="pbg">', '<div class="pbg one">') + '</div></section>';
-  h += '<div class="pbc"><h4 class="gh">Tasks done per week</h4><div class="pcols" role="img" aria-label="Tasks done in the last 6 weeks: ' + wk.map(function (w) { return w.n; }).join(', ') + '">' + wk.map(function (w, i) {
-    return '<div class="pcol' + (i === 5 ? ' now' : '') + '"><b>' + w.n + '</b><i style="height:' + Math.max(4, Math.round(100 * w.n / mx)) + '%"></i><small>' + (i === 5 ? 'This wk' : L.fdate(w.a).slice(0, 5)) + '</small></div>';
-  }).join('') + '</div></div>';
-  return h + '</div></section>';
+  // 23/12 Leia: 'Tasks done per week' removed (same story as the Tasks chart)
+  return h.replace('<div class="pbg">', '<div class="pbg one">') + '</div></section>';
 };
 WID.monthtop = function () {
   var mk = L.monthKey(), id = 'M-' + mk, w = weekTop(id), items = (w.items || []).slice(0, 3), tones = ['trose', 'trose', 'trose'];
