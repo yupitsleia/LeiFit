@@ -233,15 +233,16 @@ function plantHtml(mon, done, set, cls) {
   var st = plantStage(done, set);
   var prev = PLANT_PREV[mon]; PLANT_PREV[mon] = st;
   var from = prev == null ? st : prev;
-  var petals = ''; for (var i = 0; i < 6; i++) petals += '<g transform="rotate(' + (i * 60) + ' 60 36)"><ellipse class="pt" cx="60" cy="23" rx="7.5" ry="12.5" style="--d:' + (i * 70) + 'ms"/></g>';
+  // 23/12 redrawn in the same style as the habit flowers (veined leaves, tulip bud, outlined round petals with a vein + shine)
+  var petals = ''; for (var i = 0; i < 6; i++) petals += '<g transform="rotate(' + (i * 60) + ' 60 36)"><ellipse class="pt" cx="60" cy="24.5" rx="8.6" ry="11" style="--d:' + (i * 70) + 'ms"/><path class="pt pv" d="M60 30 V20" style="--d:' + (i * 70) + 'ms"/></g>';
   return '<figure class="plant s' + from + (cls ? ' ' + cls : '') + '"' + (from !== st ? ' data-to="' + st + '"' : '') + ' role="img" aria-label="' + (cls ? 'Day' : 'Week') + ' plant: ' + PLANT_NAMES[st] + ', ' + done + ' of ' + (set || 3) + ' done">' +
     '<svg viewBox="0 0 120 120" aria-hidden="true">' +
     '<g class="spark"><circle cx="28" cy="34" r="2.2"/><circle cx="94" cy="28" r="1.8"/><circle cx="88" cy="62" r="2"/><circle cx="32" cy="66" r="1.6"/></g>' +
-    '<rect class="stem" x="58.6" y="36" width="2.8" height="64" rx="1.4"/>' +
-    '<g class="lv1"><path d="M60 84 C50 84 44 78 43 72 C51 72 58 76 60 84Z"/><path d="M60 82 C70 82 76 76 77 70 C69 70 62 74 60 82Z"/></g>' +
-    '<g class="lv2"><path d="M60 66 C47 66 39 58 38 50 C49 50 58 56 60 66Z"/><path d="M60 62 C73 62 81 54 82 46 C71 46 62 52 60 62Z"/></g>' +
-    '<g class="bud"><path transform="translate(0 8)" d="M60 46 C54 46 52 40 54 34 C56 30 58 30 60 26 C62 30 64 30 66 34 C68 40 66 46 60 46Z"/></g>' +
-    '<g class="flower">' + petals + '<circle class="fc" cx="60" cy="36" r="7.5"/></g>' +
+    '<rect class="stem" x="58" y="36" width="4" height="64" rx="2"/>' +
+    '<g class="lv1">' + flLeaf(60, 86, -158, 1.7) + flLeaf(60, 84, -22, 1.7) + '</g>' +
+    '<g class="lv2">' + flLeaf(60, 67, -160, 1.95) + flLeaf(60, 63, -20, 1.95) + '</g>' +
+    '<g class="bud"><path d="M51 34 C49 46 54 52 60 52 C66 52 71 46 69 34 C66 37 63 36 60 31 C57 36 54 37 51 34Z" stroke="rgba(var(--esp-rgb),.3)" stroke-width="1"/><path d="M60 51 V42 M60 44 L56.5 39 M60 44 L63.5 39" fill="none" stroke="rgba(var(--esp-rgb),.25)" stroke-width="1.3" stroke-linecap="round"/></g>' +
+    '<g class="flower">' + petals + '<circle class="fc" cx="60" cy="36" r="7.5"/><ellipse class="pt pshine" cx="51" cy="22" rx="1.8" ry="3.4" transform="rotate(35 51 22)" style="--d:420ms"/></g>' +
     '<path class="soil" d="M16 104 C30 96 90 96 104 104 L104 108 C90 112 30 112 16 108Z"/>' +
     '<ellipse class="seed" cx="60" cy="96.5" rx="5.5" ry="3.8"/>' +
     '</svg><figcaption>' + PLANT_NAMES[st] + '</figcaption></figure>';

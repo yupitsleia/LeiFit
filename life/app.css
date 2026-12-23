@@ -783,9 +783,8 @@ a.snapc:hover{background:var(--hover)}
 .plant{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px}
 .plant svg{width:104px;height:104px;overflow:visible}
 .plant figcaption{font-size:var(--fs-micro);font-weight:700;color:var(--esp2);letter-spacing:.02em}
-.plant .soil{fill:var(--esp)}.plant .seed{fill:#8a5a44}
-.plant .stem{fill:var(--done-ink);transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);transition:transform .7s cubic-bezier(.3,.9,.3,1)}
-.plant .lv1 path,.plant .lv2 path{fill:var(--done-ink);opacity:.85}
+.plant .soil{fill:rgba(var(--esp-rgb),.14)}.plant .seed{fill:rgba(var(--esp-rgb),.45)}
+.plant .stem{fill:var(--leafy);transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);transition:transform .7s cubic-bezier(.3,.9,.3,1)}
 .plant .lv1,.plant .lv2,.plant .bud,.plant .flower,.plant .pt{transform-box:fill-box;transform:scale(0);transition:transform .6s cubic-bezier(.3,1.4,.5,1) .35s,opacity .4s}
 .plant .lv1{transform-origin:50% 100%}.plant .lv2{transform-origin:50% 100%}
 .plant .bud{transform-origin:50% 100%;fill:var(--rosemist);opacity:1}
@@ -1188,3 +1187,9 @@ a.snapc:hover{background:var(--hover)}
 .vnpal .vnown input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .vnpal .vndel{border:0;background:none!important;color:var(--mut);font-size:17px;line-height:1;width:auto;margin-left:2px}
 .vnpal .vndel:hover{color:var(--acc)}
+
+/* 23/12 plants in the new flower style */
+.plant .pt{stroke:rgba(var(--esp-rgb),.3)!important;stroke-width:1!important}
+.plant .pt.pv{fill:none!important;stroke:rgba(var(--esp-rgb),.22)!important;stroke-width:1.2!important;stroke-linecap:round}
+.plant .pt.pshine{fill:#fff!important;stroke:none!important;opacity:.8}
+.plant .fc{stroke:rgba(var(--esp-rgb),.3);stroke-width:1}
