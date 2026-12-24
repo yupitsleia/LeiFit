@@ -438,22 +438,24 @@ L.parseTask = function (txt) {
     if (lw === 'ngày' && (words[i + 1] || '').toLowerCase() === 'mai') { r.due = L.addDays(L.today(), 1); i++; continue; }
     var d = /^(today|tomorrow|tmr|mai|hnay|mon|tue|wed|thu|fri|sat|sun|monday|tuesday|wednesday|thursday|friday|saturday|sunday|t[2-7]|cn|\+\d+|\d{1,2}[\/.]\d{1,2}([\/.]\d{2,4})?)$/.test(lw) ? dParse(lw) : null;
     if (d) { r.due = d; continue; }
+    var tm = /^(\d{1,2})(?:h(\d{2})?|:(\d{2})|(am|pm))$/.exec(lw); // 24/12: "8h", "8h30", "20:15", "8pm" = reminder time
+    if (tm && +tm[1] < 24) { var hh = +tm[1] + (tm[4] === 'pm' && +tm[1] < 12 ? 12 : 0), mm = +(tm[2] || tm[3] || 0); if (mm < 60) { r.time = ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2); continue; } }
     keep.push(w);
   }
   r.name = keep.join(' ');
   return r;
 };
 L.qaddHtml = function (preset) {
-  return '<form class="qadd" data-preset="' + esc(JSON.stringify(preset || {})) + '"><input class="qin" placeholder="+ Add a task" aria-label="Add a task" title="Shortcuts: mai, fri, 24/12, +3 for the date · !high, !low · #work, #home, #personal"></form>';
+  return '<form class="qadd" data-preset="' + esc(JSON.stringify(preset || {})) + '"><input class="qin" placeholder="+ Add a task" aria-label="Add a task" title="Shortcuts: mai, fri, 24/12, +3 for the date · 8h, 20:30 to be reminded · !high, !low · #work, #home, #personal"></form>';
 };
 document.addEventListener('submit', function (e) {
   var f = e.target; if (!f.classList || !f.classList.contains('qadd')) return; e.preventDefault();
   var inp = f.querySelector('.qin'), r = L.parseTask(inp.value); if (!r.name) return;
   var pre = {}; try { pre = JSON.parse(f.dataset.preset || '{}'); } catch (x) { }
   var rec = Object.assign({ status: 'To Do', repeat: 'None' }, pre, { name: r.name, pri: r.pri });
-  if (r.due) rec.due = r.due; if (r.area) rec.area = r.area; if (r.cat) rec.cat = r.cat;
+  if (r.due) rec.due = r.due; if (r.time) { rec.time = r.time; if (!rec.due) rec.due = L.today(); } if (r.area) rec.area = r.area; if (r.cat) rec.cat = r.cat;
   L.save('tasks', rec);
-  L.flash('Added' + (rec.due ? ' · due ' + L.fdate(rec.due) : '') + (rec.pri !== 'Medium' ? ' · ' + rec.pri : ''));
+  L.flash('Added' + (rec.due ? ' · due ' + L.fdate(rec.due) : '') + (rec.time ? ' · 🔔 ' + rec.time : '') + (rec.pri !== 'Medium' ? ' · ' + rec.pri : ''));
   setTimeout(function () { var n = document.querySelector('.qadd .qin'); if (n) n.focus(); }, 60);
 });
 })();

@@ -477,7 +477,7 @@ function tdBlock() {
   var ts = L.all('tasks').filter(function (x) { return x.status !== 'Cancelled' && (x.due === t || (x.due && x.due < t && x.status !== 'Done')); }).sort(C.tasks.sort);
   var rows = ev.map(function (e) { return '<div class="tdrow tdev"><span class="tdtime">' + (e.time ? esc(e.time) : 'All day') + '</span><a data-act="open" data-c="events" data-id="' + esc(e.id) + '">' + esc(e.name) + '</a><span class="tdp">Event</span></div>'; }).join('') + ts.map(function (x) {
     var dn = x.status === 'Done';
-    return '<div class="tdrow' + (dn ? ' done' : '') + '"><input type="checkbox" data-act="tick" data-c="tasks" data-id="' + esc(x.id) + '"' + (dn ? ' checked' : '') + ' aria-label="Done"><a data-act="open" data-c="tasks" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>' + (x.due < t ? '<span class="tdp late">Late</span>' : '') + (x.cat ? '<span class="tdcat k-' + esc(String(x.cat).toLowerCase()) + '">' + esc(x.cat) + '</span>' : '') + '</div>';
+    return '<div class="tdrow' + (dn ? ' done' : '') + '"><input type="checkbox" data-act="tick" data-c="tasks" data-id="' + esc(x.id) + '"' + (dn ? ' checked' : '') + ' aria-label="Done"><a data-act="open" data-c="tasks" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>' + (x.time && !dn ? '<span class="tdp tdbell">🔔 ' + esc(x.time) + '</span>' : '') + (x.due < t ? '<span class="tdp late">Late</span>' : '') + (x.cat ? '<span class="tdcat k-' + esc(String(x.cat).toLowerCase()) + '">' + esc(x.cat) + '</span>' : '') + '</div>';
   }).join('');
   h += '<section class="card tdag"><div class="ch"><h3>Agenda & to-do</h3><a href="#/plan/week" class="more">Week →</a></div>' + rows + L.qaddHtml({ due: t }) + '</section>' + wgNote(L.monday()) + '</div>';
   var hs = habitsFor(t), lg = hlog(t).done || {};
@@ -2107,7 +2107,7 @@ L.acts.jrm = function (el) { var st = L.vs.jr; var d = new Date(+st.mk.slice(0, 
 
 /* ===== Settings ===== */
 /* ===== Push reminders (24/12 Leia: "làm luôn"). Server: supabase/functions/lifeos-push + push-setup.sql ===== */
-var PUSH_DEF = { brief: true, morning: '08:00', events: true, lead: 15, classes: true, habits: true };
+var PUSH_DEF = { brief: true, morning: '08:00', events: true, lead: 15, tasks: true, classes: true, habits: true };
 function pushCfg() { return Object.assign({}, PUSH_DEF, L.settings().push || {}); }
 function b64u(s) { var p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
 function pushFn(body) { var sb = L.sbc && L.sbc(); if (!sb) return Promise.reject(new Error('Not signed in')); return sb.functions.invoke('lifeos-push', { body: body }).then(function (r) { if (r.error) throw r.error; return r.data; }); }
@@ -2140,6 +2140,7 @@ function pushCard() {
   var h = '<section class="card pushc"><div class="ch"><h3>Reminders</h3></div><p class="sm" id="pushS">Checking…</p><div class="row wrap mt" id="pushBtns"></div>';
   h += '<div class="pushl"><label class="tick"><input type="checkbox" data-push="brief"' + ck('brief') + '><span>Morning brief: today\'s events and tasks due</span></label><input type="time" data-push="morning" value="' + esc(p.morning) + '" aria-label="Morning brief time"></div>';
   h += '<div class="pushl"><label class="tick"><input type="checkbox" data-push="events"' + ck('events') + '><span>Events with a time</span></label><select data-push="lead" aria-label="How early">' + [5, 10, 15, 30, 60].map(function (m) { return '<option value="' + m + '"' + (+p.lead === m ? ' selected' : '') + '>' + m + ' min before</option>'; }).join('') + '</select></div>';
+  h += '<div class="pushl"><label class="tick"><input type="checkbox" data-push="tasks"' + ck('tasks') + '><span>Tasks, at the time set on each task</span></label></div>';
   h += '<div class="pushl"><label class="tick"><input type="checkbox" data-push="classes"' + ck('classes') + '><span>Study classes, 10 min before</span></label></div>';
   h += '<div class="pushl"><label class="tick"><input type="checkbox" data-push="habits"' + ck('habits') + '><span>Habits, at the time set on each habit</span></label><a class="more" href="#/plan/habits">Habits →</a></div>';
   return h + '</section>';

@@ -73,12 +73,13 @@ C.projects = { label: 'Projects', one: 'Project', title: 'name', views: ['board'
   sub: function (r) { return j([L.chip(L.refName('areas', r.area)), r.deadline ? (r.start ? L.fdate(r.start).slice(0, 5) + ' → ' : '') + due(r.deadline, r.status === 'Done') : '']); }
 };
 var REPEAT = ['None', 'Daily', 'Weekdays', 'Weekly', 'Monthly'];
-C.tasks = { label: 'Tasks', one: 'Task', title: 'name', quick: ['due', 'cat'],
+C.tasks = { label: 'Tasks', one: 'Task', title: 'name', quick: ['due', 'time', 'cat'],
   // Card colour by category (Leia 20/12): Work butter, Home rose, Personal latte; no category stays paper.
   cls: function (r) { return r.cat ? 'k-' + String(r.cat).toLowerCase() : ''; }, views: ['list', 'board', 'table', 'calendar'], group: 'status', date: 'due', filters: ['cat', 'area', 'pri', 'status'],
   fields: [
     { k: 'name', l: 'Task', req: true },
     { k: 'due', l: 'Due', t: 'date' },
+    { k: 'time', l: 'Remind me at', t: 'time' }, // 24/12: push reminder on the due day
     { k: 'cat', l: 'Category', t: 'select', o: ['Work', 'Home', 'Personal'] },
     { k: 'color', l: 'Calendar colour', t: 'swatch', o: function () { return L.HPAL; } },
     { k: 'pri', l: 'Priority', t: 'select', o: P, def: 'Medium' },

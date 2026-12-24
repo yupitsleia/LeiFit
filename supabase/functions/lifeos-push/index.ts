@@ -59,7 +59,7 @@ async function rows(uid: string, coll: string, filter?: [string, string]) {
 async function dueFor(uid: string, tz: string) {
   const n = localNow(tz), out: { key: string; title: string; body: string; url: string }[] = [];
   const st = ((await rows(uid, "meta")).find((x: any) => x.id === "settings") || {}) as any;
-  const P = Object.assign({ brief: true, morning: "08:00", events: true, lead: 15, classes: true, habits: true }, st.push || {});
+  const P = Object.assign({ brief: true, morning: "08:00", events: true, lead: 15, tasks: true, classes: true, habits: true }, st.push || {});
   const at = (m: number) => m >= 0 && n.min >= m && n.min - m <= 10; // 10-min window covers a late cron run; push_sent stops repeats
   const events = await rows(uid, "events", ["data->>date", n.date]);
   const tasks = (await rows(uid, "tasks", ["data->>due", n.date])).filter((t: any) => t.status !== "Done");
@@ -70,6 +70,7 @@ async function dueFor(uid: string, tz: string) {
     out.push({ key: "brief", title: "Good morning ☀️", body: parts.join(" · "), url: APP + "#/plan/today" });
   }
   if (P.events) events.forEach((e: any) => { const m = mins(e.time); if (at(m - (+P.lead || 15))) out.push({ key: "ev:" + e.id, title: "📅 " + e.name, body: "At " + e.time + (e.place ? " · " + e.place : ""), url: APP + "#/plan/today" }); });
+  if (P.tasks) tasks.forEach((t: any) => { if (t.time && at(mins(t.time))) out.push({ key: "tk:" + t.id + ":" + t.time, title: "🔔 " + t.name, body: t.cat ? t.cat + " · due today" : "Due today", url: APP + "#/plan/today" }); });
   if (P.classes) {
     const subs = await rows(uid, "subjects"), sn: Record<string, string> = {};
     subs.forEach((s: any) => { sn[s.id] = (s.icon ? s.icon + " " : "") + s.name; });
