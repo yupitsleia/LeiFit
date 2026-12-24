@@ -318,7 +318,7 @@ var SCREENS = {};
 /* 2026-12-20 slimmed (Leia): one path per day. Month priorities live in the hero. */
 /* 2026-12-21 design council (Leia): Next move merged into Today, garden moved to the week card, order Today → Week → Progress → Money. */
 /* 21/12 bento overview (Leia's Instagram reference: today list, ring, check-in, habit dots, life-balance wheel, feel words). Layout copied, not colours. */
-var WIDGETS = [['checkin', 'Daily check-in'], ['wheel', 'Life balance'], ['top3', 'This week: goals + flowers'], ['feels', 'How 2027 feels'], ['review', 'Weekly review reminder'], ['board', 'My progress: this month vs last'], ['snapshot', 'Reading & coming up'], ['vision', 'Vision board'], ['goals', 'Active goals'], ['projects', 'Project overview']];
+var WIDGETS = [['checkin', 'Daily check-in'], ['wheel', 'Life balance'], ['top3', 'This week: goals + flowers'], ['feels', 'How 2027 feels'], ['review', 'Weekly review reminder'], ['board', 'My progress: this month vs last'], ['learning', 'Learning progress'], ['snapshot', 'Reading & coming up'], ['vision', 'Vision board'], ['goals', 'Active goals'], ['projects', 'Project overview']];
 var WID_OFF = { goals: 1, projects: 1 };
 L.WIDGETS = WIDGETS;
 function widgetOrder() { var s = L.settings().widgets; var all = WIDGETS.map(function (w) { return w[0]; }); if (!s || !L.settings().dashV4) return all.map(function (k) { return { k: k, on: !WID_OFF[k] }; }); var seen = {}; var out = s.filter(function (x) { if (all.indexOf(x.k) < 0 || seen[x.k]) return false; seen[x.k] = 1; return true; }); all.forEach(function (k, i) { if (!seen[k]) out.splice(Math.min(i, out.length), 0, { k: k, on: !WID_OFF[k] }); }); return out; }
@@ -834,7 +834,18 @@ WID.progress = function () {
   h += '<div class="pp"><a href="#/health"><small>Weight</small><b>' + (b && b.w ? b.w + ' kg' : '—') + '</b>' + (g.w ? '<small>target ' + g.w + '</small>' : '') + '</a>';
   h += '<a href="#/journal/reflect"><small>Journal this month</small><b>' + L.all('journal').filter(function (x) { return String(x.date).slice(0, 7) === L.monthKey(); }).length + ' d</b></a></div>';
   reading.slice(0, 2).forEach(function (x) { h += '<div class="mt sm">📖 ' + esc(x.name) + ' ' + L.barp(L.prog('books', x)) + '</div>'; });
-  courses.slice(0, 2).forEach(function (x) { h += '<div class="mt sm">✐ ' + esc(x.name) + ' ' + L.barp(L.prog('courses', x)) + '</div>'; });
+  return h + '</section>';
+};
+/* 24/12 Leia: learning progress on the dashboard: per subject, modules done + time this week; plus timer if running */
+WID.learning = function () {
+  var subs = L.all('subjects').sort(C.subjects.sort); if (!subs.length) return '';
+  var mon = L.monday(), sun = L.addDays(mon, 6), t = stTimer();
+  var h = '<section class="card lrn"><div class="ch"><h3>Learning progress</h3><a href="#/study/subjects" class="more">Study →</a></div>';
+  if (t) h += '<a class="lrnnow" href="#/study/tt">Studying ' + stName(stSubj(t.s)) + ' · <b class="stclock" data-t="' + esc(t.t) + '">' + stClock(t.t) + '</b></a>';
+  h += subs.map(function (s) {
+    var ms = L.all('smods').filter(function (x) { return x.subject === s.id; }), dn = ms.filter(function (x) { return x.done; }).length, p = ms.length ? Math.round(dn / ms.length * 100) : 0, wk = stMins(s.id, mon, sun);
+    return '<a class="lrnrow" href="#/study/subjects" style="--stc:' + L.hc(s.color).sw + '"><span class="lrnn">' + stName(s) + '</span><span class="lrnbar"><i style="width:' + p + '%"></i></span><span class="lrnp">' + (ms.length ? dn + '/' + ms.length + ' modules' : 'No modules') + '</span><span class="lrnt">' + (wk ? stDur(wk) + ' this week' : 'Not this week') + '</span></a>';
+  }).join('');
   return h + '</section>';
 };
 WID.upcoming = function () { return '<section class="card"><div class="ch"><h3>Upcoming · 14 days</h3><a href="#/admin/upcoming" class="more">All →</a></div>' + upcomingHtml(upcoming(14), 7) + '</section>'; };
@@ -1989,7 +2000,9 @@ function stTimerCard(subs) {
 function stWeek(subs) {
   var mon = L.monday(), sun = L.addDays(mon, 6), rows = subs.map(function (s) { return [s, stMins(s.id, mon, sun)]; }), mx = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([60]));
   if (!subs.length) return '';
-  return '<section class="card stwk"><div class="ch"><h3>Study time this week</h3></div>' + rows.map(function (r) { return '<div class="stbar"><span>' + stName(r[0]) + '</span><div class="sttrack"><i style="width:' + Math.round(r[1] / mx * 100) + '%;background:' + L.hc(r[0].color).sw + '"></i></div><b>' + (r[1] ? stDur(r[1]) : '–') + '</b></div>'; }).join('') + '</section>';
+  return '<section class="card stwk"><div class="ch"><h3>Study time this week</h3></div>' + rows.map(function (r) { var op = L.vs.stOpen === r[0].id, ss = L.all('studylog').filter(function (x) { return x.subject === r[0].id && x.date >= mon && x.date <= sun; }).sort(C.studylog.sort);
+    return '<div class="stbar' + (op ? ' open' : '') + '" data-act="stexp" data-id="' + esc(r[0].id) + '" role="button" aria-expanded="' + op + '"><span>' + stName(r[0]) + '</span><div class="sttrack"><i style="width:' + Math.round(r[1] / mx * 100) + '%;background:' + L.hc(r[0].color).sw + '"></i></div><b>' + (r[1] ? stDur(r[1]) : '–') + '</b><em class="stchev">›</em></div>' +
+      (op ? '<div class="stsess">' + (ss.length ? ss.map(function (x) { return '<div class="stses"><a data-act="open" data-c="studylog" data-id="' + esc(x.id) + '">' + L.fdate(x.date) + ' · ' + stDur(x.mins) + (x.note ? ' · ' + esc(x.note) : '') + '</a><button class="btn ghost sm" data-act="open" data-c="studylog" data-id="' + esc(x.id) + '">Edit</button><button class="t3x" data-act="stdel" data-id="' + esc(x.id) + '" title="Delete" aria-label="Delete session">×</button></div>'; }).join('') : '<p class="mut sm">No sessions this week.</p>') + '</div>' : ''); }).join('') + '</section>';
 }
 function stGrid(slots) {
   var t0 = 8 * 60, t1 = 21 * 60, PX = 0.7, td = (new Date().getDay() + 6) % 7;
@@ -2036,6 +2049,8 @@ L.acts.ttadd = function (el, e) {
   var r = el.getBoundingClientRect(), m = +el.dataset.t0 + Math.floor((e.clientY - r.top) / 0.7 / 30) * 30, f = function (x) { x = Math.min(x, 23 * 60 + 30); return ('0' + Math.floor(x / 60)).slice(-2) + ':' + ('0' + x % 60).slice(-2); };
   L.form('slots', null, { day: el.dataset.day, start: f(m), end: f(m + 60) });
 };
+L.acts.stexp = function (el) { L.vs.stOpen = L.vs.stOpen === el.dataset.id ? '' : el.dataset.id; L.render(); };
+L.acts.stdel = function (el, e) { e.stopPropagation(); var r = L.get('studylog', el.dataset.id); if (!r) return; L.confirm('Delete this ' + stDur(r.mins) + ' session?', function () { L.del('studylog', r.id); L.flash('Deleted'); }); };
 L.acts.ststart = function (el) { L.saveSettings({ stimer: { s: el.dataset.id, t: new Date().toISOString() } }); L.render(); };
 L.acts.stcancel = function () { L.saveSettings({ stimer: null }); L.render(); };
 L.acts.ststop = function () { var t = stTimer(); if (!t) return; var m = Math.max(1, Math.round((Date.now() - new Date(t.t).getTime()) / 60000)); L.saveSettings({ stimer: null }); L.save('studylog', { subject: t.s, date: L.today(), mins: m }, true); L.flash(stDur(m) + ' saved'); L.render(); };
