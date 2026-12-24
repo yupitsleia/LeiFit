@@ -471,14 +471,14 @@ function tdRel(d) { var n = L.daysBetween(L.today(), d); return n < 0 ? '<span c
 function tdBlock() {
   var t = L.today(), st = tdStats(t);
   // 23/12 Leia removed Coming up from the dashboard (it only showed bills); Agenda takes the full width.
-  var h = '<div class="tdgrid one">';
+  var h = '<div class="tdgrid tdgw">'; // 24/12 Leia: Agenda left, Week goals note right
   var ev = L.all('events').filter(function (x) { return x.date === t; }).sort(function (a, b) { return String(a.time || '').localeCompare(String(b.time || '')); });
   var ts = L.all('tasks').filter(function (x) { return x.status !== 'Cancelled' && (x.due === t || (x.due && x.due < t && x.status !== 'Done')); }).sort(C.tasks.sort);
   var rows = ev.map(function (e) { return '<div class="tdrow tdev"><span class="tdtime">' + (e.time ? esc(e.time) : 'All day') + '</span><a data-act="open" data-c="events" data-id="' + esc(e.id) + '">' + esc(e.name) + '</a><span class="tdp">Event</span></div>'; }).join('') + ts.map(function (x) {
     var dn = x.status === 'Done';
     return '<div class="tdrow' + (dn ? ' done' : '') + '"><input type="checkbox" data-act="tick" data-c="tasks" data-id="' + esc(x.id) + '"' + (dn ? ' checked' : '') + ' aria-label="Done"><a data-act="open" data-c="tasks" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>' + (x.due < t ? '<span class="tdp late">Late</span>' : '') + (x.cat ? '<span class="tdcat k-' + esc(String(x.cat).toLowerCase()) + '">' + esc(x.cat) + '</span>' : '') + '</div>';
   }).join('');
-  h += '<section class="card tdag"><div class="ch"><h3>Agenda & to-do</h3><a href="#/plan/week" class="more">Week →</a></div>' + rows + L.qaddHtml({ due: t }) + '</section></div>';
+  h += '<section class="card tdag"><div class="ch"><h3>Agenda & to-do</h3><a href="#/plan/week" class="more">Week →</a></div>' + rows + L.qaddHtml({ due: t }) + '</section>' + wgNote(L.monday()) + '</div>';
   var hs = habitsFor(t), lg = hlog(t).done || {};
   h += '<section class="card tdhabs"><div class="ch"><h3>Today’s habits</h3><span class="mut sm">' + st.hd + ' of ' + st.hn + ' done</span><a href="#/plan/habits" class="more">Tracker →</a></div>';
   h += hs.length ? '<div class="tdhgrid">' + hs.map(function (x, i) {
@@ -798,7 +798,7 @@ L.acts.feeled = function () {
   var save = function () { L.saveSettings({ feels: i.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 10) }); m.close(); L.render(); };
   m.el.querySelector('#fws').onclick = save; i.addEventListener('keydown', function (e) { if (e.key === 'Enter') save(); });
 };
-WID.top3 = function () { var mon = L.monday(); return '<section class="card wk3"><div class="ch"><h3>This week</h3><span class="mut sm">' + L.dm(mon) + ' – ' + L.dm(L.addDays(mon, 6)) + '</span><a href="#/plan/week" class="more">Week →</a></div><div class="wk3g"><div><h4 class="gh">Week goals</h4>' + top3Html(mon) + '</div>' + weekGarden() + '</div></section>'; };
+WID.top3 = function () { var mon = L.monday(); return '<section class="card wk3"><div class="ch"><h3>This week</h3><span class="mut sm">' + L.dm(mon) + ' – ' + L.dm(L.addDays(mon, 6)) + '</span><a href="#/plan/week" class="more">Week →</a></div><div class="wk3g">' + (function () { var it = (weekTop(mon).items || []).filter(function (x) { return x && x.t; }); return plantHtml(mon, it.filter(function (x) { return x.done; }).length, it.length); })() + weekGarden() + '</div></section>'; }; // 24/12 goals list lives on Today's note now (no double info)
 WID.review = function () {
   var d = new Date().getDay(), mon = L.monday(), lastMon = L.addDays(mon, -7);
   var wkId = d === 0 ? 'W-' + mon : 'W-' + lastMon, wkFor = d === 0 ? mon : lastMon;
@@ -884,6 +884,10 @@ function weekExtras() {
   var notes = L.all('notes').length, ideas = L.all('kb').filter(function (x) { return x.cat === 'Inbox'; }).length, n = notes + ideas;
   return '<section class="card wkx"><div class="ch"><h3>End of week</h3></div><div class="row"><a class="btn ghost" href="#/plan/review">Weekly review →</a><a class="btn ghost" href="#/plan/inbox">Inbox' + (n ? ' · ' + n + ' to sort' : '') + ' →</a></div></section>';
 }
+function wgNote(mon) {
+  var wgi = (weekTop(mon).items || []).filter(function (x) { return x && x.t; }), wgd = wgi.filter(function (x) { return x.done; }).length;
+  return '<section class="card wgc"><div class="ch"><h3>Week goals</h3>' + (wgi.length ? '<span class="wgp"><b>' + wgd + '/' + wgi.length + '</b> done<i><s style="width:' + Math.round(100 * wgd / wgi.length) + '%"></s></i></span>' : '') + '</div>' + top3Html(mon, true, true) + '</section>';
+}
 PLAN.week0 = function () {
   var vs = L.vs.week = L.vs.week || { mon: L.monday() }, mon = vs.mon, sun = L.addDays(mon, 6), t = L.today();
   var h = '<div class="daynav"><button class="btn ghost sm" data-act="wk" data-n="-7">‹</button><b>' + L.dm(mon) + ' – ' + L.dm(sun) + '</b><button class="btn ghost sm" data-act="wk" data-n="7">›</button>' + (mon !== L.monday() ? '<button class="btn ghost sm" data-act="wk" data-n="0">This week</button>' : '') + '</div>';
@@ -892,8 +896,7 @@ PLAN.week0 = function () {
   var hp = habitPct(mon, t < sun ? (t < mon ? mon : t) : sun);
   var spent = L.sum(L.all('expense').filter(function (x) { return x.date >= mon && x.date <= sun; }), function (x) { return L.toVnd(x.amount, x.cur); });
   // 23/12 Leia removed Week Top 3 + Week summary; then asked for Week goals back with no fixed count
-  var wgi = (weekTop(mon).items || []).filter(function (x) { return x && x.t; }), wgd = wgi.filter(function (x) { return x.done; }).length;
-  h += '<section class="card wgc"><div class="ch"><h3>Week goals</h3>' + (wgi.length ? '<span class="wgp"><b>' + wgd + '/' + wgi.length + '</b> done<i><s style="width:' + Math.round(100 * wgd / wgi.length) + '%"></s></i></span>' : '') + '</div>' + top3Html(mon, true, true) + '</section>';
+  h += wgNote(mon);
   h += '<div class="week">';
   for (var i = 0; i < 7; i++) {
     var d = L.addDays(mon, i), dt = tasks.filter(function (x) { return x.due === d; }).sort(C.tasks.sort), ev = L.all('events').filter(function (x) { return x.date === d; }).sort(C.events.sort);

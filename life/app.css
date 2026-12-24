@@ -1232,3 +1232,7 @@ a.snapc:hover{background:var(--hover)}
 .tdag .tdrow{background:var(--latte);border-color:var(--latte-line);box-shadow:none}
 .tdag .tdrow:hover{background:var(--latte-hover);border-color:var(--latte-line)}
 .tdag .tdtime{border-right-color:var(--latte-line)}
+/* 24/12 Today: Agenda (left) + Week goals note (right) */
+.tdgrid.tdgw{align-items:start}
+.tdgw .card.wgc{max-width:none;margin:12px 6px 0 4px}
+@media (max-width:760px){.tdgw .card.wgc{margin:16px 4px 4px}}
