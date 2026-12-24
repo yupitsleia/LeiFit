@@ -14,7 +14,7 @@ var MODS = [
   { id: 'kb', name: 'Knowledge Hub', ic: '❖' },
   { id: 'admin', name: 'Life Admin', ic: '⌘', tabs: [['upcoming', 'Upcoming'], ['subs', 'Bills & subscriptions'], ['adocs', 'Documents'], ['dates', 'Important dates'], ['pinfo', 'Personal info']] },
   { id: 'hobby', name: 'Hobbies & Lifestyle', ic: '✿', tabs: [['reading', 'Reading'], ['events', 'Workshops & events'], ['hobbies', 'Hobbies']] },
-  { id: 'study', name: 'Study & Learning', ic: '✐' },
+  { id: 'study', name: 'Study & Learning', ic: '✐', tabs: [['tt', 'Timetable'], ['subjects', 'Subjects']] },
   { id: 'travel', name: 'Travel', ic: '✈', tabs: [['trips', 'Trips'], ['wish', 'Wishlist']] },
   { id: 'journal', name: 'Journal', ic: '❧', tabs: [['write', 'Today'], ['archive', 'Archive'], ['reflect', 'Reflections']] },
   { id: 'notes', name: 'Notes', ic: '▤' },
@@ -1963,12 +1963,85 @@ L.acts.pg = function (el, e) {
 
 /* ===== Study ===== */
 SCREENS.notes = function () { return L.collView('jots', 'jots', { addLabel: 'Note' }); };
-SCREENS.study = function () {
-  var cs = L.all('courses'), ip = cs.filter(function (x) { return x.status === 'In Progress'; });
-  var h = '<p class="lead">Structured learning only: courses, classes, programs. Loose notes and ideas go to the Knowledge Hub.</p><section class="card"><div class="stats"><div><small>In progress</small><b>' + ip.length + '</b></div><div><small>Completed</small><b>' + cs.filter(function (x) { return x.status === 'Completed'; }).length + '</b></div><div><small>Upcoming</small><b>' + cs.filter(function (x) { return x.status === 'Upcoming'; }).length + '</b></div><div><small>Certificates</small><b>' + cs.filter(function (x) { return x.cert; }).length + '</b></div></div>';
-  h += ip.map(function (x) { return '<div class="readnow" data-act="open" data-c="courses" data-id="' + esc(x.id) + '"><b>' + esc(x.name) + '</b><span class="grow">' + L.bar(L.prog('courses', x)) + '</span><small>' + L.prog('courses', x) + '%</small></div>'; }).join('') + '</section>';
-  return h + L.collView('courses', 'courses', {}) + '<p class="mut sm mt">Open a course and add lessons or modules under it; ticking them moves the progress bar.</p>';
+/* ===== Study (24/12 Leia: "xóa hệ thống này" → timetable + study time + modules per subject; old courses data kept, unused) ===== */
+function stMig() {
+  var st = L.settings(); if (st.studyMig) return;
+  L.all('courses').forEach(function (c) {
+    var sj = L.save('subjects', { name: c.name, color: 'Sky', note: c.overview || '' }, true);
+    L.all('lessons').filter(function (x) { return x.course === c.id; }).forEach(function (x) { L.save('smods', { name: x.name, subject: sj.id, done: !!x.done }, true); });
+  });
+  L.saveSettings({ studyMig: true });
+}
+function stMin(t) { var a = String(t || '0:0').split(':'); return (+a[0] || 0) * 60 + (+a[1] || 0); }
+function stDur(m) { m = Math.round(m || 0); var h = Math.floor(m / 60), r = m % 60; return h ? h + 'h' + (r ? ' ' + r + 'm' : '') : r + 'm'; }
+function stSubj(id) { return L.get('subjects', id) || { name: 'Study', color: 'Sky' }; }
+function stName(s) { return (s.icon ? s.icon + ' ' : '') + esc(s.name); }
+function stMins(id, from, to) { return L.sum(L.all('studylog').filter(function (x) { return x.subject === id && (!from || x.date >= from) && (!to || x.date <= to); }), function (x) { return +x.mins || 0; }); }
+function stClock(t) { var s = Math.max(0, Math.floor((Date.now() - new Date(t).getTime()) / 1000)); return Math.floor(s / 3600) + ':' + ('0' + Math.floor(s / 60) % 60).slice(-2) + ':' + ('0' + s % 60).slice(-2); }
+function stTimer() { var t = L.settings().stimer; return t && t.s && t.t ? t : null; }
+function stTimerCard(subs) {
+  var t = stTimer();
+  if (t) { var s = stSubj(t.s);
+    return '<section class="card sttimer on" style="--stc:' + L.hc(s.color).sw + '"><div><small>Studying now</small><h3>' + stName(s) + '</h3></div><b class="stclock" data-t="' + esc(t.t) + '">' + stClock(t.t) + '</b><button class="btn" data-act="ststop">Stop & save</button><button class="btn ghost sm" data-act="stcancel">Discard</button></section>'; }
+  if (!subs.length) return '<section class="card sttimer"><div><h3>Add your first subject</h3><p class="mut sm">Subjects hold your timetable, study time and modules.</p></div><button class="btn" data-act="new" data-c="subjects">+ Subject</button></section>';
+  return '<section class="card sttimer"><div><small>Start studying</small><div class="stpick">' + subs.map(function (s) { return '<button class="stgo" data-act="ststart" data-id="' + esc(s.id) + '" style="--stc:' + L.hc(s.color).sw + '"><i></i>' + stName(s) + '</button>'; }).join('') + '</div></div><button class="btn ghost sm" data-act="new" data-c="studylog">+ Log time</button></section>';
+}
+function stWeek(subs) {
+  var mon = L.monday(), sun = L.addDays(mon, 6), rows = subs.map(function (s) { return [s, stMins(s.id, mon, sun)]; }), mx = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([60]));
+  if (!subs.length) return '';
+  return '<section class="card stwk"><div class="ch"><h3>Study time this week</h3></div>' + rows.map(function (r) { return '<div class="stbar"><span>' + stName(r[0]) + '</span><div class="sttrack"><i style="width:' + Math.round(r[1] / mx * 100) + '%;background:' + L.hc(r[0].color).sw + '"></i></div><b>' + (r[1] ? stDur(r[1]) : '–') + '</b></div>'; }).join('') + '</section>';
+}
+function stGrid(slots) {
+  var t0 = 8 * 60, t1 = 21 * 60, PX = 0.7, td = (new Date().getDay() + 6) % 7;
+  slots.forEach(function (x) { t0 = Math.min(t0, Math.floor(stMin(x.start) / 60) * 60); t1 = Math.max(t1, Math.ceil(stMin(x.end) / 60) * 60); });
+  var hrs = ''; for (var m = t0; m < t1; m += 60) hrs += '<div class="tth" style="top:' + (m - t0) * PX + 'px">' + (m / 60) + ':00</div>';
+  var h = '<div class="ttgrid" style="--tth:' + (t1 - t0) * PX + 'px"><div class="ttcol tthours"><div class="ttd"></div><div class="ttbody">' + hrs + '</div></div>';
+  L.DOW.forEach(function (d, i) {
+    h += '<div class="ttcol' + (i === td ? ' today' : '') + '"><div class="ttd">' + d + '</div><div class="ttbody" data-act="ttadd" data-day="' + d + '" data-t0="' + t0 + '">';
+    slots.filter(function (x) { return x.day === d; }).forEach(function (x) { var s = stSubj(x.subject), c = L.hc(s.color), a = stMin(x.start), b = Math.max(stMin(x.end), a + 20);
+      h += '<div class="ttb" data-act="open" data-c="slots" data-id="' + esc(x.id) + '" style="top:' + (a - t0) * PX + 'px;height:' + (b - a) * PX + 'px;background:' + c.tint + ';border-color:' + c.sw + '"><b>' + stName(s) + '</b><small>' + esc(x.start) + '–' + esc(x.end) + (x.place ? ' · ' + esc(x.place) : '') + '</small></div>'; });
+    h += '</div></div>';
+  });
+  h += '</div>';
+  /* phone: day list */
+  var ls = '<div class="ttlist">' + L.DOW.map(function (d, i) { var xs = slots.filter(function (x) { return x.day === d; }); if (!xs.length) return ''; return '<div class="ttday' + (i === td ? ' today' : '') + '"><h4>' + d + '</h4>' + xs.map(function (x) { var s = stSubj(x.subject); return '<div class="ttrow" data-act="open" data-c="slots" data-id="' + esc(x.id) + '" style="border-color:' + L.hc(s.color).sw + '"><span class="tdtime">' + esc(x.start) + '<br>' + esc(x.end) + '</span><b>' + stName(s) + '</b>' + (x.place ? '<small>' + esc(x.place) + '</small>' : '') + '</div>'; }).join('') + '</div>'; }).join('') + '</div>';
+  return h + ls;
+}
+function stSubjCard(s) {
+  var ms = L.all('smods').filter(function (x) { return x.subject === s.id; }).sort(C.smods.sort), dn = ms.filter(function (x) { return x.done; }).length, mon = L.monday();
+  var wk = stMins(s.id, mon, L.addDays(mon, 6)), tot = stMins(s.id);
+  var h = '<section class="card stsub" style="--stc:' + L.hc(s.color).sw + '"><div class="ch"><h3>' + stName(s) + '</h3><button class="btn ghost sm" data-act="open" data-c="subjects" data-id="' + esc(s.id) + '">Edit</button></div>';
+  h += '<p class="mut sm">' + (tot ? stDur(wk) + ' this week · ' + stDur(tot) + ' in total' : 'No study time yet') + '</p>';
+  if (ms.length) h += '<div class="stprog">' + L.bar(Math.round(dn / ms.length * 100)) + '</div>';
+  h += '<ul class="stmods">' + ms.map(function (x) { return '<li class="' + (x.done ? 'done' : '') + '"><input type="checkbox" data-act="smtick" data-id="' + esc(x.id) + '"' + (x.done ? ' checked' : '') + ' aria-label="Done"><span data-act="open" data-c="smods" data-id="' + esc(x.id) + '">' + esc(x.name) + '</span></li>'; }).join('') + '</ul>';
+  h += '<input class="qin smadd" data-sub="' + esc(s.id) + '" placeholder="+ Add a module" aria-label="Add a module">';
+  return h + '</section>';
+}
+SCREENS.study = function (tab) {
+  stMig();
+  var subs = L.all('subjects').sort(C.subjects.sort);
+  if (tab === 'subjects') {
+    var h = '<div class="row end mb"><button class="btn" data-act="new" data-c="subjects">+ Subject</button></div>';
+    h += subs.length ? '<div class="stsubs">' + subs.map(stSubjCard).join('') + '</div>' : '';
+    var lg = L.all('studylog').sort(C.studylog.sort).slice(0, 12);
+    if (lg.length) h += '<section class="card mt"><div class="ch"><h3>Recent sessions</h3><button class="btn ghost sm" data-act="new" data-c="studylog">+ Log time</button></div>' + lg.map(function (x) { var s = stSubj(x.subject); return '<div class="mrow" data-act="open" data-c="studylog" data-id="' + esc(x.id) + '"><span class="stdot" style="background:' + L.hc(s.color).sw + '"></span><a>' + stName(s) + '</a><span class="grow"></span><span class="sub">' + L.fdate(x.date) + ' · ' + stDur(x.mins) + '</span></div>'; }).join('') + '</section>';
+    return h;
+  }
+  var slots = L.all('slots').sort(C.slots.sort);
+  var g = stTimerCard(subs) + '<section class="card ttcard"><div class="ch"><h3>Timetable</h3>' + (subs.length ? '<button class="btn" data-act="new" data-c="slots">+ Class</button>' : '') + '</div>' + (slots.length ? '' : '<p class="mut sm ttempty">' + (subs.length ? 'Click a day to add a class.' : 'Add a subject first, then put its classes here.') + '</p>') + stGrid(slots) + '</section>';
+  return g + stWeek(subs);
 };
+L.acts.ttadd = function (el, e) {
+  if (e.target !== el || !L.all('subjects').length) return;
+  var r = el.getBoundingClientRect(), m = +el.dataset.t0 + Math.floor((e.clientY - r.top) / 0.7 / 30) * 30, f = function (x) { x = Math.min(x, 23 * 60 + 30); return ('0' + Math.floor(x / 60)).slice(-2) + ':' + ('0' + x % 60).slice(-2); };
+  L.form('slots', null, { day: el.dataset.day, start: f(m), end: f(m + 60) });
+};
+L.acts.ststart = function (el) { L.saveSettings({ stimer: { s: el.dataset.id, t: new Date().toISOString() } }); L.render(); };
+L.acts.stcancel = function () { L.saveSettings({ stimer: null }); L.render(); };
+L.acts.ststop = function () { var t = stTimer(); if (!t) return; var m = Math.max(1, Math.round((Date.now() - new Date(t.t).getTime()) / 60000)); L.saveSettings({ stimer: null }); L.save('studylog', { subject: t.s, date: L.today(), mins: m }, true); L.flash(stDur(m) + ' saved'); L.render(); };
+L.acts.smtick = function (el, e) { e.stopPropagation(); var r = L.get('smods', el.dataset.id); if (r) { r.done = el.checked; L.save('smods', r); } };
+document.addEventListener('keydown', function (e) { var t = e.target; if (e.key !== 'Enter' || !t.classList || !t.classList.contains('smadd') || !t.value.trim()) return; L.save('smods', { name: t.value.trim(), subject: t.dataset.sub }); var n = document.querySelector('.smadd[data-sub="' + t.dataset.sub + '"]'); if (n) n.focus(); });
+setInterval(function () { var c = document.querySelectorAll('.stclock'); for (var i = 0; i < c.length; i++) c[i].textContent = stClock(c[i].dataset.t); }, 1000);
 
 /* ===== Travel ===== */
 SCREENS.travel = function (tab) {

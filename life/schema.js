@@ -448,6 +448,32 @@ C.courses = { label: 'Courses', one: 'Course', title: 'name', views: ['board', '
   prog: function (r) { if (r.status === 'Completed') return 100; var ls = L.all('lessons').filter(function (x) { return x.course === r.id; }); if (ls.length) return pctOf(ls.filter(function (x) { return x.done; }).length, ls.length); return r.pct === '' || r.pct == null ? 0 : +r.pct; },
   sub: function (r) { return j([esc(r.provider || ''), r.target ? 'target ' + due(r.target, r.status === 'Completed') : '', r.cert ? '🎓 certificate' : '']); }
 };
+/* ---------- Study (24/12 Leia: courses board replaced by subjects + weekly timetable + study time) ---------- */
+C.subjects = { label: 'Subjects', one: 'Subject', title: 'name', views: ['list'],
+  fields: [
+    { k: 'name', l: 'Subject', req: true },
+    { k: 'icon', l: 'Icon', t: 'emoji', o: function () { return ['📘', '🇬🇧', '🎨', '💻', '✍️', '📐', '🧮', '🗣️', '🎧', '📊', '🧠', '🎹']; } },
+    { k: 'color', l: 'Color', t: 'swatch', o: function () { return L.HPAL; }, def: 'Sky' },
+    { k: 'note', l: 'Notes', t: 'long', rows: 2 }
+  ],
+  sort: function (a, b) { return String(a.created).localeCompare(b.created); }
+};
+C.smods = { label: 'Modules', one: 'Module', title: 'name',
+  fields: [{ k: 'name', l: 'Module', req: true }, { k: 'subject', l: 'Subject', t: 'ref', r: 'subjects', req: true }, { k: 'done', l: 'Done', t: 'check' }, { k: 'note', l: 'Notes', t: 'long', rows: 2 }],
+  sort: function (a, b) { return String(a.created).localeCompare(b.created); },
+  check: { is: function (r) { return !!r.done; }, set: function (r, v) { r.done = v; L.save('smods', r); } }
+};
+C.slots = { label: 'Timetable', one: 'Class', title: 'subject', titleFn: function (r) { var s = L.get('subjects', r.subject); return s ? s.name : 'Class'; },
+  fields: [
+    { k: 'subject', l: 'Subject', t: 'ref', r: 'subjects', req: true }, { k: 'day', l: 'Day', t: 'select', o: L.DOW, req: true },
+    { k: 'start', l: 'Start', t: 'time', req: true, def: '19:00' }, { k: 'end', l: 'End', t: 'time', req: true, def: '20:00' }, { k: 'place', l: 'Where' }
+  ],
+  sort: function (a, b) { return L.DOW.indexOf(a.day) - L.DOW.indexOf(b.day) || String(a.start).localeCompare(b.start); }
+};
+C.studylog = { label: 'Study time', one: 'Study session', title: 'date', titleFn: function (r) { var s = L.get('subjects', r.subject); return (s ? s.name : 'Study') + ' · ' + L.fdate(r.date); },
+  fields: [{ k: 'subject', l: 'Subject', t: 'ref', r: 'subjects', req: true }, { k: 'date', l: 'Date', t: 'date', def: L.today, req: true }, { k: 'mins', l: 'Minutes', t: 'num', req: true }, { k: 'note', l: 'What I studied', t: 'long', rows: 2 }],
+  sort: function (a, b) { return String(b.date).localeCompare(a.date) || String(b.created).localeCompare(a.created); }
+};
 C.lessons = { label: 'Lessons / modules', one: 'Lesson', title: 'name',
   fields: [{ k: 'name', l: 'Lesson / module', req: true }, { k: 'course', l: 'Course', t: 'ref', r: 'courses', req: true }, { k: 'done', l: 'Done', t: 'check' }, { k: 'order', l: 'Order', t: 'num' }, { k: 'note', l: 'Notes', t: 'long', rows: 2 }],
   sort: function (a, b) { return (a.order || 99) - (b.order || 99) || String(a.created).localeCompare(b.created); },
