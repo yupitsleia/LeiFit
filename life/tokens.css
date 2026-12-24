@@ -1,0 +1,116 @@
+/* =====================================================================
+   Leia's Journey 2027 — design tokens
+   Every colour in the app comes from this file. Change a value here and
+   the whole app follows. See DESIGN.md and design-system.html.
+   ===================================================================== */
+:root{
+  /* ---- 1. Brand palette (from Leia's moodboard) ---------------------- */
+  --espresso:#3E2723;      /* Deep Espresso: text, sidebar, buttons, ticks */
+  --rosemist:#F5BAD5;      /* Rose Mist: progress, month priorities, active nav, capture button, focus ring */
+  --cloudysky:#BAD6FD;     /* Cloudy Sky: sidebar menu, focus, month segments, habit colour */
+  --buttercream:#F7E594;   /* Butter cream: habit colour; tints for highlights */
+  --ivoryhearth:#F5F0E6;   /* Ivory Hearth: page background */
+  --paperwhite:#FFFDF8;    /* Paper: cards, inputs */
+  /* rgb triplets so translucent shades follow the palette */
+  --esp-rgb:62,39,35; --paper-rgb:255,253,248; --ivory-rgb:245,240,230; --line-rgb:231,220,205;
+
+  /* ---- 2. Tints (lighter / darker steps of the brand colours) -------- */
+  --espresso-2:#5a3d35;    /* secondary text */
+  --espresso-tint:#E9E1DC; /* missed day, espresso habit */
+  --rose-tint:#FCEDF3;     /* progress track (time not yet lived) */
+  --rose-tint-2:#FBE7F0;   /* missed day (rose habit), hover rows, calendar events, warm chips */
+  --rose-line:#f2c6d4;     /* warm chip border */
+  --sky-tint:#E6EFFC;      /* missed day, sky habit */
+  --sky-tint-2:#e3eefc;    /* notes, photo placeholders, calendar */
+  --sky-line:#cddff8;      /* sky chip border */
+  --sky-ink:#3d6596;       /* sky-coloured TEXT in documents (5.8:1 on paper) */
+  --done-bg:#e6f2e2;       /* finished task: light green row (Leia 20/12) */
+  --done-ink:#2d6a3e;      /* finished task text, 6.4:1 on done-bg */
+  --done-line:#bcdab2;
+  --butter-tint:#fdf6d3;   /* warnings, deadline events */
+  --latte:#F5EEE4; --latte-line:#EADFD0; --latte-hover:#F0E6D9; /* 24/12 light brown base for agenda cards */
+  --leaf:#C9E8BF; --stem:#8DB77F; --leafy:#A9D19A; /* flower stems + leaves (Today block) */ --leaf-tint:#EEF7EA;          /* Light green: Joy & Adventure area (Leia 21/12) */
+  --butter-tint-2:#FCF6DA; /* missed day, butter habit */
+  --butter-line:#f0e2a0; --butter-line-2:#efdc8a;
+  --butter-text:#7a6212; --butter-text-2:#6b5410;
+
+  /* ---- 3. Neutrals ---------------------------------------------------- */
+  --muted:#6e5c52;         /* hints, labels, empty states (5.6:1 on ivory) */
+  --hairline:#e7dccd;      /* card borders, dividers */
+  --hairline-2:#d8c9b5;    /* input borders, ghost buttons */
+  --white:#fff;
+
+  /* ---- 4. Accent + status --------------------------------------------- */
+  --accent:#9c4560;        /* warm chip text (High, Unpaid): 5.2:1 on its chip */
+  --danger:#a3485f;        /* overdue, negative money, delete */
+  --danger-line:#e4b7c4;
+  --success:#3f7a46;       /* positive money */
+  --soon:#a6650f;          /* due soon */
+
+  /* ---- 5. Area colour options (all brand) ---------------------------- */
+  --area-pink:var(--rosemist); --area-sky:var(--cloudysky); --area-butter:var(--buttercream); --area-espresso:var(--espresso);
+
+  /* ---- 6. Roles (what components use) -------------------------------- */
+  /* Calm by default: surfaces are ivory/paper, structure is espresso.
+     Colour is reserved: Rose Mist = priority chips, habits, Cloudy Sky = time/progress, banner, sidebar
+     menu (selected + hover), focus, hover; Butter = soft tints only (highlights, warnings). Habits use all. */
+  --link:var(--espresso);            /* links, "Open →", today outline */
+  --nav-active:var(--cloudysky);    /* selected sidebar item */
+  --nav-active-text:var(--espresso);
+  --nav-hover:rgba(186,214,253,.16); /* sidebar item under the mouse (Cloudy Sky, see-through) */
+  --nav-active-dark:var(--ivoryhearth); /* selected icon in phone bottom bar */
+  --cta:var(--ivoryhearth);          /* Quick capture button (on espresso) */
+  --focus:var(--cloudysky);          /* focus ring on inputs */
+  --hover:var(--sky-tint-2);         /* hovered table rows, drop target */
+  --priority-card:var(--paperwhite); /* month priorities */
+  --highlight:var(--butter-tint);    /* focus area card, nudges, date badges */
+  --area-default:var(--cloudysky);   /* life area card top edge */
+  --brand-script:var(--ivoryhearth); /* "Leia's" in the sidebar */
+  --progress-fill:var(--cloudysky); /* year bar + ring: time lived */
+  --progress-track:var(--sky-tint);/* year bar + ring: time to come */
+  --habit-sky:var(--cloudysky);    --habit-sky-off:var(--sky-tint);
+  --habit-rose:var(--rosemist);    --habit-rose-off:var(--rose-tint-2);
+  --habit-butter:var(--buttercream); --habit-butter-off:var(--butter-tint-2);
+  --habit-espresso:var(--espresso); --habit-espresso-off:var(--espresso-tint);
+  --habit-green:var(--leaf); --habit-green-off:var(--leaf-tint); /* Leia 22/12: Journaling habit light green */
+  /* Leia 23/12: more soft habit colours (same pastel weight as the brand) + her own via the custom swatch */
+  --habit-lavender:#D9CDF0; --habit-lavender-off:#F3EFFB;
+  --habit-peach:#F8D3BC;    --habit-peach-off:#FDF1EA;
+  --habit-mint:#BFE3D6;     --habit-mint-off:#ECF7F3;
+  --habit-sand:#E2D2BE;     --habit-sand-off:#F6F0E8;
+  --chart-1:var(--cloudysky); --chart-2:var(--rosemist); --chart-3:var(--espresso);
+
+  /* ---- 7. Shape, depth, type ------------------------------------------ */
+  /* Corner radius scale */
+  --r-xs:4px;    /* tiny squares, habit cells */
+  --r-sm:8px;    /* chips, small controls */
+  --r-md:12px;   /* inputs, menu items, notes */
+  --r:16px;      /* cards */
+  --r-lg:20px;   /* hero, sheets */
+  --r-pill:999px;/* buttons, bars, rings */
+  /* Type scale */
+  --fs-micro:11px;   /* month letters, tiny tags */
+  --fs-small:13px;   /* hints, chips, meta */
+  --fs-body:15px;    /* body, buttons, menu */
+  --fs-input:16px;   /* form fields (16+ stops iPhone zoom) */
+  --fs-lead:18px;    /* card titles, emphasised text */
+  --fs-title:22px;   /* section titles */
+  --fs-head:28px;    /* page titles, big numbers */
+  --fs-display:36px; /* ring %, large figures */
+  --fs-hero:52px;    /* dashboard headline */
+  --sh:0 1px 2px rgba(var(--esp-rgb),.06),0 6px 18px rgba(var(--esp-rgb),.05);
+  --head:'Plus Jakarta Sans','DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --sans:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  --script:'Pinyon Script','Snell Roundhand',cursive;
+
+  /* ---- Short names used inside app.css (aliases, don't edit) --------- */
+  --esp:var(--espresso); --esp2:var(--espresso-2); --ink:var(--espresso); --wine:var(--espresso);
+  --mut:var(--muted); --line:var(--hairline); --line2:var(--hairline-2);
+  --ivory:var(--ivoryhearth); --paper:var(--paperwhite);
+  --pink:var(--rosemist); --pink2:var(--rose-tint-2);
+  --sky:var(--cloudysky); --cloudy:var(--cloudysky); --sky2:var(--sky-tint-2);
+  --butter:var(--buttercream); --butter2:var(--butter-tint);
+  --merlot:var(--danger); --acc:var(--accent);
+  --pfill:var(--progress-fill); --ptrack:var(--progress-track);
+  --progress-hatch:repeating-linear-gradient(-45deg,var(--hairline-2) 0 1.5px,transparent 1.5px 6px);
+}
