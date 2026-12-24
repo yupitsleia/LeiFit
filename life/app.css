@@ -1193,3 +1193,24 @@ a.snapc:hover{background:var(--hover)}
 .plant .pt.pv{fill:none!important;stroke:rgba(var(--esp-rgb),.22)!important;stroke-width:1.2!important;stroke-linecap:round}
 .plant .pt.pshine{fill:#fff!important;stroke:none!important;opacity:.8}
 .plant .fc{stroke:rgba(var(--esp-rgb),.3);stroke-width:1}
+/* 24/12 Week goals as cards (her ref: list cards with a number column), text wraps instead of being cut */
+.top3.wg li{display:flex;align-items:flex-start;gap:12px;margin:0 0 8px;padding:10px 10px 10px 0;background:var(--paperwhite);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:0 1px 2px rgba(var(--esp-rgb),.05)}
+.top3.wg li::before{flex:0 0 46px;align-self:stretch;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line);font-size:1.35rem;color:var(--esp);width:auto}
+.top3.wg li input[type=checkbox]{margin-top:3px;flex:0 0 auto}
+.top3.wg .t3{flex:1;min-width:0;min-height:0;padding:1px 4px;border:0;border-radius:6px;background:transparent;font-weight:600;font-size:var(--fs-body);line-height:1.4;color:var(--esp);white-space:normal;overflow-wrap:anywhere;outline:0;cursor:text}
+.top3.wg .t3:focus{background:var(--sky-tint)}
+.top3.wg li.done{background:var(--done-bg);border-color:var(--done-line)}
+.top3.wg li.done::before{border-color:var(--done-line);color:var(--done-ink)}
+.top3.wg li.done .t3{color:var(--done-ink);text-decoration:line-through;background:transparent}
+.top3.wg .t3x{align-self:center}
+.wgc .top3.wg li{border:0;border-bottom:1px solid var(--butter-line-2);border-radius:0;box-shadow:none;padding:8px 0;margin:0;background:none;align-items:center}
+.wgc .top3.wg li::before{flex:0 0 22px;border:0;font-size:1.05rem;color:var(--butter-text)}
+.wgc .top3.wg li input[type=checkbox]{margin-top:0}
+.wgc .top3.wg li.done{background:none}
+.wgc .top3.wg .t3{font-size:1.05rem}
+.wgc .top3.wg .t3:focus{background:rgba(255,255,255,.55)}
+.wk3 .t3wrap{grid-template-columns:minmax(0,1fr)}
+.wk3 .t3wrap .plant{flex-direction:row;justify-content:flex-start;align-items:center;gap:6px;margin-top:-4px}
+.wk3 .t3wrap .plant svg{width:56px;height:56px}
+.top3.wg li::before{flex-basis:40px}
+.wk3 .t3wrap .plant figcaption{align-self:flex-end;margin-bottom:8px}

@@ -256,7 +256,7 @@ function dayPlant(d) {
 }
 // 23/12 Leia: "Week goals" = as many as she wants (was a fixed Top 3). Same data (coll weekly, items [{t, done}]).
 function wgRow(mon, it, i) {
-  return '<li class="' + (it.done ? 'done' : '') + '"><input type="checkbox" data-act="t3tick" data-w="' + mon + '" data-i="' + i + '"' + (it.done ? ' checked' : '') + (it.t ? '' : ' disabled') + ' aria-label="Done"><input class="t3" data-w="' + mon + '" data-i="' + i + '" value="' + esc(it.t) + '" aria-label="Week goal"><button class="t3x" data-act="t3del" data-w="' + mon + '" data-i="' + i + '" title="Remove" aria-label="Remove goal">×</button></li>';
+  return '<li class="' + (it.done ? 'done' : '') + '"><input type="checkbox" data-act="t3tick" data-w="' + mon + '" data-i="' + i + '"' + (it.done ? ' checked' : '') + (it.t ? '' : ' disabled') + ' aria-label="Done"><div class="t3" contenteditable="true" role="textbox" spellcheck="false" data-w="' + mon + '" data-i="' + i + '" aria-label="Week goal">' + esc(it.t) + '</div><button class="t3x" data-act="t3del" data-w="' + mon + '" data-i="' + i + '" title="Remove" aria-label="Remove goal">×</button></li>';
 }
 function top3Html(mon, editable, noPlant) {
   var w = weekTop(mon), items = (w.items || []).filter(function (x) { return x && x.t; });
@@ -272,15 +272,18 @@ L.acts.t3add = function (el) {
 };
 L.acts.t3del = function (el, e) { e.stopPropagation(); var w = wgClean(weekTop(el.dataset.w)); w.items.splice(+el.dataset.i, 1); L.save('weekly', w, true); L.render(); };
 L.acts.t3tick = function (el, e) { e.stopPropagation(); var w = wgClean(weekTop(el.dataset.w)); var it = w.items[+el.dataset.i]; if (!it) return; it.done = el.checked; L.save('weekly', w); if (el.closest('.wgc')) L.render(); };
-document.addEventListener('change', function (e) {
+document.addEventListener('paste', function (e) { var t = e.target; if (!t.classList || !t.classList.contains('t3') || !t.isContentEditable) return; e.preventDefault(); document.execCommand('insertText', false, ((e.clipboardData && e.clipboardData.getData('text/plain')) || '').replace(/\s+/g, ' ')); });
+// 24/12 Leia: long goals were cut off in an input, so the goal text is an editable block that wraps
+document.addEventListener('focusout', function (e) {
   if (!e.target.classList || !e.target.classList.contains('t3')) return;
-  var w = wgClean(weekTop(e.target.dataset.w)), i = +e.target.dataset.i, v = e.target.value.trim();
+  var w = wgClean(weekTop(e.target.dataset.w)), i = +e.target.dataset.i, v = (e.target.innerText || '').replace(/\s+/g, ' ').trim(), old = w.items[i] ? w.items[i].t : '';
+  if (v === old) return;
   if (i < w.items.length) { if (v) w.items[i].t = v; else w.items.splice(i, 1); } else if (v) w.items.push({ t: v });
   L.save('weekly', w, true); L.flash('Saved'); if (!v) L.render(); else { var cb = e.target.parentNode.querySelector('input[type=checkbox]'); if (cb) cb.disabled = false; }
 });
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Enter' || !e.target.classList || !e.target.classList.contains('t3')) return;
-  e.preventDefault(); var wrap = e.target.closest('.wgl'); e.target.blur(); if (e.target.value.trim() && wrap) { var b = wrap.querySelector('.wgadd'); if (b) setTimeout(function () { L.acts.t3add(b); }, 30); }
+  e.preventDefault(); var wrap = e.target.closest('.wgl'), hasT = (e.target.innerText || '').trim(); e.target.blur(); if (hasT && wrap) { var b = wrap.querySelector('.wgadd'); if (b) setTimeout(function () { L.acts.t3add(b); }, 30); }
 });
 
 function upcoming(days) {
