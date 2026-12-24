@@ -1308,3 +1308,4 @@ a.snapc:hover{background:var(--hover)}
 .lrnbar i{display:block;height:100%;border-radius:inherit;background:var(--stc)}
 .lrnp,.lrnt{font-size:var(--fs-small);color:var(--muted);white-space:nowrap}
 @media (max-width:420px){.lrnrow{grid-template-columns:1fr auto}.lrnt{grid-column:1/-1;order:4}}
+.ptile .tchip{white-space:nowrap}

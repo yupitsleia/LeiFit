@@ -646,8 +646,9 @@ WID.board = function () {
   }
   var tcount = function (w) { return L.all('tasks').filter(function (x) { return x.status === 'Done' && inW(x.doneAt, w); }).length; };
   tiles.push({ n: 'Tasks', h: '#/plan/tasks', v: tcount(w1), p: tcount(w0), fn: tcount, up: true, s: 'tasks finished' });
-  var jc = function (w) { return L.all('journal').filter(function (x) { return inW(x.date, w); }).length; };
-  if (L.all('journal').length) tiles.push({ n: 'Journal', h: '#/journal/archive', v: jc(w1), p: jc(w0), fn: jc, up: true, s: 'days written' });
+  // 24/12 Leia: Journal tile replaced by Learning (study minutes logged)
+  var lc = function (w) { return L.sum(L.all('studylog').filter(function (x) { return inW(x.date, w); }), function (x) { return +x.mins || 0; }); };
+  if (L.all('subjects').length) tiles.push({ n: 'Learning', h: '#/study/tt', v: lc(w1), p: lc(w0), fn: lc, up: true, f: stDur, s: 'time studied' });
   var lastW = function (w) { var m = L.all('measure').filter(function (x) { return inW(x.date, w) && x.w; }).sort(function (a, b) { return String(b.date).localeCompare(a.date); })[0]; return m ? +m.w : null; };
   var wv = lastW(w1), wp = lastW(w0);
   if (wv != null || wp != null) { var bg = L.all('bodygoal')[0], tgt = bg && bg.w ? +bg.w : null; tiles.push({ n: 'Health', h: '#/health', v: wv, p: wp, fn: lastW, free: true, up: tgt == null || tgt >= (wv || wp), f: function (v) { return Math.round(v * 10) / 10 + ' kg'; }, s: 'weight' + (tgt ? ' · goal ' + tgt + ' kg' : '') }); }
