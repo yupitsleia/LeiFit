@@ -393,10 +393,13 @@ function tdScene(n, ph) {
   s += '<g stroke="' + hill[1] + '" stroke-width="1" stroke-linecap="round" opacity=".6">' + grass + '</g>';
   // habit flowers done today grow on the hill
   var cols = ['var(--pink)', 'var(--sky)', 'var(--butter)', 'var(--habit-lavender)'];
-  for (var i = 0; i < Math.min(n, 10); i++) {
-    var x = 46 + i * 30 + (i % 2) * 6, y = 226 + (i % 3) * 7, c = cols[i % cols.length];
-    s += '<g class="gf" style="--i:' + i + ';transform-origin:' + x + 'px ' + (y + 20) + 'px"><path d="M' + x + ' ' + (y + 20) + ' V' + y + '" stroke="#7FB06E" stroke-width="2.2" stroke-linecap="round"/>' + flLeaf(x, y + 13, -150, .6);
-    s += '<g transform="translate(' + x + ' ' + y + ') scale(.66)">' + flHead(FL_KINDS[(i * 3) % FL_KINDS.length], c) + '</g></g>';
+  // 24/12 Leia: flowers stand on the ridge of the hill, bigger, so they read clearly against the sky
+  function ridgeY(x) { return x < 200 ? 214 - (x + 10) * 0.13 + Math.pow((x - 150) / 150, 2) * 4 : 184 + (x - 200) * 0.15; }
+  var nf = Math.min(n, 9), step = nf > 6 ? 20 : 24, x0 = 132 - (nf - 1) * step / 2; // left of centre: the % ring sits on the right
+  for (var i = 0; i < nf; i++) {
+    var x = Math.round(x0 + i * step), base = ridgeY(x) + 8, y = base - 30 - (i % 2) * 5, c = cols[i % cols.length];
+    s += '<g class="gf" style="--i:' + i + ';transform-origin:' + x + 'px ' + base + 'px"><path d="M' + x + ' ' + base + ' C' + (x - 1) + ' ' + (base - 10) + ' ' + (x + 1) + ' ' + (y + 10) + ' ' + x + ' ' + y + '" stroke="#7FB06E" stroke-width="2.6" stroke-linecap="round" fill="none"/>' + flLeaf(x, base - 10, -155, .8) + flLeaf(x, base - 16, -25, .7);
+    s += '<g transform="translate(' + x + ' ' + y + ')">' + flHead(FL_KINDS[(i * 3) % FL_KINDS.length], c) + '</g></g>';
   }
   return s + '</svg>';
 }
