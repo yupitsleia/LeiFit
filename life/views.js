@@ -474,11 +474,11 @@ function tdBlock() {
   var h = '<div class="tdgrid one">';
   var ev = L.all('events').filter(function (x) { return x.date === t; }).sort(function (a, b) { return String(a.time || '').localeCompare(String(b.time || '')); });
   var ts = L.all('tasks').filter(function (x) { return x.status !== 'Cancelled' && (x.due === t || (x.due && x.due < t && x.status !== 'Done')); }).sort(C.tasks.sort);
-  var rows = ev.map(function (e) { return '<div class="tdrow tdev"><span class="dot"></span><a data-act="open" data-c="events" data-id="' + esc(e.id) + '">' + esc(e.name) + '</a>' + (e.time ? '<span class="tm">' + esc(e.time) + '</span>' : '') + '</div>'; }).join('') + ts.map(function (x) {
+  var rows = ev.map(function (e) { return '<div class="tdrow tdev"><span class="tdtime">' + (e.time ? esc(e.time) : 'All day') + '</span><a data-act="open" data-c="events" data-id="' + esc(e.id) + '">' + esc(e.name) + '</a><span class="tdp">Event</span></div>'; }).join('') + ts.map(function (x) {
     var dn = x.status === 'Done';
     return '<div class="tdrow' + (dn ? ' done' : '') + '"><input type="checkbox" data-act="tick" data-c="tasks" data-id="' + esc(x.id) + '"' + (dn ? ' checked' : '') + ' aria-label="Done"><a data-act="open" data-c="tasks" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>' + (x.due < t ? '<span class="tdp late">Late</span>' : '') + (x.cat ? '<span class="tdcat k-' + esc(String(x.cat).toLowerCase()) + '">' + esc(x.cat) + '</span>' : '') + '</div>';
   }).join('');
-  h += '<section class="card tdag"><div class="ch"><h3>Agenda & to-do</h3><span class="mut sm">' + st.td + ' of ' + st.tn + ' done</span><a href="#/plan/week" class="more">Week →</a></div>' + rows + L.qaddHtml({ due: t }) + '</section></div>';
+  h += '<section class="card tdag"><div class="ch"><h3>Agenda & to-do</h3>' + (st.tn ? '<span class="wgp tdagp"><b>' + st.td + '/' + st.tn + '</b> done<i><s style="width:' + Math.round(100 * st.td / st.tn) + '%"></s></i></span>' : '') + '<a href="#/plan/week" class="more">Week →</a></div>' + rows + L.qaddHtml({ due: t }) + '</section></div>';
   var hs = habitsFor(t), lg = hlog(t).done || {};
   h += '<section class="card tdhabs"><div class="ch"><h3>Today’s habits</h3><span class="mut sm">' + st.hd + ' of ' + st.hn + ' done</span><a href="#/plan/habits" class="more">Tracker →</a></div>';
   h += hs.length ? '<div class="tdhgrid">' + hs.map(function (x, i) {

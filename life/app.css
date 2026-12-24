@@ -1214,3 +1214,17 @@ a.snapc:hover{background:var(--hover)}
 .wk3 .t3wrap .plant svg{width:56px;height:56px}
 .top3.wg li::before{flex-basis:40px}
 .wk3 .t3wrap .plant figcaption{align-self:flex-end;margin-bottom:8px}
+/* 24/12 Agenda & to-do stands out: each item a card row (like Week goals), progress in the header */
+.tdag .ch{flex-wrap:wrap}
+.tdagp{margin-left:12px;color:var(--sky-ink)}.tdagp s{background:var(--sky-ink)}.tdagp i{background:var(--sky-tint)}
+.tdag .ch .more{margin-left:auto}
+.tdag .tdrow{gap:12px;margin:0 0 8px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--paperwhite);box-shadow:0 1px 2px rgba(var(--esp-rgb),.05);transition:border-color .15s,box-shadow .15s}
+.tdag .tdrow:hover{border-color:var(--sky-line);box-shadow:0 3px 10px rgba(var(--esp-rgb),.07)}
+.tdag .ch+.tdrow{border-top:1px solid var(--line)}
+.tdag .tdrow a{font-weight:600;font-size:var(--fs-body);line-height:1.4;overflow-wrap:anywhere}
+.tdag .tdrow input[type=checkbox]{width:20px;height:20px}
+.tdag .tdrow.done{margin:0 0 8px;padding:12px 14px;background:var(--done-bg);border-color:var(--done-line)}
+.tdag .tdrow.done a{font-weight:500}
+.tdag .tdev{padding-left:0}
+.tdag .tdtime{flex:0 0 64px;align-self:stretch;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line);font-family:var(--head);font-weight:800;font-size:var(--fs-small);color:var(--sky-ink)}
+.tdag .qadd{margin-top:4px}

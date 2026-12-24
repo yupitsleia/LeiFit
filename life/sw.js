@@ -1,6 +1,6 @@
 // Life OS service worker: app shell works offline; data comes from the local copy.
-var V = 'lifeos-v158';
-var SHELL = ['./', 'index.html', 'tokens.css?v=15', 'app.css?v=117', 'motion.css?v=5', 'preview.js?v=2', 'core.js?v=9', 'lunar.js?v=1', 'engine.js?v=19', 'schema.js?v=39', 'views.js?v=123', 'doc.js?v=7', '../supabase.js', 'banner.jpg', 'stripe.jpg', 'icon-192.png'];
+var V = 'lifeos-v160';
+var SHELL = ['./', 'index.html', 'tokens.css?v=15', 'app.css?v=118', 'motion.css?v=5', 'preview.js?v=2', 'core.js?v=9', 'lunar.js?v=1', 'engine.js?v=20', 'schema.js?v=39', 'views.js?v=124', 'doc.js?v=7', '../supabase.js', 'banner.jpg', 'stripe.jpg', 'icon-192.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== V; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener('fetch', function (e) {

@@ -444,7 +444,7 @@ L.parseTask = function (txt) {
   return r;
 };
 L.qaddHtml = function (preset) {
-  return '<form class="qadd" data-preset="' + esc(JSON.stringify(preset || {})) + '"><input class="qin" placeholder="Add a task and press Enter" aria-label="Add a task" title="Shortcuts: mai, fri, 24/12, +3 for the date · !high, !low · #work, #home, #personal"></form>';
+  return '<form class="qadd" data-preset="' + esc(JSON.stringify(preset || {})) + '"><input class="qin" placeholder="+ Add a task" aria-label="Add a task" title="Shortcuts: mai, fri, 24/12, +3 for the date · !high, !low · #work, #home, #personal"></form>';
 };
 document.addEventListener('submit', function (e) {
   var f = e.target; if (!f.classList || !f.classList.contains('qadd')) return; e.preventDefault();
