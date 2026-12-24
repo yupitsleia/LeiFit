@@ -1309,3 +1309,8 @@ a.snapc:hover{background:var(--hover)}
 .lrnp,.lrnt{font-size:var(--fs-small);color:var(--muted);white-space:nowrap}
 @media (max-width:420px){.lrnrow{grid-template-columns:1fr auto}.lrnt{grid-column:1/-1;order:4}}
 .ptile .tchip{white-space:nowrap}
+/* Reminders card (24/12) */
+.pushc .pushl{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 0;border-top:1px dashed var(--hairline)}
+.pushc .pushl:first-of-type{margin-top:12px}
+.pushc .pushl input[type=time],.pushc .pushl select{width:auto;min-width:120px}
+@media (max-width:760px){.pushc .pushl{flex-wrap:wrap}}

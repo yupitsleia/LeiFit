@@ -91,6 +91,7 @@ async function flush() {
   flushing = false;
 }
 L.flush = flush;
+L.sbc = function () { return sb; }; // push reminders call the Edge Function with the signed-in session
 function enqueue(op) {
   if (window.LIFE_PREVIEW) return;
   var q = queue().filter(function (x) { return !(x.c === op.c && x.id === op.id && x.op !== 'img'); });

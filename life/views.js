@@ -2106,9 +2106,48 @@ SCREENS.journal = function (tab) {
 L.acts.jrm = function (el) { var st = L.vs.jr; var d = new Date(+st.mk.slice(0, 4), +st.mk.slice(5) - 1 + (+el.dataset.n), 1); st.mk = L.monthKey(L.ymd(d)); L.render(); };
 
 /* ===== Settings ===== */
+/* ===== Push reminders (24/12 Leia: "làm luôn"). Server: supabase/functions/lifeos-push + push-setup.sql ===== */
+var PUSH_DEF = { brief: true, morning: '08:00', events: true, lead: 15, classes: true, habits: true };
+function pushCfg() { return Object.assign({}, PUSH_DEF, L.settings().push || {}); }
+function b64u(s) { var p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+function pushFn(body) { var sb = L.sbc && L.sbc(); if (!sb) return Promise.reject(new Error('Not signed in')); return sb.functions.invoke('lifeos-push', { body: body }).then(function (r) { if (r.error) throw r.error; return r.data; }); }
+function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function pushState() { var el = document.getElementById('pushS'); if (!el) return;
+  if (!pushSupported()) { el.innerHTML = /iPhone|iPad/.test(navigator.userAgent) ? 'On iPhone, open the app from your <b>Home Screen</b> icon first (Safari → Share → Add to Home Screen), then turn reminders on there.' : 'This browser cannot get notifications.'; return; }
+  navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) {
+    el.innerHTML = s ? '<b>On</b> for this device.' : (Notification.permission === 'denied' ? 'Notifications are blocked for this app. Allow them in the device settings, then try again.' : 'Off on this device.');
+    var b = document.getElementById('pushBtns'); if (b) b.innerHTML = s ? '<button class="btn ghost sm" data-act="pushtest">Send a test</button><button class="btn ghost sm" data-act="pushoff">Turn off here</button>' : '<button class="btn" data-act="pushon">Turn on reminders</button>';
+  });
+}
+L.acts.pushon = function (el) {
+  if (!pushSupported()) return pushState();
+  el.disabled = true;
+  Notification.requestPermission().then(function (p) {
+    if (p !== 'granted') throw new Error('Notifications were not allowed');
+    return Promise.all([navigator.serviceWorker.ready, pushFn({ action: 'key' })]);
+  }).then(function (a) {
+    return a[0].pushManager.getSubscription().then(function (old) { return old || a[0].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(a[1].key) }); });
+  }).then(function (sub) {
+    var tz = 'Asia/Bangkok'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (x) { }
+    return pushFn({ action: 'subscribe', sub: sub.toJSON(), tz: tz });
+  }).then(function () { L.flash('Reminders on'); pushState(); }, function (e) { el.disabled = false; L.flash(/Function|fetch|404/i.test(String(e && e.message)) ? 'Reminder server is not set up yet' : String(e && e.message || e)); });
+};
+L.acts.pushoff = function () { navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) { if (!s) return; var ep = s.endpoint; return s.unsubscribe().then(function () { return pushFn({ action: 'unsubscribe', endpoint: ep }).catch(function () { }); }); }).then(function () { L.flash('Reminders off on this device'); pushState(); }); };
+L.acts.pushtest = function () { pushFn({ action: 'test' }).then(function (r) { L.flash(r && r.sent ? 'Test sent' : 'No device got it. Turn reminders on again.'); }, function (e) { L.flash(String(e && e.message || e)); }); };
+document.addEventListener('change', function (e) { var t = e.target; if (!t.dataset || !t.dataset.push) return; var p = pushCfg(); p[t.dataset.push] = t.type === 'checkbox' ? t.checked : (t.dataset.push === 'lead' ? +t.value : t.value); L.saveSettings({ push: p }); });
+function pushCard() {
+  var p = pushCfg(), ck = function (k) { return p[k] ? ' checked' : ''; };
+  var h = '<section class="card pushc"><div class="ch"><h3>Reminders</h3></div><p class="sm" id="pushS">Checking…</p><div class="row wrap mt" id="pushBtns"></div>';
+  h += '<div class="pushl"><label class="tick"><input type="checkbox" data-push="brief"' + ck('brief') + '><span>Morning brief: today\'s events and tasks due</span></label><input type="time" data-push="morning" value="' + esc(p.morning) + '" aria-label="Morning brief time"></div>';
+  h += '<div class="pushl"><label class="tick"><input type="checkbox" data-push="events"' + ck('events') + '><span>Events with a time</span></label><select data-push="lead" aria-label="How early">' + [5, 10, 15, 30, 60].map(function (m) { return '<option value="' + m + '"' + (+p.lead === m ? ' selected' : '') + '>' + m + ' min before</option>'; }).join('') + '</select></div>';
+  h += '<div class="pushl"><label class="tick"><input type="checkbox" data-push="classes"' + ck('classes') + '><span>Study classes, 10 min before</span></label></div>';
+  h += '<div class="pushl"><label class="tick"><input type="checkbox" data-push="habits"' + ck('habits') + '><span>Habits, at the time set on each habit</span></label><a class="more" href="#/plan/habits">Habits →</a></div>';
+  return h + '</section>';
+}
 SCREENS.settings = function () {
   var s = L.settings(), wo = widgetOrder();
-  var h = '<section class="card"><div class="ch"><h3>Dashboard widgets</h3></div><p class="mut sm">Show, hide and reorder.</p><div class="wlist">' + wo.map(function (w, i) { var name = (WIDGETS.filter(function (x) { return x[0] === w.k; })[0] || [])[1]; return '<div class="mrow"><label class="tick"><input type="checkbox" data-act="wtog" data-i="' + i + '"' + (w.on ? ' checked' : '') + '><span>' + esc(name) + '</span></label><span class="grow"></span><button class="btn ghost sm" data-act="wmv" data-i="' + i + '" data-d="-1"' + (i ? '' : ' disabled') + '>↑</button><button class="btn ghost sm" data-act="wmv" data-i="' + i + '" data-d="1"' + (i < wo.length - 1 ? '' : ' disabled') + '>↓</button></div>'; }).join('') + '</div></section>';
+  setTimeout(pushState, 0);
+  var h = pushCard() + '<section class="card"><div class="ch"><h3>Dashboard widgets</h3></div><p class="mut sm">Show, hide and reorder.</p><div class="wlist">' + wo.map(function (w, i) { var name = (WIDGETS.filter(function (x) { return x[0] === w.k; })[0] || [])[1]; return '<div class="mrow"><label class="tick"><input type="checkbox" data-act="wtog" data-i="' + i + '"' + (w.on ? ' checked' : '') + '><span>' + esc(name) + '</span></label><span class="grow"></span><button class="btn ghost sm" data-act="wmv" data-i="' + i + '" data-d="-1"' + (i ? '' : ' disabled') + '>↑</button><button class="btn ghost sm" data-act="wmv" data-i="' + i + '" data-d="1"' + (i < wo.length - 1 ? '' : ' disabled') + '>↓</button></div>'; }).join('') + '</div></section>';
   h += '<section class="card"><div class="ch"><h3>Currency</h3></div><p class="mut sm">Everything is totalled in VND. If you log something in USD or EUR, it is converted with these rates.</p><div class="grid2"><label class="fld"><span>1 USD = ? VND</span><input id="rUSD" inputmode="numeric" value="' + esc((s.rates || {}).USD || 25000) + '"></label><label class="fld"><span>1 EUR = ? VND</span><input id="rEUR" inputmode="numeric" value="' + esc((s.rates || {}).EUR || 27000) + '"></label></div><button class="btn ghost sm mt" data-act="rates">Save rates</button></section>';
   h += '<section class="card"><div class="ch"><h3>Backup & export</h3></div><p class="mut sm">Your data lives in your private Supabase database and a copy is kept on this device. Download a backup once a month anyway.</p><div class="row wrap"><button class="btn" data-act="bk">Download full backup (JSON)</button><label class="btn ghost">Restore from backup<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div>';
   h += '<div class="row wrap mt"><select id="csvC">' + Object.keys(C).filter(function (k) { return C[k].fields.length; }).map(function (k) { return '<option value="' + k + '">' + esc(C[k].label) + '</option>'; }).join('') + '</select><button class="btn ghost" data-act="csv">Export as CSV (Excel)</button></div></section>';
