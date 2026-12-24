@@ -17,8 +17,9 @@ async function vapid() {
   let { data } = await sb.from("push_config").select("*").eq("id", 1).maybeSingle();
   if (!data) {
     const k = webpush.generateVAPIDKeys();
-    await sb.from("push_config").upsert({ id: 1, public_key: k.publicKey, private_key: k.privateKey }, { onConflict: "id", ignoreDuplicates: true });
-    data = (await sb.from("push_config").select("*").eq("id", 1).single()).data;
+    const up = await sb.from("push_config").upsert({ id: 1, public_key: k.publicKey, private_key: k.privateKey }, { onConflict: "id", ignoreDuplicates: true });
+    data = (await sb.from("push_config").select("*").eq("id", 1).maybeSingle()).data;
+    if (!data) throw new Error("push_config not readable: " + (up.error ? up.error.message : "no row") + " (server key " + (SK ? "set" : "missing") + ", env: " + Object.keys(Deno.env.toObject()).filter((x) => x.indexOf("SUPABASE") === 0).join(",") + ")");
   }
   webpush.setVapidDetails(APP, data.public_key, data.private_key);
   return data.public_key as string;
