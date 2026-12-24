@@ -21,6 +21,8 @@ create table if not exists public.push_config (
 alter table public.push_subs enable row level security;
 alter table public.push_sent enable row level security;
 alter table public.push_config enable row level security;
+-- Newer Supabase projects do not grant new tables to the API roles automatically.
+grant select, insert, update, delete on public.push_subs, public.push_sent, public.push_config to service_role;
 
 -- Run the reminder check every minute.
 create extension if not exists pg_cron;
