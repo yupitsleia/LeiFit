@@ -237,6 +237,15 @@ C.dkb = { label: 'Design knowledge', one: 'Entry', title: 'title', views: ['coll
   sub: function (r) { return j([L.chip(r.cat), (r.tags || []).map(function (t) { return '#' + esc(t); }).join(' '), 'edited ' + L.fdate(String(r.updated || r.created || '').slice(0, 10))]) + docSnip(r.desc); }
 };
 
+/* ---------- Notes (24/12 Leia: a place for random notes that are not journal; kept, unlike Inbox notes) ---------- */
+C.jots = { label: 'Notes', one: 'Note', title: 'title', titleFn: function (r) { return r.title || 'Untitled'; }, views: ['list', 'gallery'], filters: ['tags'],
+  doc: { key: 'jots', body: 'body', home: { h: '#/notes', m: 'notes', name: 'Notes' }, bodyPh: 'Write anything…', titlePh: function () { return 'Untitled'; } },
+  open: function (r) { L.docOpen('jots', r.id); }, create: function (pre) { L.docNew('jots', pre); },
+  fields: [{ k: 'title', l: 'Title' }, { k: 'body', l: 'Note', t: 'long', hide: true }, { k: 'pinned', l: 'Pinned', t: 'check' }, { k: 'tags', l: 'Tags', t: 'tags' }],
+  sort: function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.updated || b.created).localeCompare(a.updated || a.created); },
+  sub: function (r) { return j([r.pinned ? '📌' : '', (r.tags || []).map(function (t) { return '#' + esc(t); }).join(' '), 'edited ' + L.fdate(String(r.updated || r.created || '').slice(0, 10))]) + docSnip(r.body); }
+};
+
 /* ---------- Finance ---------- */
 var INC = ['Primary Employment', 'Freelance', 'Side Hustle', 'Passive Income', 'Other Income'];
 var EXP = ['Housing', 'Food & Groceries', 'Transportation', 'Shopping', 'Health & Fitness', 'Beauty & Self-care', 'Entertainment', 'Education', 'Subscriptions', 'Family', 'Gifts', 'Travel', 'Work Tools', 'Debt repayment', 'Other'];
