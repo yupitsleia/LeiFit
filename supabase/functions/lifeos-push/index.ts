@@ -51,7 +51,8 @@ const mins = (t: string) => { const a = String(t || "").split(":"); return a.len
 async function rows(uid: string, coll: string, filter?: [string, string]) {
   let q = sb.from("docs").select("data").eq("user_id", uid).like("path", `data/users/${uid}/lifeos/${coll}/%`);
   if (filter) q = q.eq(filter[0], filter[1]);
-  const { data } = await q.limit(1000);
+  const { data, error } = await q.limit(1000);
+  if (error) throw new Error("read " + coll + ": " + error.message); // e.g. missing grant on docs: fail loudly, not silently
   return (data || []).map((r: any) => r.data || {});
 }
 
