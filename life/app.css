@@ -982,7 +982,7 @@ a.snapc:hover{background:var(--hover)}
 .tdcat{font-size:var(--fs-micro);border-radius:var(--r-pill);padding:2px 8px;background:var(--ivory);white-space:nowrap}.tdcat.k-work{background:var(--butter-tint)}.tdcat.k-home{background:var(--rose-tint)}.tdcat.k-personal{background:var(--sky-tint)}
 .tdag .qadd{margin-top:6px}
 .tdhabs{margin-bottom:14px}
-.tdhgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tdhgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-items:start}
 .tdhc{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--ht);border:1px solid var(--line);border-radius:var(--r);padding:12px 12px 6px;min-height:150px;cursor:pointer;font:inherit;color:var(--esp);overflow:hidden}
 .tdhc:hover{border-color:var(--sky-line)}.tdhc .hic{font-size:22px;line-height:1}
 .tdhc .hck{position:absolute;top:10px;right:10px;width:24px;height:24px;border-radius:50%;border:2px solid rgba(var(--esp-rgb),.25);background:var(--paper);display:grid;place-items:center;font-size:13px;font-weight:700}
@@ -1327,8 +1327,6 @@ a.snapc:hover{background:var(--hover)}
 .sttimer>.sttoday{align-self:flex-start}
 /* 26/12 Beauty: today's sessions, routine, products, phases */
 .bgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;margin-bottom:14px}.bgrid>.card{margin:0}
-.bbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 12px;min-height:32px}
-.bbar>a{font-weight:700;color:var(--esp)}
 .bask{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--butter-tint);border-color:var(--butter-line)}
 .bask>div:first-child{flex:1;min-width:240px}.bask p{margin:4px 0 0}
 .bempty p{margin:0}
@@ -1349,21 +1347,20 @@ a.snapc:hover{background:var(--hover)}
 .brow:last-child{border-bottom:0;padding-bottom:0}
 .brow>a{color:var(--ink);text-decoration:none;cursor:pointer}
 .brow:hover b{text-decoration:underline}
-.brow.off b,.brow.off em{color:var(--mut)}
 .bwhen{display:flex;gap:6px}
-.bphs{list-style:none;margin:0;padding:0}
-.bphs li{position:relative;display:flex;gap:14px;padding:0 0 20px}
-.bphs li:last-child{padding-bottom:0}
-.bphs li:not(:last-child)::before{content:'';position:absolute;left:11px;top:26px;bottom:2px;width:2px;background:var(--line)}
-.bphs li>i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid var(--line2);background:var(--paper);font-style:normal;font-size:12px;font-weight:700}
-.bphs li.cur>i{background:var(--cloudysky);border-color:var(--cloudysky)}
-.bphs li.past>i{background:var(--done-bg);border-color:var(--done-line);color:var(--done-ink)}
-.bphs li>div{flex:1;min-width:0}.bphs a{color:var(--ink);cursor:pointer}
-.bphs p{margin:4px 0 0;color:var(--esp2)}.bphs .btn{margin-top:12px}
-.btodo{display:grid;gap:10px;margin-top:10px}
+.bphotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-items:start}
+.bph{display:block;padding:0;border:0;background:none;font:inherit;text-align:left;color:var(--ink);cursor:pointer;min-width:0}
+.bph img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:var(--r-md);background:var(--ivory);margin-bottom:6px}
+.bph:hover b{text-decoration:underline}.bph b{display:block;font-size:var(--fs-small)}
+.bph small{display:block;font-size:var(--fs-small);color:var(--mut);overflow-wrap:anywhere}
+.bphadd{position:relative;display:grid;place-items:center;min-height:96px;border:1.5px dashed var(--line2);border-radius:var(--r-md);color:var(--mut);font-size:var(--fs-small);font-weight:600;cursor:pointer}
+.bph~.bphadd{aspect-ratio:3/4;align-self:start}
+.bphadd:hover{background:var(--hover);color:var(--esp)}.bphadd:focus-within{outline:2px solid var(--focus)}
+.bphbig{display:block;max-width:100%;max-height:52vh;margin:0 auto 14px;border-radius:var(--r-md)}
 @media (max-width:760px){
   .bgrid{grid-template-columns:minmax(0,1fr)}.bses.now{order:-1}
   .bask .btn{flex:1}
+  .bphotos{grid-template-columns:1fr 1fr}
   .brow{flex-wrap:wrap}.brow>a{flex-basis:60%}
 }
-.bnew{margin-bottom:12px}.bpho{max-width:480px}
+.bnew{margin-bottom:12px}

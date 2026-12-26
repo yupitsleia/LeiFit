@@ -1,11 +1,11 @@
-/* Beauty (26/12 Leia): morning/evening care routine, the products it uses, and progress phase by phase.
+/* Beauty (26/12 Leia): morning/evening care routine, the products it uses, and progress photos.
    The routine itself is data in her account, never in this file.
    Ticking is shared with Habits: a finished session ticks its linked habit (settings.bHab), and the other way round. */
 (function () {
 'use strict';
 var L = window.L, C = L.C, esc = L.esc;
 var SLOTS = ['Morning', 'Evening'], STATUS = ['To buy', 'Testing', 'In use', 'Finished'];
-var TEST_DAYS = 2, GAP_DAYS = 7, CHECK_DAYS = 28;
+var TEST_DAYS = 2, GAP_DAYS = 7;
 var byOrder = function (a, b) { return (a.order || 99) - (b.order || 99) || String(a.created || '').localeCompare(String(b.created || '')); };
 
 /* ---------- data ---------- */
@@ -16,7 +16,6 @@ C.bsteps = { label: 'Routine steps', one: 'Step', title: 'name', views: ['list']
     { k: 'part', l: 'For', t: 'select', o: ['Face', 'Body', 'Hair', 'Other'], def: 'Face' },
     { k: 'product', l: 'Product', t: 'ref', r: 'bprods' },
     { k: 'days', l: 'Days', t: 'multi', o: L.DOW, def: function () { return L.DOW.slice(); } },
-    { k: 'phases', l: 'Only in these phases', t: 'refs', r: 'bphases', noBack: true, help: 'none = always' },
     { k: 'treat', l: 'Treatment', t: 'check', cl: 'Pause it when my skin is irritated' },
     { k: 'shave', l: 'Shaving nights', t: 'select', o: ['Same as usual', 'Skip', 'Only then'], def: 'Same as usual' },
     { k: 'note', l: 'Note', t: 'long', rows: 2 },
@@ -36,27 +35,10 @@ C.bprods = { label: 'Products', one: 'Product', title: 'name', views: ['list'], 
   sort: byOrder,
   beforeSave: function (r) { stamp(r); }
 };
-C.bphases = { label: 'Phases', one: 'Phase', title: 'name', views: ['list'], quick: ['name', 'weeks', 'goal'],
-  fields: [
-    { k: 'name', l: 'Phase', req: true, ph: 'e.g. Weeks 1–2' },
-    { k: 'weeks', l: 'Length in weeks', t: 'num', help: 'empty = no end' },
-    { k: 'goal', l: 'What this phase is for', t: 'long', rows: 2 },
-    { k: 'todo', l: 'To do', t: 'checklist' },
-    { k: 'start', l: 'Started', t: 'date' },
-    { k: 'end', l: 'Finished', t: 'date' },
-    { k: 'order', l: 'Order', t: 'num' }
-  ],
-  sort: byOrder
-};
-C.bchecks = { label: 'Skin check-ins', one: 'Check-in', title: 'date', titleFn: function (r) { return L.fdate(r.date); }, views: ['list'], quick: ['date', 'skin', 'note'],
-  fields: [
-    { k: 'date', l: 'Date', t: 'date', def: L.today, req: true },
-    { k: 'skin', l: 'Skin feels', t: 'select', o: ['Calm', 'Dry or tight', 'Irritated'], def: 'Calm' },
-    { k: 'note', l: 'What changed', t: 'long', rows: 3 },
-    { k: 'photo', l: 'Face photo', t: 'image' },
-    { k: 'body', l: 'Body photos', t: 'check', cl: 'Taken today, kept in my phone only' }
-  ],
-  sort: function (a, b) { return String(b.date).localeCompare(a.date); }
+C.bphotos = { label: 'Progress photos', one: 'Photo', title: 'date', titleFn: function (r) { return L.fdate(r.date); }, views: ['gallery'], img: 'photo',
+  fields: [{ k: 'photo', l: 'Photo', t: 'image' }, { k: 'date', l: 'Date', t: 'date' }, { k: 'part', l: 'For', t: 'select', o: ['Face', 'Body'] }, { k: 'note', l: 'Note' }],
+  sort: function (a, b) { return String(a.date).localeCompare(b.date) || String(a.created).localeCompare(String(b.created)); },
+  open: function (r) { photoModal(r); }
 };
 C.blog = { label: 'Beauty log', one: 'Day', title: 'id', fields: [] };
 
@@ -67,19 +49,14 @@ function stamp(p) {
 }
 
 /* ---------- logic ---------- */
-function phases() { return L.all('bphases').sort(byOrder); }
-function curPhase() { return phases().filter(function (p) { return !p.end; })[0] || null; }
-function nextPhase(cur) { var ps = phases(), i = ps.indexOf(cur); return ps.slice(i + 1).filter(function (p) { return !p.end; })[0] || null; }
 function log(d) { return L.get('blog', d) || { id: d, done: {} }; }
 function dow(d) { return L.DOW[(L.parse(d).getDay() + 6) % 7]; }
 function irritated() { return L.settings().bIrr || ''; }
 function waiting(s) { var p = L.get('bprods', s.product); return !!p && p.status !== 'In use'; }
 function planned(slot, d) {
-  var cur = curPhase(), lg = log(d);
+  var lg = log(d);
   return L.all('bsteps').filter(function (s) {
     if (s.slot !== slot || (s.days || []).indexOf(dow(d)) < 0) return false;
-    var ph = (s.phases || []).filter(function (id) { return L.get('bphases', id); });
-    if (ph.length && (!cur || ph.indexOf(cur.id) < 0)) return false;
     if (s.treat && irritated()) return false;
     if (slot === 'Evening' && (lg.shave ? s.shave === 'Skip' : s.shave === 'Only then')) return false;
     return !(slot === 'Morning' && s.shave === 'Only then');
@@ -115,13 +92,12 @@ function linkHabits(times) {
   });
   L.saveSettings({ bHab: ids });
 }
-/* one-time set-up link, see importLink in views.js: ids inside the data link steps to products and phases */
+/* one-time set-up link, see importLink in views.js: ids inside the data link steps to products */
 L.beautyImport = function (b) {
   if (L.all('bsteps').length || L.all('bprods').length) return false;
-  ['bphases', 'bprods', 'bsteps'].forEach(function (c) {
+  ['bprods', 'bsteps'].forEach(function (c) {
     (Array.isArray(b[c]) ? b[c] : []).forEach(function (r, i) { if (r && r.name) L.save(c, Object.assign({ order: i + 1 }, c === 'bsteps' ? { days: L.DOW.slice(), shave: 'Same as usual' } : {}, r), true); });
   });
-  var p = curPhase(); if (p && !p.start) { p.start = L.today(); L.save('bphases', p, true); }
   linkHabits(b.times); return true;
 };
 
@@ -144,30 +120,12 @@ L.acts.bshave = function () {
 L.acts.birr = function () {
   var on = !irritated(), t = L.today();
   L.saveSettings({ bIrr: on ? t : '' });
-  if (on && !L.all('bchecks').some(function (x) { return x.date === t; })) L.save('bchecks', { date: t, skin: 'Irritated', note: '' }, true);
   L.render(); L.flash(on ? 'Treatments paused' : 'Treatments are back on');
 };
-L.acts.bnext = function () {
-  var cur = curPhase(), nx = cur && nextPhase(cur); if (!nx) return;
-  cur.end = L.today(); L.save('bphases', cur, true); nx.start = L.today(); L.save('bphases', nx, true);
-  L.render(); L.flash(nx.name + ' started');
-};
-L.acts.bwait = function () { var cur = curPhase(); if (!cur) return; cur.ask = L.addDays(L.today(), 7); L.save('bphases', cur, true); if (!irritated()) L.acts.birr(); };
 L.acts.bstat = function (el) { var p = L.get('bprods', el.dataset.id); if (!p) return; p.status = el.dataset.v; stamp(p); L.save('bprods', p); L.flash(p.name + ': ' + p.status.toLowerCase()); };
-L.acts.btodo = function (el) { var p = L.get('bphases', el.dataset.id), x = p && (p.todo || [])[+el.dataset.i]; if (!x) return; x.done = el.checked; L.save('bphases', p); };
 L.acts.bhab = function () { linkHabits(); L.render(); L.flash('Added to Habits'); };
 
 /* ---------- screens ---------- */
-function phaseWhen(p) {
-  if (p.end) return (p.start ? L.fdate(p.start) + ' – ' : 'Finished ') + L.fdate(p.end);
-  if (p.start) return +p.weeks ? L.fdate(p.start) + ' – ' + L.fdate(L.addDays(p.start, p.weeks * 7 - 1)) : 'Since ' + L.fdate(p.start);
-  return +p.weeks ? p.weeks + (+p.weeks === 1 ? ' week' : ' weeks') : '';
-}
-function phaseDue(p) { return p && p.start && +p.weeks && L.today() >= L.addDays(p.start, p.weeks * 7) && L.today() >= (p.ask || ''); }
-function lastCheck() { return L.all('bchecks').sort(C.bchecks.sort)[0] || null; }
-function checkDue() {
-  var c = lastCheck(), ps = phases()[0], from = c ? c.date : ps && ps.start; return from ? L.addDays(from, CHECK_DAYS) : '';
-}
 function prodName(s, p) { return p && p.name !== s.name ? '<em>' + esc(p.name) + '</em>' : ''; }
 function stepRow(s, slot, dn) {
   var p = L.get('bprods', s.product), on = !!dn[s.id];
@@ -186,32 +144,27 @@ function sessionCard(slot) {
   return h + '</section>';
 }
 function askCard() {
-  var irr = irritated(), cur = curPhase();
+  var irr = irritated();
   if (irr) return '<section class="card bask"><div><b>Treatments are paused since ' + L.fdate(irr) + '</b><p class="sm">Keep to cleansing, moisturiser and sunscreen until your skin is calm.' + (L.daysBetween(irr, L.today()) >= 7 ? ' It has been a week: time to see a dermatologist.' : '') + '</p></div><button class="btn" data-act="birr">My skin is calm again</button></section>';
-  var nx = cur && nextPhase(cur);
-  if (nx && phaseDue(cur)) return '<section class="card bask"><div><b>' + esc(cur.name) + ' is over. Any stinging, redness or itching?</b><p class="sm">Next: ' + esc(nx.name) + (nx.goal ? '. ' + esc(nx.goal) : '') + '</p></div><div class="row wrap"><button class="btn ghost" data-act="bwait">Yes, pause treatments</button><button class="btn" data-act="bnext">No, move on</button></div></section>';
-  var cd = checkDue();
-  if (cd && L.today() >= cd) return '<section class="card bask"><div><b>Time for a skin check-in</b><p class="sm">Same place and same light as last time.</p></div><button class="btn" data-act="new" data-c="bchecks">Check in</button></section>';
   return '';
 }
 function todayTab() {
   if (!L.all('bsteps').length) return '<div class="row wrap bempty"><p class="mut">Add the steps you do in the morning and evening. They will show here every day.</p><button class="btn" data-act="new" data-c="bsteps">+ Step</button></div>';
-  var cur = curPhase(), h = askCard();
-  h += '<div class="bbar">' + (cur ? '<a href="#/beauty/progress">' + esc(cur.name) + '</a><span class="mut sm">' + phaseWhen(cur) + '</span>' : '') + '<span class="grow"></span>' + (irritated() ? '' : '<button class="btn ghost sm" data-act="birr">My skin is irritated</button>') + '</div>';
+  var h = askCard();
+  if (!irritated()) h += '<div class="row end bnew"><button class="btn ghost sm" data-act="birr">My skin is irritated</button></div>';
   h += '<div class="bgrid">' + SLOTS.map(sessionCard).join('') + '</div>';
   if (!SLOTS.some(habit)) h += '<div class="row wrap"><p class="mut sm">Keep a streak and get reminders for both sessions.</p><button class="btn ghost sm" data-act="bhab">Add to Habits</button></div>';
   return h;
 }
 function dayText(ds) { ds = ds || []; return ds.length === 7 ? 'Every day' : L.DOW.filter(function (x) { return ds.indexOf(x) >= 0; }).join(', ') || 'No days yet'; }
 function routineTab() {
-  var cur = curPhase();
   return '<div class="bgrid">' + SLOTS.map(function (slot) {
     var ss = L.all('bsteps').filter(function (s) { return s.slot === slot; }).sort(byOrder);
     return '<section class="card"><div class="ch"><h3>' + slot + '</h3><button class="btn ghost sm" data-act="new" data-c="bsteps" data-preset="' + esc(JSON.stringify({ slot: slot, order: ss.length + 1 })) + '">+ Step</button></div>' +
       (ss.length ? ss.map(function (s) {
-        var p = L.get('bprods', s.product), ph = (s.phases || []).map(function (id) { return L.get('bphases', id); }).filter(Boolean), off = ph.length && ph.indexOf(cur) < 0;
-        var meta = [dayText(s.days)].concat(ph.map(function (x) { return x.name; })); if (s.shave === 'Only then') meta.push('Shaving nights only');
-        return '<a class="brow' + (off ? ' off' : '') + '" data-act="open" data-c="bsteps" data-id="' + esc(s.id) + '"><span><b>' + esc(s.name) + '</b>' + prodName(s, p) + '<small>' + esc((s.part ? s.part + ' · ' : '') + meta.join(' · ')) + '</small></span>' + (s.treat ? L.chip('Treatment', 'butter') : '') + '</a>';
+        var p = L.get('bprods', s.product);
+        var meta = [dayText(s.days)]; if (s.shave === 'Only then') meta.push('Shaving nights only');
+        return '<a class="brow" data-act="open" data-c="bsteps" data-id="' + esc(s.id) + '"><span><b>' + esc(s.name) + '</b>' + prodName(s, p) + '<small>' + esc((s.part ? s.part + ' · ' : '') + meta.join(' · ')) + '</small></span>' + (s.treat ? L.chip('Treatment', 'butter') : '') + '</a>';
       }).join('') : '<p class="mut sm">No steps yet.</p>') + '</section>';
   }).join('') + '</div>';
 }
@@ -238,24 +191,30 @@ function productsTab() {
   }).join('');
 }
 function progressTab() {
-  var ps = phases(), cur = curPhase(), nx = cur && nextPhase(cur), irr = irritated();
-  var h = '<section class="card"><div class="ch"><h3>Phases</h3><button class="btn ghost sm" data-act="new" data-c="bphases" data-preset="' + esc(JSON.stringify({ order: ps.length + 1 })) + '">+ Phase</button></div>';
-  h += ps.length ? '<ol class="bphs">' + ps.map(function (p) {
-    var st = p.end ? 'past' : p === cur ? 'cur' : '';
-    var x = '<li class="' + st + '"><i aria-hidden="true">' + (p.end ? '✓' : '') + '</i><div><a data-act="open" data-c="bphases" data-id="' + esc(p.id) + '"><b>' + esc(p.name) + '</b></a> <span class="mut sm">' + (p === cur ? 'Now · ' : '') + phaseWhen(p) + '</span>';
-    if (p.goal) x += '<p>' + esc(p.goal) + '</p>';
-    if (p === cur && (p.todo || []).length) x += '<div class="btodo">' + p.todo.map(function (t, i) { return '<label class="tick"><input type="checkbox" data-act="btodo" data-id="' + esc(p.id) + '" data-i="' + i + '"' + (t.done ? ' checked' : '') + '><span>' + esc(t.t) + '</span></label>'; }).join('') + '</div>';
-    if (p === cur && nx) x += irr ? '<p class="mut sm">On hold until your skin is calm.</p>' : '<button class="btn ghost sm" data-act="bnext">Start ' + esc(nx.name) + '</button>';
-    return x + '</div></li>';
-  }).join('') + '</ol>' : '<p class="mut sm">Split the plan into phases, like the first two weeks and what comes after.</p>';
-  h += '</section>';
-  var cs = L.all('bchecks').sort(C.bchecks.sort), ph = cs.filter(function (c) { return c.photo; }), cd = checkDue();
-  if (ph.length >= 2) h += '<section class="card"><div class="ch"><h3>First and latest</h3></div><div class="ba bpho">' + [ph[ph.length - 1], ph[0]].map(function (c) { return '<figure><img data-img="' + esc(c.photo) + '" alt="Face photo"><figcaption>' + L.fdate(c.date) + '</figcaption></figure>'; }).join('') + '</div></section>';
-  h += '<section class="card"><div class="ch"><h3>Skin check-ins</h3><button class="btn" data-act="new" data-c="bchecks">+ Check-in</button></div>' + (cd ? '<p class="mut sm">Next one: ' + L.fdate(cd) + '</p>' : '');
-  h += cs.map(function (c) {
-    return '<div class="brow"><a data-act="open" data-c="bchecks" data-id="' + esc(c.id) + '"><b>' + L.fdate(c.date) + '</b>' + (c.note ? '<em>' + esc(c.note) + '</em>' : '') + (c.body ? '<small>Body photos taken</small>' : '') + '</a>' + L.chip(c.skin, { Calm: 'ok', Irritated: 'warm' }[c.skin] || 'butter') + '</div>';
+  var ps = L.all('bphotos').sort(C.bphotos.sort);
+  return ['Face', 'Body'].map(function (part) {
+    var rs = ps.filter(function (p) { return (p.part || 'Face') === part; });
+    return '<section class="card"><div class="ch"><h3>' + part + '</h3></div><div class="bphotos">' + rs.map(function (p) {
+      return '<button type="button" class="bph" data-act="open" data-c="bphotos" data-id="' + esc(p.id) + '"><img data-img="' + esc(p.photo) + '" alt="' + part + ' on ' + L.fdate(p.date) + '"><b>' + L.fdate(p.date) + '</b>' + (p.note ? '<small>' + esc(p.note) + '</small>' : '') + '</button>';
+    }).join('') + '<label class="bphadd"><input type="file" accept="image/*" multiple class="vh" data-bphoto="' + part + '"><span>+ Add photos</span></label></div></section>';
   }).join('');
-  return h + '</section>';
+}
+document.addEventListener('change', function (e) {
+  var part = e.target.dataset && e.target.dataset.bphoto; if (!part) return;
+  var fs = Array.prototype.slice.call(e.target.files), n = 0, chain = Promise.resolve();
+  if (!fs.length) return; L.flash('Adding…');
+  fs.forEach(function (f) { chain = chain.then(function () { return L.shrink(f, 1200, 0.78).then(function (d) { L.save('bphotos', { photo: L.saveImg(d), date: L.today(), part: part, note: '' }, true); n++; }).catch(function () {}); }); });
+  chain.then(function () { L.render(); L.flash(n < fs.length ? (fs.length - n) + ' could not be read' : n === 1 ? 'Photo added' : n + ' photos added'); });
+});
+function photoModal(r) {
+  var f = C.bphotos.fields, fld = function (x) { return '<label class="fld' + (x.k === 'note' ? ' wide' : '') + '"><span>' + x.l + '</span>' + L.inputFor(x, r[x.k], r) + '</label>'; };
+  var m = L.modal('<img class="bphbig" data-img="' + esc(r.photo) + '" alt="' + esc(r.part) + ' on ' + L.fdate(r.date) + '"><form class="frm">' + f.slice(1).map(fld).join('') + '</form><div class="row end mt"><button class="btn ghost danger" data-del>Delete</button><span class="grow"></span><button class="btn ghost" data-x>Cancel</button><button class="btn" data-ok>Save</button></div>');
+  var q = function (s) { return m.el.querySelector(s); };
+  q('[data-x]').onclick = m.close;
+  q('[data-ok]').onclick = function () { f.slice(1).forEach(function (x) { var v = L.readInput(x, q('#f_' + x.k)); if (v || x.k === 'note') r[x.k] = v; }); m.close(); L.save('bphotos', r); };
+  q('form').onsubmit = function (e) { e.preventDefault(); q('[data-ok]').click(); };
+  // the picture itself is removed from the cloud too, not only its entry
+  q('[data-del]').onclick = function () { L.confirm('Delete this photo?', function () { m.close(); if (String(r.photo).indexOf('img:') === 0) L.del('_img', r.photo.slice(4), true); L.del('bphotos', r.id); L.flash('Deleted'); }); };
 }
 L.SCREENS.beauty = function (tab) { return ({ routine: routineTab, products: productsTab, progress: progressTab }[tab] || todayTab)(); };
 })();
