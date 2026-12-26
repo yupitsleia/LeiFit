@@ -14,7 +14,7 @@ var MODS = [
   { id: 'kb', name: 'Knowledge Hub', ic: '❖' },
   { id: 'admin', name: 'Life Admin', ic: '⌘', tabs: [['upcoming', 'Upcoming'], ['subs', 'Bills & subscriptions'], ['adocs', 'Documents'], ['dates', 'Important dates'], ['pinfo', 'Personal info']] },
   { id: 'hobby', name: 'Hobbies & Lifestyle', ic: '✿', tabs: [['reading', 'Reading'], ['events', 'Workshops & events'], ['hobbies', 'Hobbies']] },
-  { id: 'study', name: 'Study & Learning', ic: '✐', tabs: [['tt', 'Timetable'], ['subjects', 'Subjects']] },
+  { id: 'study', name: 'Focus', ic: '◎', tabs: [['tt', 'Focus'], ['subjects', 'Areas']] },
   { id: 'travel', name: 'Travel', ic: '✈', tabs: [['trips', 'Trips'], ['wish', 'Wishlist']] },
   { id: 'journal', name: 'Journal', ic: '❧', tabs: [['write', 'Today'], ['archive', 'Archive'], ['reflect', 'Reflections']] },
   { id: 'notes', name: 'Notes', ic: '▤' },
@@ -318,7 +318,7 @@ var SCREENS = {};
 /* 2026-12-20 slimmed (Leia): one path per day. Month priorities live in the hero. */
 /* 2026-12-21 design council (Leia): Next move merged into Today, garden moved to the week card, order Today → Week → Progress → Money. */
 /* 21/12 bento overview (Leia's Instagram reference: today list, ring, check-in, habit dots, life-balance wheel, feel words). Layout copied, not colours. */
-var WIDGETS = [['checkin', 'Daily check-in'], ['wheel', 'Life balance'], ['top3', 'This week: goals + flowers'], ['feels', 'How 2027 feels'], ['review', 'Weekly review reminder'], ['board', 'My progress: this month vs last'], ['learning', 'Learning progress'], ['snapshot', 'Reading & coming up'], ['vision', 'Vision board'], ['goals', 'Active goals'], ['projects', 'Project overview']];
+var WIDGETS = [['checkin', 'Daily check-in'], ['wheel', 'Life balance'], ['top3', 'This week: goals + flowers'], ['feels', 'How 2027 feels'], ['review', 'Weekly review reminder'], ['board', 'My progress: this month vs last'], ['learning', 'Focus this week'], ['snapshot', 'Reading & coming up'], ['vision', 'Vision board'], ['goals', 'Active goals'], ['projects', 'Project overview']];
 var WID_OFF = { goals: 1, projects: 1 };
 L.WIDGETS = WIDGETS;
 function widgetOrder() { var s = L.settings().widgets; var all = WIDGETS.map(function (w) { return w[0]; }); if (!s || !L.settings().dashV4) return all.map(function (k) { return { k: k, on: !WID_OFF[k] }; }); var seen = {}; var out = s.filter(function (x) { if (all.indexOf(x.k) < 0 || seen[x.k]) return false; seen[x.k] = 1; return true; }); all.forEach(function (k, i) { if (!seen[k]) out.splice(Math.min(i, out.length), 0, { k: k, on: !WID_OFF[k] }); }); return out; }
@@ -648,7 +648,7 @@ WID.board = function () {
   tiles.push({ n: 'Tasks', h: '#/plan/tasks', v: tcount(w1), p: tcount(w0), fn: tcount, up: true, s: 'tasks finished' });
   // 24/12 Leia: Journal tile replaced by Learning (study minutes logged)
   var lc = function (w) { return L.sum(L.all('studylog').filter(function (x) { return inW(x.date, w); }), function (x) { return +x.mins || 0; }); };
-  if (L.all('subjects').length) tiles.push({ n: 'Learning', h: '#/study/tt', v: lc(w1), p: lc(w0), fn: lc, up: true, f: stDur, s: 'time studied' });
+  if (L.all('subjects').length) tiles.push({ n: 'Focus', h: '#/study/tt', v: lc(w1), p: lc(w0), fn: lc, up: true, f: stDur, s: 'focus time' });
   var lastW = function (w) { var m = L.all('measure').filter(function (x) { return inW(x.date, w) && x.w; }).sort(function (a, b) { return String(b.date).localeCompare(a.date); })[0]; return m ? +m.w : null; };
   var wv = lastW(w1), wp = lastW(w0);
   if (wv != null || wp != null) { var bg = L.all('bodygoal')[0], tgt = bg && bg.w ? +bg.w : null; tiles.push({ n: 'Health', h: '#/health', v: wv, p: wp, fn: lastW, free: true, up: tgt == null || tgt >= (wv || wp), f: function (v) { return Math.round(v * 10) / 10 + ' kg'; }, s: 'weight' + (tgt ? ' · goal ' + tgt + ' kg' : '') }); }
@@ -841,11 +841,11 @@ WID.progress = function () {
 WID.learning = function () {
   var subs = L.all('subjects').sort(C.subjects.sort); if (!subs.length) return '';
   var mon = L.monday(), sun = L.addDays(mon, 6), t = stTimer();
-  var h = '<section class="card lrn"><div class="ch"><h3>Learning progress</h3><a href="#/study/subjects" class="more">Study →</a></div>';
-  if (t) h += '<a class="lrnnow" href="#/study/tt">Studying ' + stName(stSubj(t.s)) + ' · <b class="stclock" data-t="' + esc(t.t) + '">' + stClock(t.t) + '</b></a>';
+  var h = '<section class="card lrn"><div class="ch"><h3>Focus this week</h3><a href="#/study/tt" class="more">Focus →</a></div>';
+  if (t && !t.done) h += '<a class="lrnnow" href="#/study/tt">' + (t.brk ? 'On a break' : 'Focusing on ' + stName(stSubj(t.s))) + ' · <b class="stclock" data-t="' + esc(t.t) + '"' + stCdAttr(t) + '>' + stShow(t) + '</b></a>';
   h += subs.map(function (s) {
     var ms = L.all('smods').filter(function (x) { return x.subject === s.id; }), dn = ms.filter(function (x) { return x.done; }).length, p = ms.length ? Math.round(dn / ms.length * 100) : 0, wk = stMins(s.id, mon, sun);
-    return '<a class="lrnrow" href="#/study/subjects" style="--stc:' + L.hc(s.color).sw + '"><span class="lrnn">' + stName(s) + '</span><span class="lrnbar"><i style="width:' + p + '%"></i></span><span class="lrnp">' + (ms.length ? dn + '/' + ms.length + ' modules' : 'No modules') + '</span><span class="lrnt">' + (wk ? stDur(wk) + ' this week' : 'Not this week') + '</span></a>';
+    return '<a class="lrnrow" href="#/study/subjects" style="--stc:' + L.hc(s.color).sw + '"><span class="lrnn">' + stName(s) + '</span><span class="lrnbar"><i style="width:' + p + '%"></i></span><span class="lrnp">' + (ms.length ? dn + '/' + ms.length + ' ' + stUnit(s) + 's' : '') + '</span><span class="lrnt">' + (wk ? stDur(wk) + ' this week' : 'Not this week') + '</span></a>';
   }).join('');
   return h + '</section>';
 };
@@ -1989,22 +1989,45 @@ function stMin(t) { var a = String(t || '0:0').split(':'); return (+a[0] || 0) *
 function stRange(x) { var st = x.start; if (!st && x.from) { var d = new Date(x.from); if (!isNaN(d)) st = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); } if (!st || !/^\d{1,2}:\d{2}/.test(st)) return ''; var p = st.split(':'), a = (+p[0]) * 60 + (+p[1]), b = (a + Math.round(+x.mins || 0)) % 1440; var f = function (n) { return ('0' + Math.floor(n / 60)).slice(-2) + ':' + ('0' + n % 60).slice(-2); }; return f(a) + '–' + f(b); }
 function stWhen(x) { var r = stRange(x); return L.fdate(x.date) + (r ? ' · ' + r : '') + ' · ' + stDur(x.mins); }
 function stDur(m) { m = Math.round(m || 0); var h = Math.floor(m / 60), r = m % 60; return h ? h + 'h' + (r ? ' ' + r + 'm' : '') : r + 'm'; }
-function stSubj(id) { return L.get('subjects', id) || { name: 'Study', color: 'Sky' }; }
+function stSubj(id) { return L.get('subjects', id) || { name: 'Focus', color: 'Sky' }; }
+/* 26/12 Leia: Study → Focus (work, study, personal). Areas of type Study keep "modules"; others call them "steps" */
+function stKind(s) { return (s && s.kind) || 'Study'; }
+function stUnit(s) { return stKind(s) === 'Study' ? 'module' : 'step'; }
+function stToday() { var d = L.today(); return L.sum(L.all('studylog').filter(function (x) { return x.date === d; }), function (x) { return +x.mins || 0; }); }
+/* Pomodoro: stimer = { s, t, p: focus mins } while focusing; after the round it becomes { s, brk: true, t: break start, b: break mins, n: rounds done } */
+function stLeft(t) { var len = (t.brk ? t.b : t.p) * 60; return len - Math.floor((Date.now() - new Date(t.t).getTime()) / 1000); }
+function stMMSS(sec) { sec = Math.max(0, sec); return Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2); }
+function stCdAttr(t) { return (t.p || t.brk) ? ' data-cd="1"' : ''; }
+function stShow(t) { return (t.p || t.brk) ? stMMSS(stLeft(t)) : stClock(t.t); }
+function stHM(iso) { var d = new Date(iso); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function stSave(t, m) { var dup = L.all('studylog').some(function (x) { return x.from === t.t; }); if (dup) return false; L.save('studylog', { subject: t.s, date: L.today(), start: stHM(t.t), mins: m, from: t.t, id: 'st-' + String(t.t).replace(/[^0-9]/g, '') }, true); return true; }
+function stPing(title, body) { try { if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(function (r) { r.showNotification(title, { body: body, icon: 'icon-192.png', tag: 'focus' }); }); } catch (e) {} }
+/* called every second: ends a Pomodoro round or break even if the app was closed meanwhile */
+function stTick() {
+  var t = stTimer(); if (!t || (!t.p && !t.brk) || stLeft(t) > 0) return false;
+  if (t.brk) { L.saveSettings({ stimer: { s: t.s, done: true, n: t.n } }); stPing('Break is over', 'Ready for the next round?'); return true; }
+  var n = (t.n || 0) + 1, b = n % 4 ? 5 : 15, end = new Date(new Date(t.t).getTime() + t.p * 60000).toISOString();
+  stSave(t, t.p); L.saveSettings({ stimer: { s: t.s, brk: true, t: end, b: b, n: n } });
+  stPing('Round ' + n + ' done', t.p + ' min saved. Take ' + b + ' min off.'); L.flash(t.p + 'm saved · break ' + b + 'm'); return true;
+}
 function stName(s) { return (s.icon ? s.icon + ' ' : '') + esc(s.name); }
 function stMins(id, from, to) { return L.sum(L.all('studylog').filter(function (x) { return x.subject === id && (!from || x.date >= from) && (!to || x.date <= to); }), function (x) { return +x.mins || 0; }); }
 function stClock(t) { var s = Math.max(0, Math.floor((Date.now() - new Date(t).getTime()) / 1000)); return Math.floor(s / 3600) + ':' + ('0' + Math.floor(s / 60) % 60).slice(-2) + ':' + ('0' + s % 60).slice(-2); }
-function stTimer() { var t = L.settings().stimer; return t && t.s && t.t ? t : null; }
+function stTimer() { var t = L.settings().stimer; return t && t.s && (t.t || t.done) ? t : null; }
 function stTimerCard(subs) {
-  var t = stTimer();
-  if (t) { var s = stSubj(t.s);
-    return '<section class="card sttimer on" style="--stc:' + L.hc(s.color).sw + '"><div><small>Studying now</small><h3>' + stName(s) + '</h3></div><b class="stclock" data-t="' + esc(t.t) + '">' + stClock(t.t) + '</b><button class="btn" data-act="ststop">Stop & save</button><button class="btn ghost sm" data-act="stcancel">Discard</button></section>'; }
-  if (!subs.length) return '<section class="card sttimer"><div><h3>Add your first subject</h3><p class="mut sm">Subjects hold your timetable, study time and modules.</p></div><button class="btn" data-act="new" data-c="subjects">+ Subject</button></section>';
-  return '<section class="card sttimer"><div><small>Start studying</small><div class="stpick">' + subs.map(function (s) { return '<button class="stgo" data-act="ststart" data-id="' + esc(s.id) + '" style="--stc:' + L.hc(s.color).sw + '"><i></i>' + stName(s) + '</button>'; }).join('') + '</div></div><button class="btn ghost sm" data-act="new" data-c="studylog">+ Log time</button></section>';
+  var t = stTimer(), td = stToday(), tdl = td ? '<span class="sttoday">Today ' + stDur(td) + '</span>' : '';
+  if (t) { var s = stSubj(t.s), st = ' style="--stc:' + L.hc(s.color).sw + '"';
+    if (t.done) return '<section class="card sttimer on"' + st + '><div><small>Break is over · ' + t.n + ' round' + (t.n > 1 ? 's' : '') + ' done</small><h3>' + stName(s) + '</h3></div>' + tdl + '<button class="btn" data-act="stnext">Next round</button><button class="btn ghost sm" data-act="stcancel">Finish</button></section>';
+    if (t.brk) return '<section class="card sttimer on brk"' + st + '><div><small>Break · round ' + t.n + ' saved</small><h3>' + stName(s) + '</h3></div><b class="stclock" data-t="' + esc(t.t) + '" data-cd="1">' + stShow(t) + '</b><button class="btn" data-act="stnext">Skip break</button><button class="btn ghost sm" data-act="stcancel">Finish</button></section>';
+    return '<section class="card sttimer on"' + st + '><div><small>' + (t.p ? 'Focus round ' + ((t.n || 0) + 1) + ' · ' + t.p + ' min' : 'Focusing now') + '</small><h3>' + stName(s) + '</h3></div><b class="stclock" data-t="' + esc(t.t) + '"' + stCdAttr(t) + '>' + stShow(t) + '</b><button class="btn" data-act="ststop">Stop & save</button><button class="btn ghost sm" data-act="stcancel">Discard</button></section>'; }
+  if (!subs.length) return '<section class="card sttimer"><div><h3>Add your first focus area</h3><p class="mut sm">A project, a job or a subject. Then time your focus on it.</p></div><button class="btn" data-act="new" data-c="subjects">+ Area</button></section>';
+  var md = L.settings().stmode === 'pomo' ? 'pomo' : 'free';
+  return '<section class="card sttimer"><div><div class="seg sm stmode" role="group" aria-label="Timer mode"><button class="' + (md === 'free' ? 'on' : '') + '" data-act="stmode" data-m="free">Open timer</button><button class="' + (md === 'pomo' ? 'on' : '') + '" data-act="stmode" data-m="pomo" title="25 min focus, 5 min break, 15 min after every 4th round">Pomodoro 25/5</button></div><div class="stpick">' + subs.map(function (s) { return '<button class="stgo" data-act="ststart" data-id="' + esc(s.id) + '" style="--stc:' + L.hc(s.color).sw + '"><i></i>' + stName(s) + '</button>'; }).join('') + '</div></div>' + tdl + '<button class="btn ghost sm" data-act="new" data-c="studylog">+ Log time</button></section>';
 }
 function stWeek(subs) {
   var mon = L.monday(), sun = L.addDays(mon, 6), rows = subs.map(function (s) { return [s, stMins(s.id, mon, sun)]; }), mx = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([60]));
   if (!subs.length) return '';
-  return '<section class="card stwk"><div class="ch"><h3>Study time this week</h3></div>' + rows.map(function (r) { var op = L.vs.stOpen === r[0].id, ss = L.all('studylog').filter(function (x) { return x.subject === r[0].id && x.date >= mon && x.date <= sun; }).sort(C.studylog.sort);
+  return '<section class="card stwk"><div class="ch"><h3>Focus time this week</h3></div>' + rows.map(function (r) { var op = L.vs.stOpen === r[0].id, ss = L.all('studylog').filter(function (x) { return x.subject === r[0].id && x.date >= mon && x.date <= sun; }).sort(C.studylog.sort);
     return '<div class="stbar' + (op ? ' open' : '') + '" data-act="stexp" data-id="' + esc(r[0].id) + '" role="button" aria-expanded="' + op + '"><span>' + stName(r[0]) + '</span><div class="sttrack"><i style="width:' + Math.round(r[1] / mx * 100) + '%;background:' + L.hc(r[0].color).sw + '"></i></div><b>' + (r[1] ? stDur(r[1]) : '–') + '</b><em class="stchev">›</em></div>' +
       (op ? '<div class="stsess">' + (ss.length ? ss.map(function (x) { return '<div class="stses"><a data-act="open" data-c="studylog" data-id="' + esc(x.id) + '">' + stWhen(x) + (x.note ? ' · ' + esc(x.note) : '') + '</a><button class="btn ghost sm" data-act="open" data-c="studylog" data-id="' + esc(x.id) + '">Edit</button><button class="t3x" data-act="stdel" data-id="' + esc(x.id) + '" title="Delete" aria-label="Delete session">×</button></div>'; }).join('') : '<p class="mut sm">No sessions this week.</p>') + '</div>' : ''); }).join('') + '</section>';
 }
@@ -2028,25 +2051,33 @@ function stSubjCard(s) {
   var ms = L.all('smods').filter(function (x) { return x.subject === s.id; }).sort(C.smods.sort), dn = ms.filter(function (x) { return x.done; }).length, mon = L.monday();
   var wk = stMins(s.id, mon, L.addDays(mon, 6)), tot = stMins(s.id);
   var h = '<section class="card stsub" style="--stc:' + L.hc(s.color).sw + '"><div class="ch"><h3>' + stName(s) + '</h3><button class="btn ghost sm" data-act="open" data-c="subjects" data-id="' + esc(s.id) + '">Edit</button></div>';
-  h += '<p class="mut sm">' + (tot ? stDur(wk) + ' this week · ' + stDur(tot) + ' in total' : 'No study time yet') + '</p>';
+  h += '<p class="mut sm">' + (tot ? stDur(wk) + ' this week · ' + stDur(tot) + ' in total' : 'No focus time yet') + '</p>';
   if (ms.length) h += '<div class="stprog">' + L.bar(Math.round(dn / ms.length * 100)) + '</div>';
   h += '<ul class="stmods">' + ms.map(function (x) { return '<li class="' + (x.done ? 'done' : '') + '"><input type="checkbox" data-act="smtick" data-id="' + esc(x.id) + '"' + (x.done ? ' checked' : '') + ' aria-label="Done"><span data-act="open" data-c="smods" data-id="' + esc(x.id) + '">' + esc(x.name) + '</span></li>'; }).join('') + '</ul>';
-  h += '<input class="qin smadd" data-sub="' + esc(s.id) + '" placeholder="+ Add a module" aria-label="Add a module">';
+  h += '<input class="qin smadd" data-sub="' + esc(s.id) + '" placeholder="+ Add a ' + stUnit(s) + '" aria-label="Add a ' + stUnit(s) + '">';
   return h + '</section>';
 }
+function fcMig() { /* 26/12: areas made before Focus get a type; work-like names become Work */
+  if (L.settings().focusMig) return;
+  L.all('subjects').forEach(function (x) { if (!x.kind) { x.kind = /freelanc|work|client|job|project|dự án|việc/i.test(x.name || '') ? 'Work' : 'Study'; L.save('subjects', x); } });
+  L.saveSettings({ focusMig: true });
+}
 SCREENS.study = function (tab) {
-  stMig();
+  stMig(); fcMig();
   var subs = L.all('subjects').sort(C.subjects.sort);
   if (tab === 'subjects') {
-    var h = '<div class="row end mb"><button class="btn" data-act="new" data-c="subjects">+ Subject</button></div>';
+    var h = '<div class="row end mb"><button class="btn" data-act="new" data-c="subjects">+ Area</button></div>';
     h += subs.length ? '<div class="stsubs">' + subs.map(stSubjCard).join('') + '</div>' : '';
     var lg = L.all('studylog').sort(C.studylog.sort).slice(0, 12);
     if (lg.length) h += '<section class="card mt"><div class="ch"><h3>Recent sessions</h3><button class="btn ghost sm" data-act="new" data-c="studylog">+ Log time</button></div>' + lg.map(function (x) { var s = stSubj(x.subject); return '<div class="mrow stses"><span class="stdot" style="background:' + L.hc(s.color).sw + '"></span><a data-act="open" data-c="studylog" data-id="' + esc(x.id) + '">' + stName(s) + (x.note ? ' <span class="mut sm">· ' + esc(x.note) + '</span>' : '') + '</a><span class="sub">' + stWhen(x) + '</span><button class="btn ghost sm" data-act="open" data-c="studylog" data-id="' + esc(x.id) + '">Edit</button><button class="t3x" data-act="stdel" data-id="' + esc(x.id) + '" title="Delete" aria-label="Delete session">×</button></div>'; }).join('') + '</section>';
     return h;
   }
   var slots = L.all('slots').sort(C.slots.sort);
-  var g = stTimerCard(subs) + '<section class="card ttcard"><div class="ch"><h3>Timetable</h3>' + (subs.length ? '<button class="btn" data-act="new" data-c="slots">+ Class</button>' : '') + '</div>' + (slots.length ? '' : '<p class="mut sm ttempty">' + (subs.length ? 'Click a day to add a class.' : 'Add a subject first, then put its classes here.') + '</p>') + stGrid(slots) + '</section>';
-  return g + stWeek(subs);
+  var hasStudy = subs.some(function (s) { return stKind(s) === 'Study'; });
+  var g = stTimerCard(subs) + stWeek(subs);
+  if (slots.length) g += '<section class="card ttcard"><div class="ch"><h3>Timetable</h3><button class="btn ghost sm" data-act="new" data-c="slots">+ Class</button></div>' + stGrid(slots) + '</section>';
+  else if (hasStudy) g += '<div class="row end"><button class="btn ghost sm" data-act="new" data-c="slots">+ Class timetable</button></div>';
+  return g;
 };
 L.acts.ttadd = function (el, e) {
   if (e.target !== el || !L.all('subjects').length) return;
@@ -2055,12 +2086,14 @@ L.acts.ttadd = function (el, e) {
 };
 L.acts.stexp = function (el) { L.vs.stOpen = L.vs.stOpen === el.dataset.id ? '' : el.dataset.id; L.render(); };
 L.acts.stdel = function (el, e) { e.stopPropagation(); var r = L.get('studylog', el.dataset.id); if (!r) return; L.confirm('Delete this ' + stDur(r.mins) + ' session?', function () { L.del('studylog', r.id); L.flash('Deleted'); }); };
-L.acts.ststart = function (el) { L.saveSettings({ stimer: { s: el.dataset.id, t: new Date().toISOString() } }); L.render(); };
+L.acts.ststart = function (el) { var t = { s: el.dataset.id, t: new Date().toISOString() }; if (L.settings().stmode === 'pomo') t.p = 25; L.saveSettings({ stimer: t }); L.render(); };
+L.acts.stmode = function (el) { L.saveSettings({ stmode: el.dataset.m }); L.render(); };
+L.acts.stnext = function () { var t = stTimer(); if (!t) return; L.saveSettings({ stimer: { s: t.s, t: new Date().toISOString(), p: 25, n: t.n || 0 } }); L.render(); };
 L.acts.stcancel = function () { L.saveSettings({ stimer: null }); L.render(); };
-L.acts.ststop = function () { var t = stTimer(); if (!t) return; var m = Math.max(1, Math.round((Date.now() - new Date(t.t).getTime()) / 60000)); L.saveSettings({ stimer: null }); /* 26/12: one session per timer start, even if Stop is pressed twice or on two devices */ var dup = L.all('studylog').some(function (x) { return x.from === t.t; }); if (dup) { L.render(); return; } var sd = new Date(t.t); L.save('studylog', { subject: t.s, date: L.today(), start: ('0' + sd.getHours()).slice(-2) + ':' + ('0' + sd.getMinutes()).slice(-2), mins: m, from: t.t, id: 'st-' + String(t.t).replace(/[^0-9]/g, '') }, true); L.flash(stDur(m) + ' saved'); L.render(); };
+L.acts.ststop = function () { var t = stTimer(); if (!t || !t.t || t.brk) return; var m = Math.max(1, Math.round((Date.now() - new Date(t.t).getTime()) / 60000)); if (t.p) m = Math.min(m, t.p); L.saveSettings({ stimer: null }); /* 26/12: one session per timer start, even if Stop is pressed twice or on two devices */ if (stSave(t, m)) L.flash(stDur(m) + ' saved'); L.render(); };
 L.acts.smtick = function (el, e) { e.stopPropagation(); var r = L.get('smods', el.dataset.id); if (r) { r.done = el.checked; L.save('smods', r); } };
 document.addEventListener('keydown', function (e) { var t = e.target; if (e.key !== 'Enter' || !t.classList || !t.classList.contains('smadd') || !t.value.trim()) return; L.save('smods', { name: t.value.trim(), subject: t.dataset.sub }); var n = document.querySelector('.smadd[data-sub="' + t.dataset.sub + '"]'); if (n) n.focus(); });
-setInterval(function () { var c = document.querySelectorAll('.stclock'); for (var i = 0; i < c.length; i++) c[i].textContent = stClock(c[i].dataset.t); }, 1000);
+setInterval(function () { if (stTick()) { if (L.render) L.render(); return; } var t = stTimer(), c = document.querySelectorAll('.stclock'); for (var i = 0; i < c.length; i++) c[i].textContent = c[i].dataset.cd && t ? stShow(t) : stClock(c[i].dataset.t); }, 1000);
 
 /* ===== Travel ===== */
 SCREENS.travel = function (tab) {

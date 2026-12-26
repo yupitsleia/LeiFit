@@ -1319,3 +1319,8 @@ a.snapc:hover{background:var(--hover)}
 .mrow.stses .sub{white-space:nowrap}
 @media (max-width:760px){.mrow.stses .btn{display:none}}
 @media (max-width:760px){.mrow.stses{flex-wrap:wrap;row-gap:2px}.mrow.stses .sub{order:5;flex-basis:100%;padding-left:22px;margin-left:0;text-align:left}}
+/* 26/12 Focus: timer mode switch, today total, break state */
+.sttoday{font-size:var(--fs-small);font-weight:700;color:var(--muted);white-space:nowrap}
+.sttimer.brk{border-left-style:dashed}
+.sttimer.brk .stclock{color:var(--muted)}
+.stbar b{white-space:nowrap}
