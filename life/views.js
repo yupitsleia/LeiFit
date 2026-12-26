@@ -11,6 +11,7 @@ var MODS = [
   /* 21/12 Leia removed Finance from the app (data kept; SCREENS.finance code still here, unreachable). */
   { id: 'side', name: 'Side Hustle', ic: '◈', tabs: [['streams', 'Income streams'], ['perf', 'Performance'], ['ideas', 'Ideas & research']] },
   { id: 'health', name: 'Health', ic: '♡' },
+  { id: 'beauty', name: 'Beauty', ic: '❀', tabs: [['today', 'Today'], ['routine', 'Routine'], ['products', 'Products'], ['progress', 'Progress']] },
   { id: 'kb', name: 'Knowledge Hub', ic: '❖' },
   { id: 'admin', name: 'Life Admin', ic: '⌘', tabs: [['upcoming', 'Upcoming'], ['subs', 'Bills & subscriptions'], ['adocs', 'Documents'], ['dates', 'Important dates'], ['pinfo', 'Personal info']] },
   { id: 'hobby', name: 'Hobbies & Lifestyle', ic: '✿', tabs: [['reading', 'Reading'], ['events', 'Workshops & events'], ['hobbies', 'Hobbies']] },
@@ -103,10 +104,11 @@ function dedupeAreas() {
   ids.forEach(function (id) { L.del('areas', id, true); });
   return ids.length;
 }
-/* one-time add link: #/add/<urlencoded JSON {subs:[...]}> adds bills not already there (by name), after the cloud pull */
+/* one-time add link: #/add/<urlencoded JSON {subs:[...]} or {beauty:{...}}> adds bills not already there (by name), after the cloud pull */
 function importLink() {
   var h = location.hash || ''; if (h.indexOf('#/add/') !== 0) return;
   var data; try { data = JSON.parse(decodeURIComponent(h.slice(6))); } catch (e) { location.replace('#/admin/subs'); return; }
+  if (data.beauty) { var bOk = L.beautyImport(data.beauty); location.replace('#/beauty'); L.flash(bOk ? 'Routine added' : 'You already have a routine'); return; }
   var have = L.all('subs').map(function (x) { return String(x.name).toLowerCase(); }), n = 0;
   (data.subs || []).forEach(function (s) { if (!s || !s.name || have.indexOf(String(s.name).toLowerCase()) >= 0) return; L.save('subs', { name: s.name, amount: L.num(s.amount), cur: 'VND', freq: s.freq || 'Monthly', renew: s.renew, cat: s.cat || 'Subscriptions', status: 'Active' }, true); n++; });
   location.replace('#/admin/subs'); L.flash(n ? 'Added ' + n + ' bill' + (n === 1 ? '' : 's') : 'Already added');
@@ -192,7 +194,7 @@ L.acts.capture = function () {
 var openTasks = function () { return L.all('tasks').filter(function (t) { return t.status !== 'Done' && t.status !== 'Cancelled'; }); };
 var habitsFor = function (d) { var w = L.DOW[(L.parse(d).getDay() + 6) % 7]; return L.all('habits').filter(function (h) { return h.active !== false && (h.days || []).indexOf(w) >= 0; }).sort(C.habits.sort); };
 var hlog = function (d) { return L.get('habitlog', d) || { id: d, done: {} }; };
-L.acts.habit = function (el, e) { e.stopPropagation(); var d = el.dataset.d, l = hlog(d); l.done = l.done || {}; if (el.checked) l.done[el.dataset.id] = true; else delete l.done[el.dataset.id]; L.save('habitlog', l); };
+L.acts.habit = function (el, e) { e.stopPropagation(); var d = el.dataset.d, l = hlog(d); l.done = l.done || {}; if (el.checked) l.done[el.dataset.id] = true; else delete l.done[el.dataset.id]; L.beautyHabit(el.dataset.id, d, el.checked); L.save('habitlog', l); };
 function habitPct(from, to) {
   var tot = 0, done = 0; for (var d = from; d <= to; d = L.addDays(d, 1)) { var hs = habitsFor(d), lg = hlog(d).done || {}; tot += hs.length; hs.forEach(function (h) { if (lg[h.id]) done++; }); }
   return tot ? Math.round(100 * done / tot) : null;
@@ -312,7 +314,7 @@ function upcomingHtml(list, max) {
 }
 
 /* ---------------- screens ---------------- */
-var SCREENS = {};
+var SCREENS = L.SCREENS = {}; // beauty.js adds its own screen
 
 /* ===== Dashboard ===== */
 /* 2026-12-20 slimmed (Leia): one path per day. Month priorities live in the hero. */
@@ -1037,6 +1039,7 @@ L.acts.hday = function (el) {
   var d = el.dataset.d; if (d > L.today()) return;
   var l = hlog(d); l.done = l.done || {};
   if (l.done[el.dataset.id]) delete l.done[el.dataset.id]; else { l.done[el.dataset.id] = true; POP = el.dataset.id + '|' + d; }
+  L.beautyHabit(el.dataset.id, d, !!l.done[el.dataset.id]);
   L.save('habitlog', l);
 };
 // 23/12 Leia: same motion as Planner. Entrance only when the page/tab changes, pop on the habit just done, rings count up.
