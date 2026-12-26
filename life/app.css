@@ -1315,3 +1315,6 @@ a.snapc:hover{background:var(--hover)}
 .pushc .pushl input[type=time],.pushc .pushl select{width:auto;min-width:120px}
 @media (max-width:760px){.pushc .pushl{flex-wrap:wrap}}
 .tdp.tdbell{background:var(--latte);color:var(--espresso)}
+.mrow.stses a{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow.stses .sub{white-space:nowrap}
+@media (max-width:760px){.mrow.stses .btn{display:none}}
