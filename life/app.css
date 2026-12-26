@@ -1325,3 +1325,45 @@ a.snapc:hover{background:var(--hover)}
 .sttimer.brk .stclock{color:var(--muted)}
 .stbar b{white-space:nowrap}
 .sttimer>.sttoday{align-self:flex-start}
+/* 26/12 Beauty: today's sessions, routine, products, phases */
+.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;margin-bottom:14px}.bgrid>.card{margin:0}
+.bbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 12px;min-height:32px}
+.bbar>a{font-weight:700;color:var(--esp)}
+.bask{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--butter-tint);border-color:var(--butter-line)}
+.bask>div:first-child{flex:1;min-width:240px}.bask p{margin:4px 0 0}
+.bempty p{margin:0}
+.bshv{margin:0 0 10px}
+.bpart{margin:14px 0 6px;font-size:var(--fs-small);color:var(--mut)}
+.bst{display:flex;align-items:flex-start;gap:12px;margin:0 0 8px;padding:12px 14px;border:1px solid var(--latte-line);border-radius:var(--r-md);background:var(--latte);cursor:pointer}
+.bst:hover{background:var(--latte-hover)}
+.bst input{background:var(--paper);margin-top:1px}
+.bst span,.brow>a,.brow>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.bst b,.brow b{display:block;font-weight:600;line-height:1.4}
+.bst em,.brow em{display:block;font-style:normal;color:var(--esp2)}
+.bst small,.brow small{display:block;margin-top:2px;font-size:var(--fs-small);color:var(--mut)}
+.bst.done{background:var(--done-bg);border-color:var(--done-line)}
+.bst.done b{text-decoration:line-through}.bst.done b,.bst.done em,.bst.done small{color:var(--done-ink)}
+.bst.done input:checked{background:var(--done-ink);border-color:var(--done-ink)}
+.bwait{margin:10px 0 0}
+.brow{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line);color:var(--ink);text-decoration:none;cursor:pointer}
+.brow:last-child{border-bottom:0;padding-bottom:0}
+.brow>a{color:var(--ink);text-decoration:none;cursor:pointer}
+.brow:hover b{text-decoration:underline}
+.brow.off b,.brow.off em{color:var(--mut)}
+.bwhen{display:flex;gap:6px}
+.bphs{list-style:none;margin:0;padding:0}
+.bphs li{position:relative;display:flex;gap:14px;padding:0 0 20px}
+.bphs li:last-child{padding-bottom:0}
+.bphs li:not(:last-child)::before{content:'';position:absolute;left:11px;top:26px;bottom:2px;width:2px;background:var(--line)}
+.bphs li>i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid var(--line2);background:var(--paper);font-style:normal;font-size:12px;font-weight:700}
+.bphs li.cur>i{background:var(--cloudysky);border-color:var(--cloudysky)}
+.bphs li.past>i{background:var(--done-bg);border-color:var(--done-line);color:var(--done-ink)}
+.bphs li>div{flex:1;min-width:0}.bphs a{color:var(--ink);cursor:pointer}
+.bphs p{margin:4px 0 0;color:var(--esp2)}.bphs .btn{margin-top:12px}
+.btodo{display:grid;gap:10px;margin-top:10px}
+@media (max-width:760px){
+  .bgrid{grid-template-columns:minmax(0,1fr)}.bses.now{order:-1}
+  .bask .btn{flex:1}
+  .brow{flex-wrap:wrap}.brow>a{flex-basis:60%}
+}
+.bnew{margin-bottom:12px}.bpho{max-width:480px}

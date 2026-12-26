@@ -219,7 +219,7 @@ L.start = async function () {
   $('aPw').addEventListener('keydown', function (e) { if (e.key === 'Enter') doAuth(false); });
   window.addEventListener('online', flush);
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && sb && uid && Date.now() - lastPull > 60000) {
+    if (document.visibilityState === 'visible' && !window.LIFE_PREVIEW && sb && uid && Date.now() - lastPull > 60000) {
       lastPull = Date.now(); flush().then(pullAll).then(function () { L.render(); }).catch(function () { });
     }
   });
