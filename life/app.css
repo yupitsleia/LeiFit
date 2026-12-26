@@ -1361,7 +1361,7 @@ a.snapc:hover{background:var(--hover)}
 .bchip{max-width:100%;padding:3px 6px;border:1px solid transparent;border-radius:var(--r-sm);background:var(--sky-tint);font-size:var(--fs-small);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .bchip.t{background:var(--butter-tint);border-color:var(--butter-line)}
 .bchip.w{background:none;border:1px dashed var(--line2);color:var(--mut)}
-@media (max-width:1240px){
+@media (max-width:1180px){
   .bcal{grid-template-columns:1fr}.bday{display:grid;grid-template-columns:44px 1fr;gap:8px 12px}.bday>b{flex-direction:column;justify-content:flex-start}
   .bday .bcs{grid-column:2;flex-direction:row;flex-wrap:wrap}.bday .bcs small.h{flex-basis:100%}
 }
