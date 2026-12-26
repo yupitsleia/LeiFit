@@ -162,34 +162,41 @@ function stepsOn(slot, day) { return L.all('bsteps').filter(function (s) { retur
 function special(s) { return s.treat || (s.days || []).length < 7; }
 function uniq(a) { return a.filter(function (x, i) { return x && a.indexOf(x) === i; }); }
 function pName(s) { var p = L.get('bprods', s.product); return p ? p.name : s.name; }
-function calSession(slot, day) {
-  var ss = stepsOn(slot, day).filter(function (s) { return s.shave !== 'Only then'; }), sp = ss.filter(special), seen = {}, h = habit(slot);
-  var out = '<span class="bcs"><small class="h">' + slot + (h && h.remind ? ' ' + esc(h.remind) : '') + '</small>';
+function partsOf(ss) { return uniq(['Face', 'Body'].concat(ss.map(function (s) { return s.part || 'Other'; }))); }
+function inPart(ss, part) { return ss.filter(function (s) { return (s.part || 'Other') === part; }); }
+function calPart(part, day) {
+  var ss = inPart(stepsOn('Evening', day), part).filter(function (s) { return s.shave !== 'Only then'; }), sp = ss.filter(special), seen = {};
+  var out = '<span class="bcs"><small class="h">' + esc(part) + '</small>';
   sp.forEach(function (s) { var n = pName(s); if (seen[n]) return; seen[n] = 1; out += '<span class="bchip' + (waiting(s) ? ' w' : s.treat ? ' t' : '') + '">' + esc(n) + '</span>'; });
   var rest = uniq(ss.filter(function (s) { return !special(s); }).map(pName)).filter(function (n) { return !seen[n]; });
   return out + (rest.length ? '<small>' + esc(rest.join(', ')) + '</small>' : ss.length ? '' : '<small>Nothing</small>') + '</span>';
 }
+function remindRow(slot) { var hb = habit(slot); return '<label class="brem">Remind me every ' + slot.toLowerCase() + ' at <input type="time" data-btime="' + slot + '" value="' + esc(hb && hb.remind || '') + '"></label>'; }
+function addStep(slot, part) { return '<button class="btn ghost sm" data-act="new" data-c="bsteps" data-preset="' + esc(JSON.stringify({ slot: slot, part: part, order: L.all('bsteps').length + 1 })) + '">+ Step</button>'; }
+function routineRow(s) {
+  var p = L.get('bprods', s.product), meta = [dayText(s.days)]; if (s.shave === 'Only then') meta.push('Shaving nights only'); if (p && p.status !== 'In use') meta.push(p.status || 'To buy');
+  return '<a class="brow" data-act="open" data-c="bsteps" data-id="' + esc(s.id) + '"><span><b>' + esc(s.name) + '</b>' + prodName(s, p) + '<small>' + esc(meta.filter(Boolean).join(' · ')) + '</small></span>' + (s.treat ? L.chip('Treatment', 'butter') : '') + '</a>';
+}
+/* The calendar is the evening, by Face and Body. Morning is the same every day, so it stays folded at the bottom. */
 function routineTab() {
-  var today = dow(L.today()), day = L.vs.bday || today, all = L.all('bsteps');
+  var today = dow(L.today()), day = L.vs.bday || today, all = L.all('bsteps'), parts = partsOf(all.filter(function (s) { return s.slot === 'Evening'; }));
   var h = all.length ? '<div class="bcal">' + L.DOW.map(function (d) {
-    return '<button type="button" class="bday' + (d === day ? ' on' : '') + '" aria-pressed="' + (d === day) + '" data-act="bday" data-d="' + d + '"><b>' + d + (d === today ? '<i>Today</i>' : '') + '</b>' + SLOTS.map(function (s) { return calSession(s, d); }).join('') + '</button>';
-  }).join('') + '</div>' : '';
+    return '<button type="button" class="bday' + (d === day ? ' on' : '') + '" aria-pressed="' + (d === day) + '" data-act="bday" data-d="' + d + '"><b>' + d + (d === today ? '<i>Today</i>' : '') + '</b>' + parts.map(function (p) { return calPart(p, d); }).join('') + '</button>';
+  }).join('') + '</div>' + remindRow('Evening') : '';
   var long = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][L.DOW.indexOf(day)];
-  h += '<div class="bgrid">' + SLOTS.map(function (slot) {
-    var ss = stepsOn(slot, day), hb = habit(slot);
-    return '<section class="card"><div class="ch"><h3>' + (all.length ? long + ' ' + slot.toLowerCase() : slot) + '</h3><button class="btn ghost sm" data-act="new" data-c="bsteps" data-preset="' + esc(JSON.stringify({ slot: slot, order: all.length + 1 })) + '">+ Step</button></div>' +
-      (all.length ? '<label class="brem">Remind me every day at <input type="time" data-btime="' + slot + '" value="' + esc(hb && hb.remind || '') + '"></label>' : '') +
-      (ss.length ? ss.map(function (s) {
-        var p = L.get('bprods', s.product), meta = [s.part, dayText(s.days)]; if (s.shave === 'Only then') meta.push('Shaving nights only'); if (p && p.status !== 'In use') meta.push(p.status || 'To buy');
-        return '<a class="brow" data-act="open" data-c="bsteps" data-id="' + esc(s.id) + '"><span><b>' + esc(s.name) + '</b>' + prodName(s, p) + '<small>' + esc(meta.filter(Boolean).join(' · ')) + '</small></span>' + (s.treat ? L.chip('Treatment', 'butter') : '') + '</a>';
-      }).join('') : '<p class="mut sm">No steps yet.</p>') + '</section>';
+  h += '<div class="bgrid" id="bdaysteps">' + parts.map(function (part) {
+    var ss = inPart(stepsOn('Evening', day), part);
+    return '<section class="card"><div class="ch"><h3>' + (all.length ? long + ' · ' : '') + esc(part) + '</h3>' + addStep('Evening', part) + '</div>' + (ss.length ? ss.map(routineRow).join('') : '<p class="mut sm">No steps yet.</p>') + '</section>';
   }).join('') + '</div>';
+  var ms = all.filter(function (s) { return s.slot === 'Morning'; }).sort(byOrder);
+  h += '<details class="bmorn"' + (L.vs.bmorn ? ' open' : '') + '><summary data-act="bmorn">Morning steps (' + ms.length + ')</summary><section class="card">' + remindRow('Morning') + ms.map(routineRow).join('') + '<div class="mt">' + addStep('Morning', 'Face') + '</div></section></details>';
   if (all.length && !('Notification' in window && Notification.permission === 'granted')) h += '<p class="mut sm"><a href="#/settings">Turn on reminders</a> on this device to get them.</p>';
   return h;
 }
+L.acts.bmorn = function () { L.vs.bmorn = !L.vs.bmorn; L.render(); };
 L.acts.bday = function (el) {
   L.vs.bday = el.dataset.d; L.render();
-  if (window.innerWidth <= 760) { var g = document.querySelector('.bcal + .bgrid'); if (g) g.scrollIntoView({ block: 'start' }); } // phone: the day's steps sit below the whole week
+  if (window.innerWidth <= 760) { var g = document.getElementById('bdaysteps'); if (g) g.scrollIntoView({ block: 'start' }); } // phone: the day's steps sit below the whole week
 };
 document.addEventListener('change', function (e) {
   var slot = e.target.dataset && e.target.dataset.btime; if (!slot) return;
