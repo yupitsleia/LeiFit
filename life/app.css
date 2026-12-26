@@ -1361,8 +1361,9 @@ a.snapc:hover{background:var(--hover)}
 .bchip{max-width:100%;padding:3px 6px;border:1px solid transparent;border-radius:var(--r-sm);background:var(--sky-tint);font-size:var(--fs-small);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .bchip.t{background:var(--butter-tint);border-color:var(--butter-line)}
 .bchip.w{background:none;border:1px dashed var(--line2);color:var(--mut)}
-@media (max-width:1180px){
-  .bcal{grid-template-columns:1fr}.bday{display:grid;grid-template-columns:44px 1fr;gap:8px 12px}.bday>b{flex-direction:column;justify-content:flex-start}
+@media (max-width:1240px){.bcal{gap:4px}.bday{padding:10px 6px}.bchip{padding:3px 4px;letter-spacing:-.01em}}
+@media (max-width:1060px){
+  .bcal{grid-template-columns:1fr;gap:8px}.bday{padding:12px;display:grid;grid-template-columns:44px 1fr;gap:8px 12px}.bday>b{flex-direction:column;justify-content:flex-start}
   .bday .bcs{grid-column:2;flex-direction:row;flex-wrap:wrap}.bday .bcs small.h{flex-basis:100%}
 }
 .bmorn{margin-bottom:14px}.bmorn summary{padding:10px 0;font-weight:600;color:var(--mut);cursor:pointer}.bmorn[open] summary{color:var(--ink)}
