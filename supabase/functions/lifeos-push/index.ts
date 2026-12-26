@@ -79,7 +79,7 @@ async function dueFor(uid: string, tz: string) {
   }
   if (P.habits) {
     const done = ((await rows(uid, "habitlog")).find((x: any) => x.id === n.date) || {}).done || {};
-    (await rows(uid, "habits")).forEach((h: any) => { if (h.active === false || !h.remind || (h.days || []).indexOf(n.dow) < 0 || done[h.id]) return; if (at(mins(h.remind))) out.push({ key: "hb:" + h.id, title: (h.icon || "🌱") + " " + h.name, body: h.why || "Time for your habit", url: APP + "#/plan/today" }); });
+    (await rows(uid, "habits")).forEach((h: any) => { if (h.active === false || !h.remind || (h.days || []).indexOf(n.dow) < 0 || done[h.id]) return; if (at(mins(h.remind))) out.push({ key: "hb:" + h.id, title: (h.icon || "🌱") + " " + h.name, body: (h.whyDay || {})[n.dow] || h.why || "Time for your habit", url: APP + (/^#\//.test(h.link || "") ? h.link : "#/plan/today") }); });
   }
   return out.map((x) => ({ ...x, key: n.date + ":" + x.key }));
 }

@@ -157,16 +157,56 @@ function todayTab() {
   return h;
 }
 function dayText(ds) { ds = ds || []; return ds.length === 7 ? 'Every day' : L.DOW.filter(function (x) { return ds.indexOf(x) >= 0; }).join(', ') || 'No days yet'; }
+/* Routine = the week as a calendar: what each day uses. Steps done every day stay quiet, the ones that change stand out. */
+function stepsOn(slot, day) { return L.all('bsteps').filter(function (s) { return s.slot === slot && ((s.days || []).indexOf(day) >= 0 || !(s.days || []).length); }).sort(byOrder); }
+function special(s) { return s.treat || (s.days || []).length < 7; }
+function uniq(a) { return a.filter(function (x, i) { return x && a.indexOf(x) === i; }); }
+function pName(s) { var p = L.get('bprods', s.product); return p ? p.name : s.name; }
+function calSession(slot, day) {
+  var ss = stepsOn(slot, day).filter(function (s) { return s.shave !== 'Only then'; }), sp = ss.filter(special), seen = {}, h = habit(slot);
+  var out = '<span class="bcs"><small class="h">' + slot + (h && h.remind ? ' ' + esc(h.remind) : '') + '</small>';
+  sp.forEach(function (s) { var n = pName(s); if (seen[n]) return; seen[n] = 1; out += '<span class="bchip' + (waiting(s) ? ' w' : s.treat ? ' t' : '') + '">' + esc(n) + '</span>'; });
+  var rest = uniq(ss.filter(function (s) { return !special(s); }).map(pName)).filter(function (n) { return !seen[n]; });
+  return out + (rest.length ? '<small>' + esc(rest.join(', ')) + '</small>' : ss.length ? '' : '<small>Nothing</small>') + '</span>';
+}
 function routineTab() {
-  return '<div class="bgrid">' + SLOTS.map(function (slot) {
-    var ss = L.all('bsteps').filter(function (s) { return s.slot === slot; }).sort(byOrder);
-    return '<section class="card"><div class="ch"><h3>' + slot + '</h3><button class="btn ghost sm" data-act="new" data-c="bsteps" data-preset="' + esc(JSON.stringify({ slot: slot, order: ss.length + 1 })) + '">+ Step</button></div>' +
+  var today = dow(L.today()), day = L.vs.bday || today, all = L.all('bsteps');
+  var h = all.length ? '<div class="bcal">' + L.DOW.map(function (d) {
+    return '<button type="button" class="bday' + (d === day ? ' on' : '') + '" aria-pressed="' + (d === day) + '" data-act="bday" data-d="' + d + '"><b>' + d + (d === today ? '<i>Today</i>' : '') + '</b>' + SLOTS.map(function (s) { return calSession(s, d); }).join('') + '</button>';
+  }).join('') + '</div>' : '';
+  var long = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][L.DOW.indexOf(day)];
+  h += '<div class="bgrid">' + SLOTS.map(function (slot) {
+    var ss = stepsOn(slot, day), hb = habit(slot);
+    return '<section class="card"><div class="ch"><h3>' + (all.length ? long + ' ' + slot.toLowerCase() : slot) + '</h3><button class="btn ghost sm" data-act="new" data-c="bsteps" data-preset="' + esc(JSON.stringify({ slot: slot, order: all.length + 1 })) + '">+ Step</button></div>' +
+      (all.length ? '<label class="brem">Remind me every day at <input type="time" data-btime="' + slot + '" value="' + esc(hb && hb.remind || '') + '"></label>' : '') +
       (ss.length ? ss.map(function (s) {
-        var p = L.get('bprods', s.product);
-        var meta = [dayText(s.days)]; if (s.shave === 'Only then') meta.push('Shaving nights only');
-        return '<a class="brow" data-act="open" data-c="bsteps" data-id="' + esc(s.id) + '"><span><b>' + esc(s.name) + '</b>' + prodName(s, p) + '<small>' + esc((s.part ? s.part + ' · ' : '') + meta.join(' · ')) + '</small></span>' + (s.treat ? L.chip('Treatment', 'butter') : '') + '</a>';
+        var p = L.get('bprods', s.product), meta = [s.part, dayText(s.days)]; if (s.shave === 'Only then') meta.push('Shaving nights only'); if (p && p.status !== 'In use') meta.push(p.status || 'To buy');
+        return '<a class="brow" data-act="open" data-c="bsteps" data-id="' + esc(s.id) + '"><span><b>' + esc(s.name) + '</b>' + prodName(s, p) + '<small>' + esc(meta.filter(Boolean).join(' · ')) + '</small></span>' + (s.treat ? L.chip('Treatment', 'butter') : '') + '</a>';
       }).join('') : '<p class="mut sm">No steps yet.</p>') + '</section>';
   }).join('') + '</div>';
+  if (all.length && !('Notification' in window && Notification.permission === 'granted')) h += '<p class="mut sm"><a href="#/settings">Turn on reminders</a> on this device to get them.</p>';
+  return h;
+}
+L.acts.bday = function (el) {
+  L.vs.bday = el.dataset.d; L.render();
+  if (window.innerWidth <= 760) { var g = document.querySelector('.bcal + .bgrid'); if (g) g.scrollIntoView({ block: 'start' }); } // phone: the day's steps sit below the whole week
+};
+document.addEventListener('change', function (e) {
+  var slot = e.target.dataset && e.target.dataset.btime; if (!slot) return;
+  if (!habit(slot)) linkHabits();
+  var h = habit(slot); h.remind = e.target.value; L.save('habits', h); L.flash(h.remind ? slot + ' reminder at ' + h.remind : slot + ' reminder off');
+});
+/* The reminder names that day's products (names only: it can show on a lock screen). The push server reads habit.whyDay. */
+function syncReminders() {
+  SLOTS.forEach(function (slot) {
+    var h = habit(slot); if (!h) return; var w = {};
+    L.DOW.forEach(function (d) {
+      var ss = stepsOn(slot, d).filter(function (s) { return s.shave !== 'Only then' && !waiting(s) && !(s.treat && irritated()); }), sp = ss.filter(special);
+      w[d] = uniq((sp.length ? sp : ss).map(pName)).join(', ');
+    });
+    if (JSON.stringify(h.whyDay) === JSON.stringify(w) && h.link === '#/beauty') return;
+    h.whyDay = w; h.link = '#/beauty'; L.save('habits', h, true);
+  });
 }
 function prodSteps(p) { return L.all('bsteps').filter(function (s) { return s.product === p.id; }); }
 function clash(p) { /* two treatments started close together: a reaction could not be traced to one */
@@ -216,5 +256,5 @@ function photoModal(r) {
   // the picture itself is removed from the cloud too, not only its entry
   q('[data-del]').onclick = function () { L.confirm('Delete this photo?', function () { m.close(); if (String(r.photo).indexOf('img:') === 0) L.del('_img', r.photo.slice(4), true); L.del('bphotos', r.id); L.flash('Deleted'); }); };
 }
-L.SCREENS.beauty = function (tab) { return ({ routine: routineTab, products: productsTab, progress: progressTab }[tab] || todayTab)(); };
+L.SCREENS.beauty = function (tab) { syncReminders(); return ({ routine: routineTab, products: productsTab, progress: progressTab }[tab] || todayTab)(); };
 })();
