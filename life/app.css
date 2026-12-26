@@ -1367,6 +1367,15 @@ a.snapc:hover{background:var(--hover)}
   .bday .bcs{grid-column:2;flex-direction:row;flex-wrap:wrap}.bday .bcs small.h{flex-basis:100%}
 }
 .bmorn{margin-bottom:14px}.bmorn summary{padding:10px 0;font-weight:600;color:var(--mut);cursor:pointer}.bmorn[open] summary{color:var(--ink)}
+.bbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.bbar .brem{margin:0}
+.bedc{margin-bottom:14px}
+.bed{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line)}.bed:last-child{border-bottom:0;padding-bottom:0}
+.bmv{display:flex}.bed .x{width:32px;height:36px;padding:0;border:0;border-radius:var(--r-sm);background:none;font:inherit;font-size:var(--fs-lead);line-height:1;color:var(--mut);cursor:pointer}.bed .x:hover{background:var(--sky-tint);color:var(--ink)}.bed .x[disabled]{opacity:.25;cursor:default;background:none}
+.bnm{flex:1;min-width:0;color:var(--ink);text-decoration:none;cursor:pointer;overflow-wrap:anywhere}.bnm b{display:block;font-weight:600;line-height:1.4}.bnm em{display:block;font-style:normal;color:var(--esp2)}.bnm:hover b{text-decoration:underline}
+.bdt{display:grid;grid-template-columns:repeat(7,40px);gap:4px}
+.bdt button{min-height:36px;padding:0;border:1px solid var(--line);border-radius:var(--r-sm);background:none;font:inherit;font-size:var(--fs-small);color:var(--mut);cursor:pointer}
+.bdt button:hover{border-color:var(--sky)}
+.bdt button.on{background:var(--sky);border-color:var(--sky);color:var(--ink);font-weight:600}
 .brem{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:var(--fs-small);color:var(--mut)}
 .brem input{width:auto;min-width:110px;min-height:36px}
 .bphotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-items:start}
@@ -1383,5 +1392,8 @@ a.snapc:hover{background:var(--hover)}
   .bask .btn{flex:1}
   .bphotos{grid-template-columns:1fr 1fr}
   .brow{flex-wrap:wrap}.brow>a{flex-basis:60%}
+  .bbar.ed+.bcal{display:none}.bbar .brem{flex:1;min-width:0;gap:6px}.bbar .brem input{min-width:124px;padding-left:10px;padding-right:8px}.bbar{flex-wrap:nowrap}
+  .bed .x{width:36px;height:40px}
+  .bed{flex-wrap:wrap;gap:8px}.bdt{order:5;flex-basis:100%;grid-template-columns:repeat(7,1fr)}.bdt button{min-height:40px}
 }
 .bnew{margin-bottom:12px}
