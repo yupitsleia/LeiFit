@@ -1318,3 +1318,4 @@ a.snapc:hover{background:var(--hover)}
 .mrow.stses a{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mrow.stses .sub{white-space:nowrap}
 @media (max-width:760px){.mrow.stses .btn{display:none}}
+@media (max-width:760px){.mrow.stses{flex-wrap:wrap;row-gap:2px}.mrow.stses .sub{order:5;flex-basis:100%;padding-left:22px;margin-left:0;text-align:left}}

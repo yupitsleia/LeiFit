@@ -472,9 +472,9 @@ C.slots = { label: 'Timetable', one: 'Class', title: 'subject', titleFn: functio
   ],
   sort: function (a, b) { return L.DOW.indexOf(a.day) - L.DOW.indexOf(b.day) || String(a.start).localeCompare(b.start); }
 };
-C.studylog = { label: 'Study time', one: 'Study session', title: 'date', titleFn: function (r) { var s = L.get('subjects', r.subject); return (s ? s.name : 'Study') + ' · ' + L.fdate(r.date); },
-  fields: [{ k: 'subject', l: 'Subject', t: 'ref', r: 'subjects', req: true }, { k: 'date', l: 'Date', t: 'date', def: L.today, req: true }, { k: 'mins', l: 'Minutes', t: 'num', req: true }, { k: 'note', l: 'What I studied', t: 'long', rows: 2 }],
-  sort: function (a, b) { return String(b.date).localeCompare(a.date) || String(b.created).localeCompare(a.created); }
+C.studylog = { label: 'Study time', one: 'Study session', title: '_t', titleFn: function (r) { var s = L.get('subjects', r.subject); return (s ? s.name : 'Study') + ' · ' + L.fdate(r.date); },
+  fields: [{ k: 'subject', l: 'Subject', t: 'ref', r: 'subjects', req: true }, { k: 'date', l: 'Date', t: 'date', def: L.today, req: true }, { k: 'start', l: 'Start time', t: 'time' }, { k: 'mins', l: 'Minutes', t: 'num', req: true }, { k: 'note', l: 'What I studied', t: 'long', rows: 2 }],
+  sort: function (a, b) { return String(b.date).localeCompare(a.date) || String(b.start || '').localeCompare(a.start || '') || String(b.created).localeCompare(a.created); }
 };
 C.lessons = { label: 'Lessons / modules', one: 'Lesson', title: 'name',
   fields: [{ k: 'name', l: 'Lesson / module', req: true }, { k: 'course', l: 'Course', t: 'ref', r: 'courses', req: true }, { k: 'done', l: 'Done', t: 'check' }, { k: 'order', l: 'Order', t: 'num' }, { k: 'note', l: 'Notes', t: 'long', rows: 2 }],
