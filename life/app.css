@@ -1324,3 +1324,4 @@ a.snapc:hover{background:var(--hover)}
 .sttimer.brk{border-left-style:dashed}
 .sttimer.brk .stclock{color:var(--muted)}
 .stbar b{white-space:nowrap}
+.sttimer>.sttoday{align-self:flex-start}

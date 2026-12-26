@@ -1994,7 +1994,7 @@ function stSubj(id) { return L.get('subjects', id) || { name: 'Focus', color: 'S
 function stKind(s) { return (s && s.kind) || 'Study'; }
 function stUnit(s) { return stKind(s) === 'Study' ? 'module' : 'step'; }
 function stToday() { var d = L.today(); return L.sum(L.all('studylog').filter(function (x) { return x.date === d; }), function (x) { return +x.mins || 0; }); }
-/* Pomodoro: stimer = { s, t, p: focus mins } while focusing; after the round it becomes { s, brk: true, t: break start, b: break mins, n: rounds done } */
+/* 26/12: Pomodoro was tried and removed the same day (Leia: just track time). Kept only so a round started before the removal still ends cleanly. stimer = { s, t, p: focus mins } while focusing; after the round it becomes { s, brk: true, t: break start, b: break mins, n: rounds done } */
 function stLeft(t) { var len = (t.brk ? t.b : t.p) * 60; return len - Math.floor((Date.now() - new Date(t.t).getTime()) / 1000); }
 function stMMSS(sec) { sec = Math.max(0, sec); return Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2); }
 function stCdAttr(t) { return (t.p || t.brk) ? ' data-cd="1"' : ''; }
@@ -2021,8 +2021,7 @@ function stTimerCard(subs) {
     if (t.brk) return '<section class="card sttimer on brk"' + st + '><div><small>Break · round ' + t.n + ' saved</small><h3>' + stName(s) + '</h3></div><b class="stclock" data-t="' + esc(t.t) + '" data-cd="1">' + stShow(t) + '</b><button class="btn" data-act="stnext">Skip break</button><button class="btn ghost sm" data-act="stcancel">Finish</button></section>';
     return '<section class="card sttimer on"' + st + '><div><small>' + (t.p ? 'Focus round ' + ((t.n || 0) + 1) + ' · ' + t.p + ' min' : 'Focusing now') + '</small><h3>' + stName(s) + '</h3></div><b class="stclock" data-t="' + esc(t.t) + '"' + stCdAttr(t) + '>' + stShow(t) + '</b><button class="btn" data-act="ststop">Stop & save</button><button class="btn ghost sm" data-act="stcancel">Discard</button></section>'; }
   if (!subs.length) return '<section class="card sttimer"><div><h3>Add your first focus area</h3><p class="mut sm">A project, a job or a subject. Then time your focus on it.</p></div><button class="btn" data-act="new" data-c="subjects">+ Area</button></section>';
-  var md = L.settings().stmode === 'pomo' ? 'pomo' : 'free';
-  return '<section class="card sttimer"><div><div class="seg sm stmode" role="group" aria-label="Timer mode"><button class="' + (md === 'free' ? 'on' : '') + '" data-act="stmode" data-m="free">Open timer</button><button class="' + (md === 'pomo' ? 'on' : '') + '" data-act="stmode" data-m="pomo" title="25 min focus, 5 min break, 15 min after every 4th round">Pomodoro 25/5</button></div><div class="stpick">' + subs.map(function (s) { return '<button class="stgo" data-act="ststart" data-id="' + esc(s.id) + '" style="--stc:' + L.hc(s.color).sw + '"><i></i>' + stName(s) + '</button>'; }).join('') + '</div></div>' + tdl + '<button class="btn ghost sm" data-act="new" data-c="studylog">+ Log time</button></section>';
+  return '<section class="card sttimer"><div><small>Start focusing</small><div class="stpick">' + subs.map(function (s) { return '<button class="stgo" data-act="ststart" data-id="' + esc(s.id) + '" style="--stc:' + L.hc(s.color).sw + '"><i></i>' + stName(s) + '</button>'; }).join('') + '</div></div>' + tdl + '<button class="btn ghost sm" data-act="new" data-c="studylog">+ Log time</button></section>';
 }
 function stWeek(subs) {
   var mon = L.monday(), sun = L.addDays(mon, 6), rows = subs.map(function (s) { return [s, stMins(s.id, mon, sun)]; }), mx = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([60]));
@@ -2086,14 +2085,13 @@ L.acts.ttadd = function (el, e) {
 };
 L.acts.stexp = function (el) { L.vs.stOpen = L.vs.stOpen === el.dataset.id ? '' : el.dataset.id; L.render(); };
 L.acts.stdel = function (el, e) { e.stopPropagation(); var r = L.get('studylog', el.dataset.id); if (!r) return; L.confirm('Delete this ' + stDur(r.mins) + ' session?', function () { L.del('studylog', r.id); L.flash('Deleted'); }); };
-L.acts.ststart = function (el) { var t = { s: el.dataset.id, t: new Date().toISOString() }; if (L.settings().stmode === 'pomo') t.p = 25; L.saveSettings({ stimer: t }); L.render(); };
-L.acts.stmode = function (el) { L.saveSettings({ stmode: el.dataset.m }); L.render(); };
+L.acts.ststart = function (el) { L.saveSettings({ stimer: { s: el.dataset.id, t: new Date().toISOString() } }); L.render(); };
 L.acts.stnext = function () { var t = stTimer(); if (!t) return; L.saveSettings({ stimer: { s: t.s, t: new Date().toISOString(), p: 25, n: t.n || 0 } }); L.render(); };
 L.acts.stcancel = function () { L.saveSettings({ stimer: null }); L.render(); };
 L.acts.ststop = function () { var t = stTimer(); if (!t || !t.t || t.brk) return; var m = Math.max(1, Math.round((Date.now() - new Date(t.t).getTime()) / 60000)); if (t.p) m = Math.min(m, t.p); L.saveSettings({ stimer: null }); /* 26/12: one session per timer start, even if Stop is pressed twice or on two devices */ if (stSave(t, m)) L.flash(stDur(m) + ' saved'); L.render(); };
 L.acts.smtick = function (el, e) { e.stopPropagation(); var r = L.get('smods', el.dataset.id); if (r) { r.done = el.checked; L.save('smods', r); } };
 document.addEventListener('keydown', function (e) { var t = e.target; if (e.key !== 'Enter' || !t.classList || !t.classList.contains('smadd') || !t.value.trim()) return; L.save('smods', { name: t.value.trim(), subject: t.dataset.sub }); var n = document.querySelector('.smadd[data-sub="' + t.dataset.sub + '"]'); if (n) n.focus(); });
-setInterval(function () { if (stTick()) { if (L.render) L.render(); return; } var t = stTimer(), c = document.querySelectorAll('.stclock'); for (var i = 0; i < c.length; i++) c[i].textContent = c[i].dataset.cd && t ? stShow(t) : stClock(c[i].dataset.t); }, 1000);
+setInterval(function () { if (stTick()) { if (L.render) L.render(); return; } var t = stTimer(), c = document.querySelectorAll('.stclock[data-t]'); for (var i = 0; i < c.length; i++) c[i].textContent = c[i].dataset.cd && t ? stShow(t) : stClock(c[i].dataset.t); }, 1000);
 
 /* ===== Travel ===== */
 SCREENS.travel = function (tab) {
