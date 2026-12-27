@@ -1855,7 +1855,11 @@ L.acts.kbc = function (el) { L.vs.kb.f.cat = el.dataset.v; L.render(); };
    Her own named sets (like Pinterest boards). settings.dcols = ordered names; entry.cols = names. One entry can sit in several. */
 L.dcols = function () { return (L.settings().dcols || []).slice(); };
 function dcolRows(name) { return L.all('dkb').filter(function (r) { return (r.cols || []).indexOf(name) >= 0; }).sort(function (a, b) { return String(b.updated || b.created || '').localeCompare(String(a.updated || a.created || '')); }); }
+/* 27/12 Leia: each collection can have its own cover picture. settings.dcovs = { name: 'img:<id>' }; without one the tile shows its entries' pictures. */
+function dcovs() { return Object.assign({}, L.settings().dcovs || {}); }
 function dcolMosaic(rs, name) {
+  var cov = dcovs()[name];
+  if (cov) return '<div class="dcm n1"><img data-img="' + esc(cov) + '" alt="" draggable="false"></div>';
   var ims = rs.filter(function (r) { return r.image; }).slice(0, 4);
   if (!ims.length) return '<div class="dcm n0"><em>' + esc(String(name || '?').slice(0, 1).toUpperCase()) + '</em></div>';
   var cells = ''; for (var i = 0; i < 4; i++) cells += ims[i] ? '<img data-img="' + esc(ims[i].image) + '" alt="">' : '<span></span>';
@@ -1928,19 +1932,31 @@ L.acts.dcpick = function () {
 };
 L.acts.dcren = function () {
   var cur = L.vs.dkb.col;
-  var m = L.modal('<h2>Collection</h2><label class="fld"><span>Name</span><input id="dcr" maxlength="40" value="' + esc(cur) + '"></label><div class="row mt"><button class="btn ghost sm" id="dcd">Delete collection</button><span class="grow"></span><button class="btn ghost" id="drx">Cancel</button><button class="btn" id="drs">Save</button></div><p class="mut sm mt">Deleting keeps the entries; they just leave this collection.</p>');
+  var m = L.modal('<h2>Collection</h2><label class="fld"><span>Name</span><input id="dcr" maxlength="40" value="' + esc(cur) + '"></label><div class="fld"><span>Cover picture</span><div class="dccov"></div></div><div class="row mt"><button class="btn ghost sm" id="dcd">Delete collection</button><span class="grow"></span><button class="btn ghost" id="drx">Cancel</button><button class="btn" id="drs">Save</button></div><p class="mut sm mt">Deleting keeps the entries; they just leave this collection.</p>');
+  var cov = dcovs()[cur] || '', box = m.el.querySelector('.dccov');
+  var paint = function () {
+    box.innerHTML = (cov ? '<img data-img="' + esc(cov) + '" alt="">' : '') + '<label class="btn ghost sm">' + (cov ? 'Change' : 'Add picture') + '<input type="file" accept="image/*" hidden></label>' + (cov ? '<button type="button" class="btn ghost sm" data-rm>Remove</button>' : '');
+    L.loadImgs(box);
+    var f = box.querySelector('input'); f.onchange = function () { if (f.files[0]) L.shrink(f.files[0], 800, 0.8).then(function (d) { cov = L.saveImg(d); paint(); }).catch(function () { L.flash('Could not read that image'); }); };
+    var rm = box.querySelector('[data-rm]'); if (rm) rm.onclick = function () { cov = ''; paint(); };
+  };
+  paint();
   m.el.querySelector('#drx').onclick = m.close;
   m.el.querySelector('#drs').onclick = function () {
-    var n = m.el.querySelector('#dcr').value.trim(); if (!n || n === cur) { m.close(); return; }
+    var n = m.el.querySelector('#dcr').value.trim() || cur, cv = dcovs();
+    if (n !== cur) delete cv[cur];
+    if (cov) cv[n] = cov; else if (n === cur) delete cv[n];
+    if (n === cur) { L.saveSettings({ dcovs: cv }); m.close(); L.render(); return; }
     var ns = L.dcols().map(function (x) { return x === cur ? n : x; }).filter(function (x, i, a) { return a.indexOf(x) === i; });
     L.all('dkb').forEach(function (r) { var i = (r.cols || []).indexOf(cur); if (i >= 0) { r.cols = r.cols.slice(); r.cols[i] = n; r.cols = r.cols.filter(function (x, j, a) { return a.indexOf(x) === j; }); L.save('dkb', r, true); } });
-    L.saveSettings({ dcols: ns }); L.vs.dkb.col = n; m.close(); L.render();
+    L.saveSettings({ dcols: ns, dcovs: cv }); L.vs.dkb.col = n; m.close(); L.render();
   };
   m.el.querySelector('#dcd').onclick = function () {
     m.close();
     L.confirm('Delete the collection "' + cur + '"? Its entries stay in Design knowledge.', function () {
       L.all('dkb').forEach(function (r) { var i = (r.cols || []).indexOf(cur); if (i >= 0) { r.cols = r.cols.filter(function (x) { return x !== cur; }); L.save('dkb', r, true); } });
-      L.saveSettings({ dcols: L.dcols().filter(function (x) { return x !== cur; }) }); L.vs.dkb.col = ''; L.render();
+      var cv = dcovs(); delete cv[cur];
+      L.saveSettings({ dcols: L.dcols().filter(function (x) { return x !== cur; }), dcovs: cv }); L.vs.dkb.col = ''; L.render();
     });
   };
 };
