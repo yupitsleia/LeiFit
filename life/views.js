@@ -1877,6 +1877,10 @@ C.dkb.viewFns = { collections: function (c, rows, key) {
   tiles += '<button class="dcol dcadd" data-act="dcadd"><div class="dcm"><i>+</i></div><b>New collection</b><small>' + (names.length ? 'group entries your way' : 'e.g. Packaging inspo, Type I love') + '</small></button>';
   // 23/12 Leia: drag a card onto a collection. Unsorted entries sit under the collections as draggable cards (laptop); phone uses "+ Add entries".
   var card = function (r) { return '<div class="gcard dkdrag" draggable="true" data-dk="' + esc(r.id) + '" data-act="open" data-c="dkb" data-id="' + esc(r.id) + '">' + (r.image ? '<img data-img="' + esc(r.image) + '" alt="" draggable="false">' : '<div class="gph">' + esc(String(r.title || '?').slice(0, 1)) + '</div>') + '<b>' + esc(r.title || 'Untitled') + '</b>' + (r.cat ? '<div class="sub">' + L.chip(r.cat) + '</div>' : '') + '</div>'; };
+  // searching or filtering: list the matching entries themselves, not only smaller counts on the tiles
+  if (st.q || Object.keys(st.f).some(function (k) { return st.f[k]; })) {
+    return '<div class="dchead"><h3>Results</h3><span class="mut sm">' + rows.length + ' ' + (rows.length === 1 ? 'entry' : 'entries') + '</span></div><div class="gallery">' + rows.map(card).join('') + '</div>';
+  }
   var h = '<div class="dcgrid">' + tiles + '</div>';
   if (loose.length) h += '<div class="dcloose"><div class="ch"><h3>Not in a collection</h3><span class="mut sm dchint">Drag a card onto a collection</span></div><div class="gallery">' + loose.map(card).join('') + '</div></div>';
   return h;
