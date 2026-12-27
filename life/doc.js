@@ -325,8 +325,16 @@ function bind(c, id) {
     m.el.querySelector('[data-ok]').onclick = ok;
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
   }
-  /* ctrl+click opens links (plain click keeps editing) */
-  body.addEventListener('click', function (e) { var a = e.target.closest('a[href]'); if (a && (e.ctrlKey || e.metaKey)) { e.preventDefault(); window.open(a.href, '_blank', 'noopener'); } });
+  /* a click or tap opens the link (her phone has no ctrl key); dragging over the text still selects it, so it can be edited.
+     Links to another page of this app stay in the same tab. */
+  body.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href]'); if (!a) return;
+    var s = window.getSelection(); if (s && !s.isCollapsed) return;
+    e.preventDefault();
+    var own = a.href.match(/^https:\/\/yupitsleia\.github\.io\/leifit\/life\/(?:index\.html)?(?:\?[^#]*)?(#\/.+)$/i);
+    if (own && !e.ctrlKey && !e.metaKey) location.hash = own[1];
+    else window.open(a.href, '_blank', 'noopener');
+  });
   body.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); askLink(); }
     if (e.key === ' ' ) mdShortcut(e);

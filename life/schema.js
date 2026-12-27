@@ -231,7 +231,7 @@ C.dkb = { label: 'Design knowledge', one: 'Entry', title: 'title', views: ['coll
   open: function (r) { L.docOpen('dkb', r.id); }, create: function (pre) { L.docNew('dkb', pre); },
   fields: [
     { k: 'title', l: 'Title', req: true },
-    { k: 'cat', l: 'Category', t: 'select', o: ['Branding & Strategy', 'Typography', 'Logo Design', 'Visual Identity Systems', 'Print Production', 'Packaging', 'Color Theory', 'Layout & Composition', 'Design Resources', 'Software & Tools'] },
+    { k: 'cat', l: 'Category', t: 'select', o: ['Branding & Strategy', 'Typography', 'Logo Design', 'Visual Identity Systems', 'Print Production', 'Packaging', 'Color Theory', 'Layout & Composition', 'Illustration & Digital Art', 'Motion Graphics & Animation', 'Visual Styles & Trends', 'Art & Creative Direction', 'Editorial & Presentation', 'Design Process', 'Portfolio & Career', 'Marketing', 'UI & Web', 'AI Tools', 'Design Resources', 'Software & Tools'] },
     { k: 'cols', l: 'Collections', t: 'multi', o: function () { return L.dcols(); }, none: 'No collections yet. Make one under Collections.' },
     { k: 'desc', l: 'Notes', t: 'long', rows: 5 }, { k: 'link', l: 'Reference link', t: 'url' }, { k: 'image', l: 'Cover image', t: 'image' },
     { k: 'project', l: 'Related portfolio project', t: 'ref', r: 'pprojects' }, { k: 'tags', l: 'Tags', t: 'tags' }
