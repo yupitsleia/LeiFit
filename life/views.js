@@ -1932,7 +1932,7 @@ L.acts.dcpick = function () {
 };
 L.acts.dcren = function () {
   var cur = L.vs.dkb.col;
-  var m = L.modal('<h2>Collection</h2><label class="fld"><span>Name</span><input id="dcr" maxlength="40" value="' + esc(cur) + '"></label><div class="fld"><span>Cover picture</span><div class="dccov"></div></div><div class="row mt"><button class="btn ghost sm" id="dcd">Delete collection</button><span class="grow"></span><button class="btn ghost" id="drx">Cancel</button><button class="btn" id="drs">Save</button></div><p class="mut sm mt">Deleting keeps the entries; they just leave this collection.</p>');
+  var m = L.modal('<h2>Collection</h2><label class="fld"><span>Name</span><input id="dcr" maxlength="40" value="' + esc(cur) + '"></label><div class="fld mt"><span>Cover picture</span><div class="dccov"></div></div><div class="row mt"><button class="btn ghost sm" id="dcd">Delete collection</button><span class="grow"></span><button class="btn ghost" id="drx">Cancel</button><button class="btn" id="drs">Save</button></div><p class="mut sm mt">Deleting keeps the entries; they just leave this collection.</p>');
   var cov = dcovs()[cur] || '', box = m.el.querySelector('.dccov');
   var paint = function () {
     box.innerHTML = (cov ? '<img data-img="' + esc(cov) + '" alt="">' : '') + '<label class="btn ghost sm">' + (cov ? 'Change' : 'Add picture') + '<input type="file" accept="image/*" hidden></label>' + (cov ? '<button type="button" class="btn ghost sm" data-rm>Remove</button>' : '');
