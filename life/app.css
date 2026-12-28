@@ -1398,3 +1398,23 @@ a.snapc:hover{background:var(--hover)}
   .bed{flex-wrap:wrap;gap:8px}.bdt{order:5;flex-basis:100%;grid-template-columns:repeat(7,1fr)}.bdt button{min-height:40px}
 }
 .bnew{margin-bottom:12px}
+/* 28/12 Week: Week goals note (left) + this week's habits (right) */
+.wktop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin:10px 0 18px}
+.wktop .card.wgc{max-width:none;margin:0 0 0 4px}
+.wktop .card.whb{margin:0}
+.whb .ch{margin-bottom:4px}
+.whbt{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}
+.whbt thead th{font:600 var(--fs-micro) var(--sans);color:var(--muted);text-align:center;padding:0}
+.whbt thead th:first-child{width:34%}
+.whbt thead th.now{color:var(--esp);font-weight:800}
+.whbt tbody th{text-align:left;font-weight:600;font-size:var(--fs-small);line-height:1.25;padding:0 6px 0 0}
+.whbt tbody th a{color:var(--esp);cursor:pointer;overflow-wrap:anywhere}
+.whbt td{padding:0}
+.whd{display:block;width:100%;height:26px;padding:0;border:1px solid transparent;border-radius:var(--r-sm);background:var(--ht);color:var(--esp);font:700 var(--fs-small)/1 var(--sans);cursor:pointer}
+.whd.off{border-color:var(--hc)}
+.whd.on{background:var(--hc);border-color:rgba(var(--esp-rgb),.28)}
+.whd.fut{opacity:.6;cursor:default}
+.whd.rest{background:transparent;border:1px dashed var(--hairline-2)}
+.whd:not(:disabled):hover{border-color:var(--esp)}.whd:focus-visible{outline:2px solid var(--esp);outline-offset:2px}
+@media (max-width:1000px){.wktop{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.whd{height:34px}.whbt{border-spacing:3px}.whbt thead th:first-child{width:30%}}

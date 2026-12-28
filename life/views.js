@@ -903,6 +903,22 @@ function wgNote(mon) {
   var wgi = (weekTop(mon).items || []).filter(function (x) { return x && x.t; }), wgd = wgi.filter(function (x) { return x.done; }).length;
   return '<section class="card wgc"><div class="ch"><h3>Week goals</h3>' + (wgi.length ? '<span class="wgp"><b>' + wgd + '/' + wgi.length + '</b> done<i><s style="width:' + Math.round(100 * wgd / wgi.length) + '%"></s></i></span>' : '') + '</div>' + top3Html(mon, true, true) + '</section>';
 }
+// 28/12 Leia: this week's habits beside Week goals, one row per habit, tap a day to tick (same data as the Habits tab)
+function wkHabits(mon) {
+  var t = L.today(), days = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return L.addDays(mon, i); }), logs = days.map(function (d) { return hlog(d).done || {}; }), all = L.all('habits').sort(C.habits.sort);
+  var h = '<section class="card whb"><div class="ch"><h3>Habits</h3><a class="more" href="#/plan/habits">' + (all.length ? 'Tracker →' : 'Set up your habits') + '</a></div>';
+  if (!all.length) return h + '</section>';
+  h += '<table class="whbt"><thead><tr><th><span class="sr">Habit</span></th>' + days.map(function (d, i) { return '<th scope="col"' + (d === t ? ' class="now"' : '') + '>' + L.DOW[i] + '</th>'; }).join('') + '</tr></thead><tbody>';
+  all.forEach(function (x, i) {
+    if (x.active === false && !logs.some(function (l) { return l[x.id]; })) return;
+    var col = habitColor(x, i), born = String(x.created || '').slice(0, 10);
+    h += '<tr style="--hc:' + col[0] + ';--ht:' + col[1] + '"><th scope="row"><a data-act="open" data-c="habits" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a></th>' + days.map(function (d, j) {
+      var on = !!logs[j][x.id], fut = d > t, sched = x.active !== false && (x.days || []).indexOf(L.DOW[j]) >= 0 && !(born && d < born);
+      return '<td><button class="whd ' + (on ? 'on' : !sched ? 'rest' : fut ? 'fut' : 'off') + '"' + (fut ? ' disabled' : ' data-act="hday" data-d="' + d + '" data-id="' + esc(x.id) + '"') + ' aria-pressed="' + on + '" aria-label="' + esc(x.name) + ', ' + L.fdate(d) + '">' + (on ? '✓' : '') + '</button></td>';
+    }).join('') + '</tr>';
+  });
+  return h + '</tbody></table></section>';
+}
 PLAN.week0 = function () {
   var vs = L.vs.week = L.vs.week || { mon: L.monday() }, mon = vs.mon, sun = L.addDays(mon, 6), t = L.today();
   var h = '<div class="daynav"><button class="btn ghost sm" data-act="wk" data-n="-7">‹</button><b>' + L.dm(mon) + ' – ' + L.dm(sun) + '</b><button class="btn ghost sm" data-act="wk" data-n="7">›</button>' + (mon !== L.monday() ? '<button class="btn ghost sm" data-act="wk" data-n="0">This week</button>' : '') + '</div>';
@@ -911,12 +927,11 @@ PLAN.week0 = function () {
   var hp = habitPct(mon, t < sun ? (t < mon ? mon : t) : sun);
   var spent = L.sum(L.all('expense').filter(function (x) { return x.date >= mon && x.date <= sun; }), function (x) { return L.toVnd(x.amount, x.cur); });
   // 23/12 Leia removed Week Top 3 + Week summary; then asked for Week goals back with no fixed count
-  h += wgNote(mon);
+  h += '<div class="wktop">' + wgNote(mon) + wkHabits(mon) + '</div>';
   h += '<div class="week">';
   for (var i = 0; i < 7; i++) {
     var d = L.addDays(mon, i), dt = tasks.filter(function (x) { return x.due === d; }).sort(C.tasks.sort), ev = L.all('events').filter(function (x) { return x.date === d; }).sort(C.events.sort);
-    var hs = habitsFor(d), lg = hlog(d).done || {}, hd = hs.filter(function (x) { return lg[x.id]; }).length;
-    h += '<div class="wday' + (d === t ? ' today' : '') + (dt.length || ev.length ? '' : ' wempty') + '"><div class="wdh"><b>' + L.DOW[i] + '</b> ' + L.parse(d).getDate() + (hs.length ? '<small class="hdots">' + hd + '/' + hs.length + '</small>' : '') + '<button class="addc" data-act="new" data-c="tasks" data-preset=\'{"due":"' + d + '"}\'>+</button></div>';
+    h += '<div class="wday' + (d === t ? ' today' : '') + (dt.length || ev.length ? '' : ' wempty') + '"><div class="wdh"><b>' + L.DOW[i] + '</b> ' + L.parse(d).getDate() + '<button class="addc" data-act="new" data-c="tasks" data-preset=\'{"due":"' + d + '"}\'>+</button></div>';
     h += ev.map(function (e) { return '<a class="evt sm" data-act="open" data-c="events" data-id="' + esc(e.id) + '">' + (e.time ? e.time + ' ' : '') + esc(e.name) + '</a>'; }).join('');
     h += '<div class="mini">' + dt.map(taskRow).join('') + '</div>' + dayPlant(d) + '</div>';
   }
