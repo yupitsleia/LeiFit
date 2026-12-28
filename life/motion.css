@@ -25,7 +25,7 @@
 #main.enter .bar i{animation:grow .9s cubic-bezier(.3,.7,.2,1) .2s both;transform-origin:left}
 /* feedback when ticking */
 .tdhc.pop{animation:pop .45s ease}.tdhc.pop .hck{animation:tick .45s ease}.tdhc.pop .tdflw{animation:bloom .6s cubic-bezier(.3,1.4,.5,1)}
-.hd.pop{animation:tick .4s ease}
+.hd.pop,.whd.pop{animation:tick .4s ease}
 .bsq.pop{animation:pop .45s ease}.bsq.pop .bstamp{animation:stampIn .5s cubic-bezier(.3,1.4,.5,1)}
 @keyframes stampIn{0%{transform:translate(-50%,-50%) rotate(-12deg) scale(.3);opacity:0}100%{transform:translate(-50%,-50%) rotate(-12deg) scale(1)}}
 input[type=checkbox].pop{animation:tick .35s ease}
