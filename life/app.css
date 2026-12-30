@@ -1111,7 +1111,8 @@ a.snapc:hover{background:var(--hover)}
 /* 23/12 goals board: her own columns (life areas) */
 .g27ch[draggable=true]{cursor:grab}.g27ch h3 a{color:inherit;text-decoration:none;cursor:pointer}.g27ch h3 a:hover{text-decoration:underline}
 .g27col.dragging{opacity:.5}
-.g27col.dropl{box-shadow:-3px 0 0 var(--esp)}.g27col.dropr{box-shadow:3px 0 0 var(--esp)}
+.g27col.dropl{box-shadow:0 -3px 0 var(--esp)}.g27col.dropr{box-shadow:0 3px 0 var(--esp)}
+.g27t.dropx.dropb{box-shadow:-3px 0 0 var(--esp)}.g27t.dropx.dropa{box-shadow:3px 0 0 var(--esp)}
 .g27new{border:1.5px dashed var(--line2);background:transparent;border-radius:var(--r);min-height:96px;color:var(--muted);font:inherit;font-size:var(--fs-small);cursor:pointer}
 .g27new:hover{background:var(--hover);color:var(--esp)}
 /* 23/12 Month: tap a day to add a task/event */
@@ -1436,3 +1437,32 @@ a.snapc:hover{background:var(--hover)}
 .qidea .qin{width:100%}
 @media (max-width:760px){.idg{grid-template-columns:minmax(0,1fr);gap:8px}}
 .tdideas h3{display:flex;align-items:center;gap:7px}.idic{width:26px;height:26px;flex:none}
+
+/* 30/12 Leia: Goals 2027 lies across. ONE board: a row per area, split by thin lines, everything on the same two columns.
+   (Not loose cards per area: she found those scattered on 21/12.) */
+.g27b{display:block;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+.g27b .g27col{border:0;border-left:5px solid var(--ac);border-radius:0;box-shadow:none;background:none;padding:16px 18px}
+.g27b .g27col+.g27col{border-top:1px solid var(--line)}
+.g27b .g27ch{margin:0;align-items:flex-start}.g27b .g27ch i{margin-top:6px}.g27b .g27ch h3{flex:none;max-width:70%}.g27b .g27ch b{line-height:22px}
+.g27b .g27add,.g27col .g27ch+.g27add{border:0;padding:0;margin-left:auto;line-height:22px}
+.g27gs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px;margin-top:12px}
+.g27gs .g27t{border:0;padding:0 0 2px}
+.g27gs .g27t.done{margin:0;padding:8px 10px;border-radius:var(--r-md)}
+.g27gs .g27ms{display:block}
+.g27gs .g27ms li{break-inside:avoid;padding:0 0 9px}
+.g27gs .g27f{margin-top:0}
+/* a goal alone in its row uses the full width; the 59px gap puts its second column right under the second goal of other rows */
+.g27gs .g27t:only-child{grid-column:1/-1}.g27gs .g27t:only-child .g27ms{columns:2;column-gap:59px}
+.g27b .g27col.over{box-shadow:inset 0 0 0 2px var(--cloudysky)}
+.g27b .g27col.dropl{box-shadow:inset 0 3px 0 var(--esp)}.g27b .g27col.dropr{box-shadow:inset 0 -3px 0 var(--esp)}
+@media (hover:hover){.g27gs .g27t:not(.done) .g27x{bottom:4px}}
+@media (min-width:1200px){
+  .g27b .g27col{display:grid;grid-template-columns:172px minmax(0,1fr);gap:0 24px;align-items:start}
+  .g27b .g27ch{flex-wrap:wrap}.g27b .g27ch h3{flex:1;min-width:0;max-width:none}
+  .g27b .g27ch:not(:only-child) .g27add{flex-basis:100%;margin:4px 0 0 18px}
+  .g27gs{margin-top:0}
+}
+@media (max-width:760px){
+  .g27gs{grid-template-columns:minmax(0,1fr)}.g27gs .g27t:only-child .g27ms{columns:auto}
+  .g27b .g27col{padding:14px 14px 12px}
+}
