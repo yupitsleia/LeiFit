@@ -45,7 +45,7 @@
   --danger:#a3485f;        /* overdue, negative money, delete */
   --danger-line:#e4b7c4;
   --success:#3f7a46;       /* positive money */
-  --soon:#a6650f;          /* due soon */
+  --soon:#8a520a;          /* due soon: 4.9:1+ on the pink and brown task cards */
 
   /* ---- 5. Area colour options (all brand) ---------------------------- */
   --area-pink:var(--rosemist); --area-sky:var(--cloudysky); --area-butter:var(--buttercream); --area-espresso:var(--espresso);

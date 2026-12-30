@@ -1296,6 +1296,7 @@ function bucketHtml() {
 L.acts.bltick = function (el, e) { if (e) e.stopPropagation(); var r = L.get('bucket', el.dataset.id); if (!r) return; r.done = !r.done; r.doneOn = r.done ? (r.doneOn || L.today()) : ''; if (r.done) POP = 'B|' + r.id; L.save('bucket', r); if (r.done) L.flash('Done! ✓'); };
 L.acts.vbset = function (el) { var st = (L.vs.vb = L.vs.vb || {}); st.cur = el.dataset.id; st.bl = false; L.render(); };
 function vSel() { var cv = document.getElementById('vcanvas'); return cv ? Array.prototype.slice.call(cv.querySelectorAll('.vt.sel')) : []; }
+L.vSelUpdate = function () { vSelUpdate(); };
 function vSelUpdate() {
   var s = vSel(), bar = document.getElementById('vselbar'), cv = document.getElementById('vcanvas'); if (!bar || !cv) return;
   cv.classList.toggle('multi', s.length > 1); bar.hidden = s.length < 2;
@@ -2305,8 +2306,24 @@ L.dayAdd = function (d, kind) {
   el.querySelector('.dmore').addEventListener('click', function () { var x = rec(); m.close(); if (!x.r.name) delete x.r.name; L.form(x.c, null, x.r); });
   set(kind);
 };
+/* 30/12 phone: the month only has room for colour bars, so tapping a day lists what is on it (names, ticks) */
+L.dayList = function (d, cd) {
+  var seen = {}, rows = '';
+  cd.querySelectorAll('.ev[data-id]').forEach(function (a) {
+    var c = a.dataset.c, r = L.get(c, a.dataset.id), k = c + '/' + a.dataset.id; if (!r || seen[k]) return; seen[k] = 1; rows += L.miniRow(c, r);
+  });
+  var DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var m = L.modal('<h3>' + DN[L.parse(d).getDay()] + ' ' + L.fdate(d) + '</h3><div class="mini mt">' + rows + '</div><div class="row end mt"><button type="button" class="btn dladd">+ Add</button></div>');
+  m.el.querySelector('.dladd').onclick = function () { m.close(); L.dayAdd(d); };
+  m.el.querySelector('.mini').addEventListener('click', function (e) { if (e.target.closest('[data-act="open"]')) m.close(); });
+};
+document.addEventListener('click', function (e) { // capture: a bar is too thin to aim at, so it opens the day too
+  var cd = window.innerWidth <= 760 && e.target.closest && e.target.closest('.mcal[data-k="month"] .cd[data-d]'); if (!cd || !cd.querySelector('.ev[data-id]')) return;
+  e.preventDefault(); e.stopPropagation(); L.dayList(cd.dataset.d, cd);
+}, true);
 document.addEventListener('click', function (e) {
-  var cd = e.target.closest && e.target.closest('.mcal[data-k="month"] .cd[data-d]'); if (!cd || e.target.closest('a,button,[data-act]')) return;
+  var cd = e.target.closest && e.target.closest('.mcal[data-k="month"] .cd[data-d]'); if (!cd) return;
+  if (e.target.closest('a,button,[data-act]')) return;
   L.dayAdd(cd.dataset.d);
 });
 })();
