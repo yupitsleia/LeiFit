@@ -229,7 +229,7 @@ input[type=checkbox]:disabled{opacity:.4}
 .cd.today{border-color:var(--cloudysky);box-shadow:inset 0 0 0 1px var(--cloudysky)}
 .dn{font-size:var(--fs-small);font-weight:700;color:var(--esp2)}
 .ev{display:block;font-size:var(--fs-micro);line-height:1.3;padding:2px 5px;border-radius:var(--r-xs);background:var(--pink2);color:var(--esp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
-.ev.evn{background:var(--sky2)}.ev.dl{background:var(--butter2)}.ev.done{opacity:.5;text-decoration:line-through}
+.ev.evn{background:var(--sky2)}.ev.dl{background:var(--butter2)}.ev.done{color:var(--mut);text-decoration:line-through}
 .ev.pUrgent,.ev.pHigh{background:var(--pink)}
 
 /* planner */
@@ -713,10 +713,10 @@ a.snapc:hover{background:var(--hover)}
 .qadd .qin:not(:placeholder-shown)+.qhint{display:none}
 /* finished tasks: strike-through, light green row, dark green text (Leia 20/12) */
 .mrow.done{background:var(--done-bg);border-radius:10px;padding-left:10px;padding-right:10px;border-bottom-color:transparent;margin:2px 0}
-.mrow.done a{color:var(--done-ink);text-decoration:line-through;text-decoration-color:var(--done-ink)}.mrow.done .sub,.mrow.done .sub *{color:var(--done-ink);opacity:.75}
+.mrow.done a{color:var(--done-ink);text-decoration:line-through;text-decoration-color:var(--done-ink)}.mrow.done .sub,.mrow.done .sub *{color:var(--done-ink)}
 .mrow.done .sub .chip{background:transparent;border-color:var(--done-line)}
 .card.rec.done{background:var(--done-bg);border-color:var(--done-line)}
-.card.rec.done b{color:var(--done-ink);text-decoration:line-through;text-decoration-color:var(--done-ink)}.card.rec.done .sub,.card.rec.done .sub *{color:var(--done-ink);opacity:.75}
+.card.rec.done b{color:var(--done-ink);text-decoration:line-through;text-decoration-color:var(--done-ink)}.card.rec.done .sub,.card.rec.done .sub *{color:var(--done-ink)}
 .card.rec.done .sub .chip{background:transparent;border-color:var(--done-line)}
 .mrow.done input[type=checkbox]:checked,.card.rec.done input[type=checkbox]:checked{background:var(--done-ink);border-color:var(--done-ink)}
 .mrow,.card.rec{transition:background-color .2s ease}
@@ -935,7 +935,7 @@ a.snapc:hover{background:var(--hover)}
 @media (max-width:1100px) and (min-width:761px){.dash .today.tall{grid-row:auto;grid-column:span 2}}
 @media (max-width:760px){.dash .today.tall{grid-row:auto}.hdr{grid-template-columns:1fr 28px}.hdr>.hdd{grid-column:1/-1;order:3}.wheelg{grid-template-columns:120px minmax(0,1fr)}.wheelg svg{width:120px;height:120px}}
 .wheelg li.nog span{color:var(--mut)}.wheelg li.nog i{opacity:.4}.wheelg li a{font-size:var(--fs-micro);font-weight:600;color:var(--mut);text-decoration:none;opacity:0;transition:opacity .15s}.wheelg li:hover a,.wheelg li a:focus{opacity:1;color:var(--esp)}
-@media (hover:none){.wheelg li a{opacity:.8}}
+@media (hover:none){.wheelg li a{opacity:1}}
 .wheelg li span{white-space:normal;overflow:visible}.wheelg li{font-size:var(--fs-body)}
 .area.cGreen{border-top-color:var(--leaf)}
 .g27b .g27col{margin:0}
@@ -1026,9 +1026,9 @@ a.snapc:hover{background:var(--hover)}
 /* 23/12 clock + lunar date */
 .tdclock{font-weight:600;color:var(--mut);margin-left:6px;font-variant-numeric:tabular-nums}
 .tdlunar{margin:-8px 0 12px;font-size:var(--fs-small);color:var(--mut);display:flex;align-items:center;gap:6px}.tdlunar .moon{color:var(--esp2);font-size:11px}
-.cd{position:relative}.cd .lu{position:absolute;top:4px;right:6px;font-size:10px;line-height:1.4;color:var(--mut);opacity:.75}
-.cd .lu.key{opacity:1;color:var(--esp);font-weight:700;background:var(--butter2);border-radius:var(--r-xs);padding:0 4px}
-@media (max-width:760px){.cd .lu{top:2px;right:3px;font-size:9px}}
+.cd{position:relative}.cd .lu{position:absolute;top:4px;right:6px;font-size:10px;line-height:1.4;color:var(--mut)}
+.cd .lu.key{color:var(--esp);font-weight:700;background:var(--butter2);border-radius:var(--r-xs);padding:0 4px}
+@media (max-width:760px){.cd .lu{top:2px;right:3px}}
 /* 23/12 Bingo card (Vision board tab), was Bucket list */
 .bingo .bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px;max-width:720px}
 .bsq{position:relative;aspect-ratio:1;border-radius:var(--r-md);border:1px solid var(--line);background:var(--paper);display:flex;align-items:flex-end;padding:8px;overflow:hidden;cursor:pointer;font:inherit;color:var(--esp);text-align:left}
