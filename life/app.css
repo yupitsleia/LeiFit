@@ -941,17 +941,21 @@ a.snapc:hover{background:var(--hover)}
 .g27b .g27col{margin:0}
 
 /* 21/12 Goals 2027 as a to-do list */
-.g27t{border-top:1px solid var(--line);padding:9px 0 6px}
-.g27r{display:flex;align-items:center;gap:10px}
-.g27r input,.g27s input{accent-color:var(--esp);width:17px;height:17px;flex:none;margin:0;cursor:pointer}
+/* 30/12 Leia: text looked messy. Everything hangs from one left edge, circles sit on the first line of wrapped text.
+   The list was called .g27s like the stats row on the 2027 goals widget and inherited its centring, hence .g27ms. */
+.g27t{border-top:1px solid var(--line);padding:14px 0 10px}.g27ch+.g27t{border-top:0;padding-top:8px}
+.g27r{position:relative;display:flex;align-items:flex-start;gap:10px;line-height:20px}
+.g27r input{margin-top:1.5px!important}
+.g27r input,.g27ms input{accent-color:var(--esp);width:17px;height:17px;flex:none;margin:0;cursor:pointer}
 .g27n{flex:1;min-width:0;font-family:var(--head);font-weight:600;color:var(--esp);text-decoration:none;cursor:pointer}.g27n:hover{text-decoration:underline}
 .g27p{font-size:var(--fs-small);color:var(--muted);font-variant-numeric:tabular-nums}
 .g27t.done{background:var(--done-bg);margin:0 -14px;padding-left:14px;padding-right:14px}.g27t.done .g27n{text-decoration:line-through;color:var(--done-ink)}
-.g27s{list-style:none;margin:6px 0 0 27px;padding:0;display:flex;flex-direction:column;gap:5px}
-.g27s label{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:var(--fs-small)}.g27s input{width:15px;height:15px}
-.g27s li.on span{text-decoration:line-through;color:var(--muted)}
-.g27f{margin:4px 0 0 27px}.g27f input{border:0;background:none;padding:4px 0;font:inherit;font-size:var(--fs-small);color:var(--esp);width:100%;outline:0}.g27f input::placeholder{color:var(--muted)}.g27f input:focus{border-bottom:1px solid var(--sky)}
-.g27s,.g27s li{border:0!important;background:none}.g27f{margin-left:27px}
+.g27ms{list-style:none;margin:10px 0 0 27px;padding:0;display:flex;flex-direction:column;gap:9px;text-align:left}
+.g27ms label{display:flex;gap:9px;align-items:flex-start;cursor:pointer;font-size:var(--fs-small);line-height:18px}.g27ms label span{flex:1;min-width:0;overflow-wrap:anywhere}.g27ms input{width:15px;height:15px;margin-top:1.5px}
+.g27ms input:checked::after{left:4px;top:1px;width:4px;height:8px}.g27r input:checked::after{left:5px;top:2px;width:4px;height:8px}
+.g27ms li.on span{text-decoration:line-through;color:var(--muted)}
+.g27f{margin:6px 0 0 27px}.g27f input{border:0;background:none;min-height:28px;padding:4px 0;font:inherit;font-size:var(--fs-small);color:var(--esp);width:100%;outline:0}.g27f input::placeholder{color:var(--muted)}.g27f input:focus{border-bottom:1px solid var(--sky)}
+.g27ms,.g27ms li{padding:0;border:0!important;background:none}.g27f{margin-left:27px}
 @media (max-width:760px){.g27f input{font-size:var(--fs-input)}}
 /* 23/12 Today block from Leia's Planner: hero (greeting, intention, garden + today ring), Coming up, Agenda, habit cards */
 .yhero.tdh{padding:0;overflow:hidden}
@@ -1101,6 +1105,8 @@ a.snapc:hover{background:var(--hover)}
 .g27x button{border:0;background:none;color:var(--muted);width:24px;height:24px;border-radius:var(--r-sm);cursor:pointer;font-size:15px;line-height:1;padding:0}
 .g27x button:hover{background:var(--hover);color:var(--esp)}
 .g27t:hover .g27p{display:none}
+/* same width for the % and the two hover buttons, so the title never re-wraps under the mouse */
+@media (hover:hover){.g27p{min-width:50px;text-align:right}.g27x{width:50px;height:20px;align-items:center}}
 @media (hover:none){.g27x{display:flex}.g27t:hover .g27p{display:inline}}
 /* 23/12 goals board: her own columns (life areas) */
 .g27ch[draggable=true]{cursor:grab}.g27ch h3 a{color:inherit;text-decoration:none;cursor:pointer}.g27ch h3 a:hover{text-decoration:underline}
