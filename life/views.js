@@ -181,7 +181,7 @@ L.acts.capture = function () {
       if (t === 'idea') { if (!v('q1')) return; L.save('kb', { title: v('q1'), notes: v('q2'), link: v('q3'), cat: 'Inbox', added: L.today() }); }
       if (t === 'note') { if (!v('q1')) return; var qt = String(v('q1')); L.save('jots', { title: qt.split('\n')[0].slice(0, 80), body: qt.indexOf('\n') > 0 ? qt.slice(qt.indexOf('\n') + 1) : '' }); }
       if (t === 'event') { if (!v('q1')) return; L.save('events', { name: v('q1'), date: v('q2'), time: v('q3'), place: v('q4') }); }
-      m.close(); L.flash('Saved');
+      m.close(); L.flash(t === 'idea' ? 'Saved to Ideas' : 'Saved');
     };
     body.querySelector('#qOk').onclick = go;
     body.querySelectorAll('input').forEach(function (i) { i.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); }); });
@@ -471,6 +471,23 @@ function tdHero(greet, dateTxt, pre, left, dayN, daysIn) {
   return '<div class="tdhero"><div class="tdtext"><h1>' + greet + ',<br>Leia</h1><p class="tddate">' + dateTxt + ' <span class="tdclock" data-clock>' + L.clockNow() + '</span></p>' + lunarLine(t) + '<label class="tdint"><small>Today’s intention</small><input class="tdintent" data-d="' + t + '" value="' + esc(day.intention || '') + '" placeholder="One thing that would make today good" maxlength="120"></label></div><div class="tdart">' + tdScene(st.hd) + '<div class="tdringw">' + tdRing(p, 112, 'of today') + '</div></div></div>';
 }
 function tdRel(d) { var n = L.daysBetween(L.today(), d); return n < 0 ? '<span class="tdp late">Late</span>' : n === 0 ? '<span class="tdp now">Today</span>' : n === 1 ? '<span class="tdp">Tomorrow</span>' : '<span class="tdp">in ' + n + ' days</span>'; }
+// 30/12 Leia: ideas from Quick capture show on Today (they were hard to find). An idea leaves once it gets a category in Knowledge Hub.
+var IDEAS_MAX = 6;
+function ideasCard() {
+  var k = L.all('kb').filter(function (x) { return x.cat === 'Inbox'; }).sort(function (a, b) { return String(b.created || '').localeCompare(String(a.created || '')); });
+  var h = '<section class="card tdideas"><div class="ch"><h3>Ideas</h3>' + (k.length > IDEAS_MAX ? '<a href="#/plan/inbox" class="more">All ' + k.length + ' →</a>' : '') + '</div>';
+  if (k.length) h += '<div class="idg">' + k.slice(0, IDEAS_MAX).map(function (x) {
+    var tx = (L.docText ? L.docText(x.summary || x.notes || '') : '').replace(/\s+/g, ' ').trim(), lk = (String(x.link || '').match(/^https?:\/\/(?:www\.)?([^\/?#]+)/i) || [])[1];
+    return '<a class="idc" href="#/doc/kb/' + esc(x.id) + '"><b>' + esc(x.title || 'Untitled') + '</b>' + (tx ? '<span>' + esc(tx) + '</span>' : '') + (lk ? '<small>' + esc(lk) + '</small>' : '') + '</a>';
+  }).join('') + '</div>';
+  return h + '<form class="qidea"><input class="qin" placeholder="+ Add an idea" aria-label="Add an idea"></form></section>';
+}
+document.addEventListener('submit', function (e) {
+  var f = e.target; if (!f.classList || !f.classList.contains('qidea')) return; e.preventDefault();
+  var v = f.querySelector('input').value.trim(); if (!v) return;
+  L.save('kb', { title: v, cat: 'Inbox', added: L.today() });
+  setTimeout(function () { var n = document.querySelector('.qidea input'); if (n) n.focus(); }, 60);
+});
 function tdBlock() {
   var t = L.today(), st = tdStats(t);
   // 23/12 Leia removed Coming up from the dashboard (it only showed bills); Agenda takes the full width.
@@ -482,6 +499,7 @@ function tdBlock() {
     return '<div class="tdrow' + (dn ? ' done' : '') + '"><input type="checkbox" data-act="tick" data-c="tasks" data-id="' + esc(x.id) + '"' + (dn ? ' checked' : '') + ' aria-label="Done"><a data-act="open" data-c="tasks" data-id="' + esc(x.id) + '">' + esc(x.name) + '</a>' + (x.time && !dn ? '<span class="tdp tdbell">🔔 ' + esc(x.time) + '</span>' : '') + (x.due < t ? '<span class="tdp late">Late</span>' : '') + (x.cat ? '<span class="tdcat k-' + esc(String(x.cat).toLowerCase()) + '">' + esc(x.cat) + '</span>' : '') + '</div>';
   }).join('');
   h += '<section class="card tdag"><div class="ch"><h3>Agenda & to-do</h3><a href="#/plan/week" class="more">Week →</a></div>' + rows + L.qaddHtml({ due: t }) + '</section>' + wgNote(L.monday()) + '</div>';
+  h += ideasCard();
   var hs = habitsFor(t), lg = hlog(t).done || {};
   h += '<section class="card tdhabs"><div class="ch"><h3>Today’s habits</h3><span class="mut sm">' + st.hd + ' of ' + st.hn + ' done</span><a href="#/plan/habits" class="more">Tracker →</a></div>';
   h += hs.length ? '<div class="tdhgrid">' + hs.map(function (x, i) {
@@ -584,15 +602,15 @@ WID.snapshot = function () {
   var prog = L.all('books').filter(function (x) { return x.status === 'Reading'; }).slice(0, 1).map(function (x) { return ['books', x]; }).concat(L.all('courses').filter(function (x) { return x.status === 'In Progress'; }).slice(0, 1).map(function (x) { return ['courses', x]; }));
   var jn = L.all('journal').filter(function (x) { return String(x.date).slice(0, 7) === L.monthKey(); }).length;
   var up = []; // 23/12 Coming up lives in the Today block now
-  var notes = L.all('notes').length, ideas = L.all('kb').filter(function (x) { return x.cat === 'Inbox'; }).length;
-  var cols = (prog.length ? 1 : 0) + (up.length ? 1 : 0); if (!cols && !notes && !ideas) return '';
+  var notes = L.all('notes').length; // ideas have their own card on Today (30/12)
+  var cols = (prog.length ? 1 : 0) + (up.length ? 1 : 0); if (!cols && !notes) return '';
   var h = '<section class="card w3 snap"><div class="snapg c' + cols + '">';
   // Weight and journal moved to My progress (no double info); only what you're reading/learning stays here.
   // 21/12: empty columns are hidden (no empty cards)
   if (prog.length) { h += '<div class="snapc"><small>Reading & learning</small>'; prog.forEach(function (x) { h += '<div class="sm snapbar">' + esc(x[1].name) + ' ' + L.barp(L.prog(x[0], x[1])) + '</div>'; }); h += '</div>'; }
   if (up.length) h += '<div class="snapc"><small>Coming up</small>' + upcomingHtml(up, 3) + '</div>';
   h += '</div>';
-  if (notes || ideas) h += '<p class="snapin sm"><a href="#/plan/inbox">Inbox: ' + (notes ? notes + ' note' + (notes === 1 ? '' : 's') : '') + (notes && ideas ? ' · ' : '') + (ideas ? ideas + ' idea' + (ideas === 1 ? '' : 's') : '') + ' to sort →</a></p>';
+  if (notes) h += '<p class="snapin sm"><a href="#/plan/inbox">Inbox: ' + notes + ' note' + (notes === 1 ? '' : 's') + ' to sort →</a></p>';
   return h + '</section>';
 };
 /* My progress (Leia 20/12): each life aspect this month vs the same days last month, habits with streaks, tasks per week. */
