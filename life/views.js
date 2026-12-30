@@ -473,9 +473,10 @@ function tdHero(greet, dateTxt, pre, left, dayN, daysIn) {
 function tdRel(d) { var n = L.daysBetween(L.today(), d); return n < 0 ? '<span class="tdp late">Late</span>' : n === 0 ? '<span class="tdp now">Today</span>' : n === 1 ? '<span class="tdp">Tomorrow</span>' : '<span class="tdp">in ' + n + ' days</span>'; }
 // 30/12 Leia: ideas from Quick capture show on Today (they were hard to find). An idea leaves once it gets a category in Knowledge Hub.
 var IDEAS_MAX = 6;
+var IDEA_IC = '<svg class="idic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.2c0-1.6-.7-2.5-1.6-3.5a6.2 6.2 0 1 1 9.2 0c-.9 1-1.6 1.9-1.6 3.5z" fill="var(--buttercream)"/><path d="M9.6 19.6h4.8M10.8 22h2.4M10.2 10.6l1.8 1.6 1.8-1.6M12 12.2v5"/><path d="M12 .9v.9M3.6 4.2l.7.6M20.4 4.2l-.7.6"/></svg>';
 function ideasCard() {
   var k = L.all('kb').filter(function (x) { return x.cat === 'Inbox'; }).sort(function (a, b) { return String(b.created || '').localeCompare(String(a.created || '')); });
-  var h = '<section class="card tdideas"><div class="ch"><h3>Ideas</h3>' + (k.length > IDEAS_MAX ? '<a href="#/plan/inbox" class="more">All ' + k.length + ' →</a>' : '') + '</div>';
+  var h = '<section class="card tdideas"><div class="ch"><h3>' + IDEA_IC + 'Ideas</h3>' + (k.length > IDEAS_MAX ? '<a href="#/plan/inbox" class="more">All ' + k.length + ' →</a>' : '') + '</div>';
   if (k.length) h += '<div class="idg">' + k.slice(0, IDEAS_MAX).map(function (x) {
     var tx = (L.docText ? L.docText(x.summary || x.notes || '') : '').replace(/\s+/g, ' ').trim(), lk = (String(x.link || '').match(/^https?:\/\/(?:www\.)?([^\/?#]+)/i) || [])[1];
     return '<a class="idc" href="#/doc/kb/' + esc(x.id) + '"><b>' + esc(x.title || 'Untitled') + '</b>' + (tx ? '<span>' + esc(tx) + '</span>' : '') + (lk ? '<small>' + esc(lk) + '</small>' : '') + '</a>';
