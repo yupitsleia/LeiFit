@@ -944,7 +944,7 @@ a.snapc:hover{background:var(--hover)}
 /* 30/12 Leia: text looked messy. Everything hangs from one left edge, circles sit on the first line of wrapped text.
    The list was called .g27s like the stats row on the 2027 goals widget and inherited its centring, hence .g27ms. */
 .g27t{border-top:1px solid var(--line);padding:14px 0 10px}.g27ch+.g27t{border-top:0;padding-top:8px}
-.g27r{position:relative;display:flex;align-items:flex-start;gap:10px;line-height:20px}
+.g27r{display:flex;align-items:flex-start;gap:10px;line-height:20px}
 .g27r input{margin-top:1.5px!important}
 .g27r input,.g27ms input{accent-color:var(--esp);width:17px;height:17px;flex:none;margin:0;cursor:pointer}
 .g27n{flex:1;min-width:0;font-family:var(--head);font-weight:600;color:var(--esp);text-decoration:none;cursor:pointer}.g27n:hover{text-decoration:underline}
@@ -1105,8 +1105,8 @@ a.snapc:hover{background:var(--hover)}
 .g27x button{border:0;background:none;color:var(--muted);width:24px;height:24px;border-radius:var(--r-sm);cursor:pointer;font-size:15px;line-height:1;padding:0}
 .g27x button:hover{background:var(--hover);color:var(--esp)}
 .g27t:hover .g27p{display:none}
-/* same width for the % and the two hover buttons, so the title never re-wraps under the mouse */
-@media (hover:hover){.g27p{min-width:50px;text-align:right}.g27x{width:50px;height:20px;align-items:center}}
+/* mouse: the two buttons show at the right of the + milestone line, so the title never re-wraps and the % stays */
+@media (hover:hover){.g27t:not(.done){position:relative}.g27t:not(.done) .g27x{position:absolute;right:0;bottom:12px;z-index:1}.g27t:not(.done):hover .g27p{display:inline}}
 @media (hover:none){.g27x{display:flex}.g27t:hover .g27p{display:inline}}
 /* 23/12 goals board: her own columns (life areas) */
 .g27ch[draggable=true]{cursor:grab}.g27ch h3 a{color:inherit;text-decoration:none;cursor:pointer}.g27ch h3 a:hover{text-decoration:underline}
