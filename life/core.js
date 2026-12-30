@@ -272,8 +272,8 @@ L.modal = function (html, opts) {
   return { el: wrap.querySelector('.modal'), close: close };
 };
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modalStack.length) modalStack[modalStack.length - 1](); });
-L.confirm = function (msg, yes) {
-  var m = L.modal('<h3>' + esc(msg) + '</h3><div class="row end" style="margin-top:16px"><button class="btn ghost" data-n>Cancel</button><button class="btn danger" data-y>Delete</button></div>');
+L.confirm = function (msg, yes, label) { // label: a neutral button instead of the red Delete
+  var m = L.modal('<h3 class="cfm">' + esc(msg) + '</h3><div class="row end" style="margin-top:16px"><button class="btn ghost" data-n>Cancel</button><button class="btn' + (label ? '' : ' danger') + '" data-y>' + esc(label || 'Delete') + '</button></div>');
   m.el.querySelector('[data-n]').onclick = m.close;
   m.el.querySelector('[data-y]').onclick = function () { m.close(); yes(); };
 };

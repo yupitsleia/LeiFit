@@ -1466,3 +1466,7 @@ a.snapc:hover{background:var(--hover)}
   .g27gs{grid-template-columns:minmax(0,1fr)}.g27gs .g27t:only-child .g27ms{columns:auto}
   .g27b .g27col{padding:14px 14px 12px}
 }
+.g27fold{display:flex;align-items:center;gap:6px;margin:4px 0 0 27px;padding:4px 0;border:0;background:none;color:var(--done-ink);font:inherit;font-size:var(--fs-small);cursor:pointer}
+.g27fold:hover{text-decoration:underline}.g27fold i{width:6px;height:6px;margin:0 3px 0 1px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .15s}.g27fold[aria-expanded=true] i{transform:translateY(-2px) rotate(45deg)}
+.modal h3.cfm{padding-right:32px}
+@media (pointer:coarse){.g27fold{min-height:40px;margin-top:0}}

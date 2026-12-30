@@ -39,6 +39,8 @@ C.goals = { label: 'Goals', one: 'Goal', title: 'name', quick: ['area', 'metric'
     { k: 'note', l: 'Notes', t: 'long' }
   ],
   cols: ['name', 'area', 'horizon', 'target', 'status'],
+  // 30/12 Leia: the last milestone ticked = goal done (same rule in the form as on the Goals board)
+  beforeSave: function (r) { var old = L.get('goals', r.id); if (old && old !== r && r.status === 'Active' && cl(r.steps) === 100 && cl(old.steps) !== 100) r.status = 'Done'; },
   links: ['projects', 'tasks'],
   prog: function (r) {
     if (r.status === 'Done') return 100;

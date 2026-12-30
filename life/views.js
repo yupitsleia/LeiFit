@@ -1000,8 +1000,11 @@ PLAN.goals = function () {
       // 21/12 Leia: goals as a to-do list. Tick a goal = Done; milestones are ticks under it; Enter adds one.
       return '<section class="card g27col" data-area="' + esc(gr.a ? gr.a.id : '') + '" style="--ac:' + gr.col + '"><div class="g27ch"' + (gr.a ? ' draggable="true" data-ar="' + esc(gr.a.id) + '" title="Drag to move this area"' : '') + '><i></i><h3>' + (gr.a ? '<a data-act="open" data-c="areas" data-id="' + esc(gr.a.id) + '" title="Rename, colour or delete">' + esc(gr.n) + '</a>' : esc(gr.n)) + '</h3>' + (gr.gs.length > 1 ? '<b>' + ap + '%</b>' : '') + add + '</div>' + (gr.gs.length ? '<div class="g27gs">' : '') + gr.gs.map(function (g) {
         var p = L.prog('goals', g) || 0, st = (g.steps || []), dn = g.status === 'Done';
+        // 30/12 Leia: a done goal folds its checklist away; tap the line to look inside
+        var sd = st.filter(function (x) { return x.done; }).length, open = !dn || !!(L.vs.g27open || {})[g.id];
         return '<div class="g27t' + (dn ? ' done' : '') + '" draggable="true" data-g="' + esc(g.id) + '"><div class="g27r"><input type="checkbox" data-act="g27done" data-id="' + esc(g.id) + '"' + (dn ? ' checked' : '') + ' aria-label="Mark goal done"><a class="g27n" data-act="open" data-c="goals" data-id="' + esc(g.id) + '">' + esc(g.name) + '</a><span class="g27p">' + p + '%</span><span class="g27x"><button type="button" data-act="g27bingo" data-id="' + esc(g.id) + '" title="Move to Bingo card" aria-label="Move to Bingo card">✦</button><button type="button" data-act="g27del" data-id="' + esc(g.id) + '" title="Delete goal" aria-label="Delete goal">×</button></span></div>' +
-          (st.length ? '<ul class="g27ms">' + st.map(function (x, i) { return '<li class="' + (x.done ? 'on' : '') + '"><label><input type="checkbox" data-act="g27step" data-id="' + esc(g.id) + '" data-i="' + i + '"' + (x.done ? ' checked' : '') + '><span>' + esc(x.t) + '</span></label></li>'; }).join('') + '</ul>' : '') +
+          (dn && st.length ? '<button type="button" class="g27fold" data-act="g27fold" data-id="' + esc(g.id) + '" aria-expanded="' + open + '"><i aria-hidden="true"></i>' + (sd < st.length ? sd + ' of ' : '') + st.length + ' milestone' + (st.length > 1 ? 's' : '') + (sd < st.length ? ' done' : '') + '</button>' : '') +
+          (st.length && open ? '<ul class="g27ms">' + st.map(function (x, i) { return '<li class="' + (x.done ? 'on' : '') + '"><label><input type="checkbox" data-act="g27step" data-id="' + esc(g.id) + '" data-i="' + i + '"' + (x.done ? ' checked' : '') + '><span>' + esc(x.t) + '</span></label></li>'; }).join('') + '</ul>' : '') +
           (dn ? '' : '<form class="g27f" data-id="' + esc(g.id) + '"><input placeholder="+ milestone" aria-label="Add a milestone to ' + esc(g.name) + '"></form>') + '</div>';
       }).join('') + (gr.gs.length ? '</div>' : '') + '</section>';
     }).join('') + '</div>';
@@ -1051,8 +1054,22 @@ L.acts.g27bingo = function (el) {
     if (moved) L.save('goals', g, true); L.render(); if (moved) L.flash('Moved to ' + (col.querySelector('h3') || {}).textContent);
   });
 })();
-L.acts.g27done = function (el, e) { e.stopPropagation(); var g = L.get('goals', el.dataset.id); if (!g) return; g.status = el.checked ? 'Done' : 'Active'; L.save('goals', g); if (el.checked) L.flash('Goal done 🎉'); };
-L.acts.g27step = function (el, e) { e.stopPropagation(); var g = L.get('goals', el.dataset.id); if (!g || !g.steps || !g.steps[+el.dataset.i]) return; g.steps[+el.dataset.i].done = el.checked; L.save('goals', g); };
+// 30/12 Leia: a goal and its milestones agree. Goal ticked with open milestones = ask first; last milestone ticked = goal done; one unticked = goal open again.
+function g27set(g, done) { g.status = done ? 'Done' : 'Active'; if (L.vs.g27open) delete L.vs.g27open[g.id]; L.save('goals', g); if (done) L.flash('Goal done 🎉'); }
+L.acts.g27done = function (el, e) {
+  e.stopPropagation(); var g = L.get('goals', el.dataset.id); if (!g) return;
+  var left = (g.steps || []).filter(function (x) { return !x.done; }).length;
+  if (!el.checked || !left) { g27set(g, el.checked); return; }
+  el.checked = false; // stays open unless she says yes
+  L.confirm((left === 1 ? '1 milestone is' : left + ' milestones are') + ' still open. Mark this goal as done anyway?', function () { g27set(L.get('goals', g.id) || g, true); }, 'Mark as done');
+};
+L.acts.g27fold = function (el) { var o = L.vs.g27open = L.vs.g27open || {}; o[el.dataset.id] = !o[el.dataset.id]; L.render(); };
+L.acts.g27step = function (el, e) {
+  e.stopPropagation(); var g = L.get('goals', el.dataset.id); if (!g || !g.steps || !g.steps[+el.dataset.i]) return;
+  g.steps[+el.dataset.i].done = el.checked;
+  var all = g.steps.every(function (x) { return x.done; });
+  if (all && g.status !== 'Done') g27set(g, true); else if (!el.checked && g.status === 'Done') g27set(g, false); else L.save('goals', g);
+};
 document.addEventListener('submit', function (e) {
   var f = e.target; if (!f.classList || !f.classList.contains('g27f')) return; e.preventDefault();
   var inp = f.querySelector('input'), t = inp.value.trim(), id = f.dataset.id, g = L.get('goals', id); if (!t || !g) return;
