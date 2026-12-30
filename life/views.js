@@ -2251,7 +2251,11 @@ SCREENS.settings = function () {
 L.acts.wtog = function (el) { var wo = widgetOrder(); wo[+el.dataset.i].on = el.checked; L.saveSettings({ widgets: wo, dashV4: true }); };
 L.acts.wmv = function (el) { var wo = widgetOrder(), i = +el.dataset.i, j2 = i + (+el.dataset.d); var x = wo[i]; wo[i] = wo[j2]; wo[j2] = x; L.saveSettings({ widgets: wo, dashV4: true }); L.render(); };
 L.acts.rates = function () { L.saveSettings({ rates: { USD: L.num($('rUSD').value), EUR: L.num($('rEUR').value) } }); L.flash('Saved'); };
-L.acts.bk = function () { L.download('life-os-backup-' + L.today() + '.json', L.exportBackup(), 'application/json'); };
+L.acts.bk = async function () {
+  L.flash('Preparing backup…');
+  try { await L.allImgs(); } catch (e) { L.flash('Could not load your pictures. Check your connection and try again.'); return; }
+  L.download('life-os-backup-' + L.today() + '.json', L.exportBackup(), 'application/json');
+};
 L.acts.csv = function () {
   var c = $('csvC').value, spec = C[c], rows = L.all(c), q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
   var head = spec.fields.filter(function (f) { return f.t !== 'image'; });
