@@ -1301,7 +1301,7 @@ L.vSelUpdate = vSelUpdate;
 L.acts.vselclear = function () { vSel().forEach(function (t) { t.classList.remove('sel'); }); vSelUpdate(); };
 function vDeleteSel() {
   var ids = vSel().map(function (t) { return t.dataset.id; }); if (!ids.length) return;
-  var m = L.modal('<h2>Delete ' + ids.length + ' picture' + (ids.length === 1 ? '' : 's') + '?</h2><p class="mut">They will be removed from your board. This can\'t be undone.</p><div class="row mt"><span class="grow"></span><button class="btn ghost" id="vdc">Cancel</button><button class="btn danger" id="vdy">Delete</button></div>');
+  var m = L.modal('<h2>Delete ' + ids.length + ' picture' + (ids.length === 1 ? '' : 's') + '?</h2><p class="mut">' + (ids.length === 1 ? 'It' : 'They') + ' will be removed from your board. This can\'t be undone.</p><div class="row mt"><span class="grow"></span><button class="btn ghost" id="vdc">Cancel</button><button class="btn danger" id="vdy">Delete</button></div>');
   m.el.querySelector('#vdc').onclick = m.close;
   m.el.querySelector('#vdy').onclick = function () { ids.forEach(function (id) { L.del('vision', id, true); }); m.close(); L.render(); L.flash('Deleted ' + ids.length); };
 }
