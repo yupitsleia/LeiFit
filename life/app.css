@@ -941,17 +941,21 @@ a.snapc:hover{background:var(--hover)}
 .g27b .g27col{margin:0}
 
 /* 21/12 Goals 2027 as a to-do list */
-.g27t{border-top:1px solid var(--line);padding:9px 0 6px}
-.g27r{display:flex;align-items:center;gap:10px}
-.g27r input,.g27s input{accent-color:var(--esp);width:17px;height:17px;flex:none;margin:0;cursor:pointer}
+/* 30/12 Leia: text looked messy. Everything hangs from one left edge, circles sit on the first line of wrapped text.
+   The list was called .g27s like the stats row on the 2027 goals widget and inherited its centring, hence .g27ms. */
+.g27t{border-top:1px solid var(--line);padding:14px 0 10px}.g27ch+.g27t{border-top:0;padding-top:8px}
+.g27r{display:flex;align-items:flex-start;gap:10px;line-height:20px}
+.g27r input{margin-top:1.5px!important}
+.g27r input,.g27ms input{accent-color:var(--esp);width:17px;height:17px;flex:none;margin:0;cursor:pointer}
 .g27n{flex:1;min-width:0;font-family:var(--head);font-weight:600;color:var(--esp);text-decoration:none;cursor:pointer}.g27n:hover{text-decoration:underline}
 .g27p{font-size:var(--fs-small);color:var(--muted);font-variant-numeric:tabular-nums}
 .g27t.done{background:var(--done-bg);margin:0 -14px;padding-left:14px;padding-right:14px}.g27t.done .g27n{text-decoration:line-through;color:var(--done-ink)}
-.g27s{list-style:none;margin:6px 0 0 27px;padding:0;display:flex;flex-direction:column;gap:5px}
-.g27s label{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:var(--fs-small)}.g27s input{width:15px;height:15px}
-.g27s li.on span{text-decoration:line-through;color:var(--muted)}
-.g27f{margin:4px 0 0 27px}.g27f input{border:0;background:none;padding:4px 0;font:inherit;font-size:var(--fs-small);color:var(--esp);width:100%;outline:0}.g27f input::placeholder{color:var(--muted)}.g27f input:focus{border-bottom:1px solid var(--sky)}
-.g27s,.g27s li{border:0!important;background:none}.g27f{margin-left:27px}
+.g27ms{list-style:none;margin:10px 0 0 27px;padding:0;display:flex;flex-direction:column;gap:9px;text-align:left}
+.g27ms label{display:flex;gap:9px;align-items:flex-start;cursor:pointer;font-size:var(--fs-small);line-height:18px}.g27ms label span{flex:1;min-width:0;overflow-wrap:anywhere}.g27ms input{width:15px;height:15px;margin-top:1.5px}
+.g27ms input:checked::after{left:4px;top:1px;width:4px;height:8px}.g27r input:checked::after{left:5px;top:2px;width:4px;height:8px}
+.g27ms li.on span{text-decoration:line-through;color:var(--muted)}
+.g27f{margin:6px 0 0 27px}.g27f input{border:0;background:none;min-height:28px;padding:4px 0;font:inherit;font-size:var(--fs-small);color:var(--esp);width:100%;outline:0}.g27f input::placeholder{color:var(--muted)}.g27f input:focus{border-bottom:1px solid var(--sky)}
+.g27ms,.g27ms li{padding:0;border:0!important;background:none}.g27f{margin-left:27px}
 @media (max-width:760px){.g27f input{font-size:var(--fs-input)}}
 /* 23/12 Today block from Leia's Planner: hero (greeting, intention, garden + today ring), Coming up, Agenda, habit cards */
 .yhero.tdh{padding:0;overflow:hidden}
@@ -1101,11 +1105,14 @@ a.snapc:hover{background:var(--hover)}
 .g27x button{border:0;background:none;color:var(--muted);width:24px;height:24px;border-radius:var(--r-sm);cursor:pointer;font-size:15px;line-height:1;padding:0}
 .g27x button:hover{background:var(--hover);color:var(--esp)}
 .g27t:hover .g27p{display:none}
+/* mouse: the two buttons show at the right of the + milestone line, so the title never re-wraps and the % stays */
+@media (hover:hover){.g27t:not(.done){position:relative}.g27t:not(.done) .g27x{position:absolute;right:0;bottom:12px;z-index:1}.g27t:not(.done):hover .g27p{display:inline}}
 @media (hover:none){.g27x{display:flex}.g27t:hover .g27p{display:inline}}
 /* 23/12 goals board: her own columns (life areas) */
 .g27ch[draggable=true]{cursor:grab}.g27ch h3 a{color:inherit;text-decoration:none;cursor:pointer}.g27ch h3 a:hover{text-decoration:underline}
 .g27col.dragging{opacity:.5}
-.g27col.dropl{box-shadow:-3px 0 0 var(--esp)}.g27col.dropr{box-shadow:3px 0 0 var(--esp)}
+.g27col.dropl{box-shadow:0 -3px 0 var(--esp)}.g27col.dropr{box-shadow:0 3px 0 var(--esp)}
+.g27t.dropx.dropb{box-shadow:-3px 0 0 var(--esp)}.g27t.dropx.dropa{box-shadow:3px 0 0 var(--esp)}
 .g27new{border:1.5px dashed var(--line2);background:transparent;border-radius:var(--r);min-height:96px;color:var(--muted);font:inherit;font-size:var(--fs-small);cursor:pointer}
 .g27new:hover{background:var(--hover);color:var(--esp)}
 /* 23/12 Month: tap a day to add a task/event */
@@ -1430,3 +1437,36 @@ a.snapc:hover{background:var(--hover)}
 .qidea .qin{width:100%}
 @media (max-width:760px){.idg{grid-template-columns:minmax(0,1fr);gap:8px}}
 .tdideas h3{display:flex;align-items:center;gap:7px}.idic{width:26px;height:26px;flex:none}
+
+/* 30/12 Leia: Goals 2027 lies across. ONE board: a row per area, split by thin lines, everything on the same two columns.
+   (Not loose cards per area: she found those scattered on 21/12.) */
+.g27b{display:block;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+.g27b .g27col{border:0;border-left:5px solid var(--ac);border-radius:0;box-shadow:none;background:none;padding:16px 18px}
+.g27b .g27col+.g27col{border-top:1px solid var(--line)}
+.g27b .g27ch{margin:0;align-items:flex-start}.g27b .g27ch i{margin-top:6px}.g27b .g27ch h3{flex:none;max-width:70%}.g27b .g27ch b{line-height:22px}
+.g27b .g27add,.g27col .g27ch+.g27add{border:0;padding:0;margin-left:auto;line-height:22px}
+.g27gs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px;margin-top:12px}
+.g27gs .g27t{border:0;padding:0 0 2px}
+.g27gs .g27t.done{margin:0;padding:8px 10px;border-radius:var(--r-md)}
+.g27gs .g27ms{display:block}
+.g27gs .g27ms li{break-inside:avoid;padding:0 0 9px}
+.g27gs .g27f{margin-top:0}
+/* a goal alone in its row uses the full width; the 59px gap puts its second column right under the second goal of other rows */
+.g27gs .g27t:only-child{grid-column:1/-1}.g27gs .g27t:only-child .g27ms{columns:2;column-gap:59px}
+.g27b .g27col.over{box-shadow:inset 0 0 0 2px var(--cloudysky)}
+.g27b .g27col.dropl{box-shadow:inset 0 3px 0 var(--esp)}.g27b .g27col.dropr{box-shadow:inset 0 -3px 0 var(--esp)}
+@media (hover:hover){.g27gs .g27t:not(.done) .g27x{bottom:4px}}
+@media (min-width:1200px){
+  .g27b .g27col{display:grid;grid-template-columns:172px minmax(0,1fr);gap:0 24px;align-items:start}
+  .g27b .g27ch{flex-wrap:wrap}.g27b .g27ch h3{flex:1;min-width:0;max-width:none}
+  .g27b .g27ch:not(:only-child) .g27add{flex-basis:100%;margin:4px 0 0 18px}
+  .g27gs{margin-top:0}
+}
+@media (max-width:760px){
+  .g27gs{grid-template-columns:minmax(0,1fr)}.g27gs .g27t:only-child .g27ms{columns:auto}
+  .g27b .g27col{padding:14px 14px 12px}
+}
+.g27fold{display:flex;align-items:center;gap:6px;margin:4px 0 0 27px;padding:4px 0;border:0;background:none;color:var(--done-ink);font:inherit;font-size:var(--fs-small);cursor:pointer}
+.g27fold:hover{text-decoration:underline}.g27fold i{width:6px;height:6px;margin:0 3px 0 1px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .15s}.g27fold[aria-expanded=true] i{transform:translateY(-2px) rotate(45deg)}
+.modal h3.cfm{padding-right:32px}
+@media (pointer:coarse){.g27fold{min-height:40px;margin-top:0}}

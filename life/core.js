@@ -155,10 +155,11 @@ L.shrink = function (file, max, q) {
   });
 };
 
+// Pictures (16 MB+) are not part of this pull: with them in it, the screen stayed empty until every picture had arrived (30/12).
 async function pullAll() {
   var rows = [], from = 0, step = 1000;
   while (true) {
-    var r = await sb.from('docs').select('path,data').like('path', base + '%').order('path').range(from, from + step - 1);
+    var r = await sb.from('docs').select('path,data').like('path', base + '%').not('path', 'like', base + '_img/%').order('path').range(from, from + step - 1);
     if (r.error) throw r.error;
     rows = rows.concat(r.data || []);
     if (!r.data || r.data.length < step) break; from += step;
@@ -168,7 +169,7 @@ async function pullAll() {
   rows.forEach(function (row) {
     var rest = row.path.slice(base.length), i = rest.indexOf('/'); if (i < 0) return;
     var c = rest.slice(0, i), id = rest.slice(i + 1);
-    if (c === '_img') { IMG[id] = row.data && row.data.d; return; }
+    if (c === '_img') return;
     (fresh[c] = fresh[c] || {})[id] = row.data;
   });
   // keep local records that are still waiting to upload
@@ -179,6 +180,24 @@ async function pullAll() {
   cacheLocal();
 }
 L.pullAll = pullAll;
+/* the pictures, after the screen is up: only the ones this session does not have yet, a few at a time */
+async function pullImgs() {
+  var ids = [], from = 0, step = 1000, p = base + '_img/';
+  while (true) {
+    var r = await sb.from('docs').select('path').like('path', p + '%').order('path').range(from, from + step - 1);
+    if (r.error) throw r.error;
+    (r.data || []).forEach(function (x) { ids.push(x.path); });
+    if (!r.data || r.data.length < step) break; from += step;
+  }
+  ids = ids.filter(function (x) { return !IMG[x.slice(p.length)]; });
+  for (var i = 0; i < ids.length; i += 6) {
+    var g = await sb.from('docs').select('path,data').in('path', ids.slice(i, i + 6));
+    if (g.error) throw g.error;
+    (g.data || []).forEach(function (x) { if (x.data) IMG[x.path.slice(p.length)] = x.data.d; });
+  }
+}
+var imgRun = null;
+L.allImgs = function () { return imgRun = imgRun || pullImgs().then(function () { imgRun = null; }, function (e) { imgRun = null; throw e; }); };
 
 /* LeiFit body check-ins (read only) */
 L.leifitBody = [];
@@ -198,10 +217,14 @@ async function boot(session) {
   L.user = session.user;
   $('auth').hidden = true; status('Syncing…');
   loadCache(); L.ready();
-  try {
-    await Promise.race([pullAll(), new Promise(function (_, no) { setTimeout(function () { no(new Error('slow')); }, 15000); })]);
+  var fin = pullAll().then(async function () {
     lastPull = Date.now(); await pullLeiFit(); if (L.afterPull) L.afterPull(); L.ready(); flush(); status('Synced');
-  } catch (e) { status('Could not reach the cloud, showing saved copy'); }
+    setTimeout(function () { L.allImgs().catch(function () { }); }, 3000);
+  });
+  // slow connection: say so after 15 s, but still show the data when it does arrive
+  var slow = setTimeout(function () { status('Slow connection: showing the saved copy, still syncing…'); }, 15000);
+  try { await fin; } catch (e) { status('Could not reach the cloud, showing saved copy'); }
+  clearTimeout(slow);
 }
 L.signOut = async function () { try { await sb.auth.signOut(); } catch (e) { } try { localStorage.removeItem(CACHE); localStorage.removeItem(QUEUE); } catch (e) { } location.reload(); };
 async function doAuth(signup) {
@@ -249,8 +272,8 @@ L.modal = function (html, opts) {
   return { el: wrap.querySelector('.modal'), close: close };
 };
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modalStack.length) modalStack[modalStack.length - 1](); });
-L.confirm = function (msg, yes) {
-  var m = L.modal('<h3>' + esc(msg) + '</h3><div class="row end" style="margin-top:16px"><button class="btn ghost" data-n>Cancel</button><button class="btn danger" data-y>Delete</button></div>');
+L.confirm = function (msg, yes, label) { // label: a neutral button instead of the red Delete
+  var m = L.modal('<h3 class="cfm">' + esc(msg) + '</h3><div class="row end" style="margin-top:16px"><button class="btn ghost" data-n>Cancel</button><button class="btn' + (label ? '' : ' danger') + '" data-y>' + esc(label || 'Delete') + '</button></div>');
   m.el.querySelector('[data-n]').onclick = m.close;
   m.el.querySelector('[data-y]').onclick = function () { m.close(); yes(); };
 };
