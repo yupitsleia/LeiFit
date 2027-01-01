@@ -971,10 +971,10 @@ PLAN.month = function () {
   // deadlines from all modules (not limited to future)
   [['projects', 'deadline'], ['goals', 'target'], ['fprojects', 'deadline'], ['pprojects', 'deadline'], ['adocs', 'expiry'], ['subs', 'renew'], ['hevents', 'date'], ['trips', 'start'], ['courses', 'target']].forEach(function (p) { L.all(p[0]).forEach(function (x) { add(x[p[1]], '<a class="ev dl" data-act="open" data-c="' + p[0] + '" data-id="' + esc(x.id) + '">◆ ' + esc(L.titleOf(p[0], x)) + '</a>'); }); });
   L.all('dates').forEach(function (x) { var d = x.yearly && x.date ? mk.slice(0, 4) + x.date.slice(4) : x.date; add(d, '<a class="ev dl" data-act="open" data-c="dates" data-id="' + esc(x.id) + '">♥ ' + esc(x.name) + '</a>'); });
-  var h = '<section class="card">' + L.monthGrid(mk, function (d) { return (items[d] || []).join(''); }, 'month') + '</section>';
-  var goals = L.all('goals').filter(function (g) { return g.status === 'Active' && (g.horizon === 'Month' || (g.target && g.target.slice(0, 7) === mk)); });
-  var m = monthTotals(mk);
-  h += '<section class="card"><div class="ch"><h3>Goals for ' + L.fmonth(mk) + '</h3><button class="btn ghost sm" data-act="new" data-c="goals" data-preset=\'{"horizon":"Month","target":"' + mk + '-28"}\'>+ Goal</button></div>' + (goals.length ? '<div class="mini">' + goals.map(function (g) { return L.miniRow('goals', g); }).join('') + '</div>' : '<p class="mut sm">No goals for this month yet.</p>') + '</section>';
+  // 02/01 Leia: goals above the calendar. Kept slim so the calendar stays on the first screen; a Month goal dated in another month no longer shows here.
+  var goals = L.all('goals').filter(function (g) { return g.status === 'Active' && (g.target ? g.target.slice(0, 7) === mk : g.horizon === 'Month'); });
+  var h = '<section class="card mgoals' + (goals.length > 2 ? ' many' : '') + '"><div class="ch"><h3>Goals for ' + L.fmonth(mk) + '</h3>' + (goals.length ? '' : '<span class="mut sm">No goals for this month yet.</span>') + '<button class="btn ghost sm" data-act="new" data-c="goals" data-preset=\'{"horizon":"Month","target":"' + mk + '-28"}\'>+ Goal</button></div>' + (goals.length ? '<div class="mini">' + goals.map(function (g) { return L.miniRow('goals', g); }).join('') + '</div>' : '') + '</section>';
+  h += '<section class="card">' + L.monthGrid(mk, function (d) { return (items[d] || []).join(''); }, 'month') + '</section>';
   h += '<p class="mt"><a class="btn ghost sm" href="#/plan/review/M-' + mk + '">Monthly review</a></p>';
   return h;
 };
