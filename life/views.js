@@ -179,7 +179,7 @@ L.acts.capture = function () {
       if (t === 'expense') { if (!L.num(v('q1'))) return L.flash('Enter an amount'); L.save('expense', { amount: L.num(v('q1')), name: v('q2') || v('q3'), cat: v('q3'), date: v('q4'), cur: 'VND', type: 'Variable' }); }
       if (t === 'income') { if (!L.num(v('q1'))) return L.flash('Enter an amount'); L.save('income', { amount: L.num(v('q1')), name: v('q2') || v('q3'), cat: v('q3'), date: v('q4'), cur: 'VND' }); }
       if (t === 'idea') { if (!v('q1')) return; L.save('kb', { title: v('q1'), notes: v('q2'), link: v('q3'), cat: 'Inbox', added: L.today() }); }
-      if (t === 'note') { if (!v('q1')) return; var qt = String(v('q1')); L.save('jots', { title: qt.split('\n')[0].slice(0, 80), body: qt.indexOf('\n') > 0 ? qt.slice(qt.indexOf('\n') + 1) : '' }); }
+      if (t === 'note') { if (!v('q1')) return; L.jotSave(v('q1')); }
       if (t === 'event') { if (!v('q1')) return; L.save('events', { name: v('q1'), date: v('q2'), time: v('q3'), place: v('q4') }); }
       m.close(); L.flash(t === 'idea' ? 'Saved to Ideas' : 'Saved');
     };

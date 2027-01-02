@@ -392,4 +392,38 @@ function bind(c, id) {
   function placeCaret(el, start) { var r = document.createRange(); r.selectNodeContents(el); r.collapse(!!start); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
   paintTool();
 }
+
+/* ---------- Notes: whole text on the card, one plain box to edit ---------- */
+// older notes kept a separate title: show it as the first line (bold only when there is text under it)
+L.jotHtml = function (r) { var b = L.docHtml(r.body), t = String(r.title || '').trim(); return (t ? '<p>' + (b ? '<b>' + esc(t) + '</b>' : esc(t)) + '</p>' : '') + b; };
+L.jotSave = function (text) { return L.save('jots', { title: '', body: textToHtml(text) }); };
+L.acts.jot = function (el, e) { if (e.target.closest && e.target.closest('a[href]')) return; var r = L.get('jots', el.dataset.id); if (r) L.jotEdit(r); };
+L.jotEdit = function (r) {
+  var id = r && r.id, pinned = !!(r && r.pinned), dirty = false, gone = false, timer = null;
+  var save = function () {
+    clearTimeout(timer); if (!dirty || gone) return; dirty = false;
+    var h = serialize(box), rec = id ? L.get('jots', id) : null;
+    if (!h && !rec) return;
+    rec = rec || {}; rec.title = ''; rec.body = h; rec.pinned = pinned;
+    id = L.save('jots', rec, true).id;
+  };
+  var hide = function () { if (document.hidden) save(); };
+  var m = L.modal('<h2>' + (id ? 'Note' : 'New note') + '</h2><div class="dbody jbox" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note" spellcheck="false" data-ph="Write anything…">' + (r ? L.jotHtml(r) : '') + '</div><div class="row mt">' + (id ? '<button class="btn ghost" data-d>Delete</button>' : '') + '<button class="btn ghost" data-p aria-pressed="' + pinned + '">' + (pinned ? 'Unpin' : 'Pin') + '</button><span class="grow"></span><button class="btn" data-ok>Done</button></div>', {
+    onClose: function () {
+      save(); document.removeEventListener('visibilitychange', hide); window.removeEventListener('beforeunload', save);
+      var rec = !gone && id && L.get('jots', id); if (rec && !rec.body && !String(rec.title || '').trim()) L.del('jots', id, true);
+      L.render();
+    }
+  });
+  var box = m.el.querySelector('.jbox'), pin = m.el.querySelector('[data-p]'), del = m.el.querySelector('[data-d]');
+  try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) { }
+  document.addEventListener('visibilitychange', hide); window.addEventListener('beforeunload', save);
+  box.addEventListener('input', function () { if (!box.textContent && !box.querySelector('img,li')) box.innerHTML = ''; dirty = true; clearTimeout(timer); timer = setTimeout(save, 700); });
+  box.addEventListener('paste', function (e) { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
+  box.addEventListener('click', function (e) { var a = e.target.closest('a[href]'); if (a) { e.preventDefault(); window.open(a.href, '_blank', 'noopener'); } });
+  pin.onclick = function () { pinned = !pinned; dirty = true; pin.textContent = pinned ? 'Unpin' : 'Pin'; pin.setAttribute('aria-pressed', pinned); };
+  if (del) del.onclick = function () { L.confirm('Delete this note?', function () { gone = true; L.del('jots', id, true); m.close(); L.flash('Deleted'); }); };
+  m.el.querySelector('[data-ok]').onclick = m.close;
+  if (!id || window.innerWidth > 700) { box.focus(); var g = document.createRange(); g.selectNodeContents(box); g.collapse(false); var s = window.getSelection(); s.removeAllRanges(); s.addRange(g); }
+};
 })();
