@@ -1503,7 +1503,13 @@ a.snapc:hover{background:var(--hover)}
 .card.jot .dbody *,.jbox.dbody *{margin-top:0;margin-bottom:0;font-size:inherit;line-height:var(--jl)}
 .card.jot .dbody,.card.jot .sub,.jbox.dbody{line-height:var(--jl)}
 .card.jot .dbody img,.jbox.dbody img{margin:0 0 var(--jl)}
-.card.jot .sub{display:block;padding-right:20px;font-size:var(--fs-small);color:var(--mut)}
+.card.jot.cut .dbody{max-height:calc(var(--jl)*5);overflow:hidden;-webkit-mask:linear-gradient(#000 calc(100% - var(--jl)),rgba(0,0,0,.35));mask:linear-gradient(#000 calc(100% - var(--jl)),rgba(0,0,0,.35))}
+.jfoot{display:flex;align-items:center;height:var(--jl);gap:8px;padding-right:18px}
+.jmore{position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:var(--sky-tint);color:var(--esp);cursor:pointer;transition:background-color .15s ease}
+.jmore[hidden]{display:none}.jmore::before{content:'';position:absolute;inset:-9px}
+.jmore svg{transition:transform .18s ease}.jot.open .jmore svg{transform:rotate(180deg)}
+@media (hover:hover){.jmore:hover{background:var(--cloudysky)}}
+.card.jot .sub{display:block;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-small);color:var(--mut)}
 @media (hover:hover){.card.jot:hover{transform:translateY(-3px)}.card.jot:hover::before{transform:translateX(-5px) rotate(2.8deg)}.card.jot:hover::after{transform:translateX(5px) rotate(-2.8deg)}}
 @media (prefers-reduced-motion:reduce){.card.jot,.card.jot::before,.card.jot::after{transition:none}.card.jot:hover{transform:none}}
 /* the editor: same ruled paper, lines scroll with the text */
