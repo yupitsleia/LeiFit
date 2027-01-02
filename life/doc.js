@@ -396,8 +396,25 @@ function bind(c, id) {
 /* ---------- Notes: whole text on the card, one plain box to edit ---------- */
 // older notes kept a separate title: show it as the first line (bold only when there is text under it)
 L.jotHtml = function (r) { var b = L.docHtml(r.body), t = String(r.title || '').trim(); return (t ? '<p>' + (b ? '<b>' + esc(t) + '</b>' : esc(t)) + '</p>' : '') + b; };
-L.jotSave = function (text) { return L.save('jots', { title: '', body: textToHtml(text) }); };
+L.jotSave = function (text) { return L.save('jots', { title: '', body: text.split('\n').map(function (t) { return '<p>' + (esc(t) || '<br>') + '</p>'; }).join('') }); };
 L.acts.jot = function (el, e) { if (e.target.closest && e.target.closest('a[href]')) return; var r = L.get('jots', el.dataset.id); if (r) L.jotEdit(r); };
+// 02/01 Leia: a note longer than 5 lines is cut at 5, the arrow opens it in place. Counted after layout, because wrapping depends on the width.
+var jopen = {};
+function jotState(card) {
+  var b = card.querySelector('.jmore'), on = !!jopen[card.dataset.id], long = !b.hidden;
+  card.classList.toggle('cut', long && !on); card.classList.toggle('open', long && on);
+  b.setAttribute('aria-expanded', on); b.setAttribute('aria-label', on ? 'Show less' : 'Show the whole note'); b.title = on ? 'Show less' : 'Show all';
+}
+L.jotFit = function () {
+  document.querySelectorAll('.card.jot').forEach(function (card) {
+    var t = card.querySelector('.dbody'), lh = parseFloat(getComputedStyle(t).lineHeight);
+    card.classList.remove('cut'); card.querySelector('.jmore').hidden = t.scrollHeight < lh * 5.5; jotState(card);
+  });
+};
+L.acts.jmore = function (el) { jopen[el.dataset.id] = !jopen[el.dataset.id]; jotState(el.closest('.jot')); };
+window.addEventListener('resize', L.jotFit);
+document.addEventListener('load', function (e) { if (e.target.closest && e.target.closest('.jot')) L.jotFit(); }, true);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(L.jotFit);
 L.jotEdit = function (r) {
   var id = r && r.id, pinned = !!(r && r.pinned), dirty = false, gone = false, timer = null;
   var save = function () {
