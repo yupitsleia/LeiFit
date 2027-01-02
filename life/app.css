@@ -1473,6 +1473,13 @@ a.snapc:hover{background:var(--hover)}
 
 /* 02/01 Month tab: slim goals card above the calendar */
 .mgoals{padding:12px 18px}.mgoals .ch{margin-bottom:0}.mgoals .mini{margin-top:4px}
-.mgoals .mrow{min-height:36px;padding:5px 0}.mgoals .mrow a{min-width:0}.mgoals .mrow .sub,.mgoals .mrow .mp{flex:none}
-@media (min-width:1200px){.mgoals.many .mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}.mgoals.many .mrow:nth-last-child(2):nth-child(odd){border-bottom:0}}
+/* each goal = a small tile like the Today rows (02/01 Leia: "add hover", the list looked flat); the whole tile opens the goal */
+.mgoals .mini{gap:6px;margin-top:8px}
+.mgoals .mrow{position:relative;min-height:42px;padding:7px 12px;border:1px solid var(--latte-line);border-radius:var(--r-md);background:var(--latte);transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease}
+.mgoals .mrow a{min-width:0}.mgoals .mrow a::after{content:'';position:absolute;inset:0;border-radius:var(--r-md);cursor:pointer}
+.mgoals .mrow a:focus-visible{outline:0}.mgoals .mrow a:focus-visible::after{outline:2px solid var(--esp);outline-offset:2px}
+.mgoals .mrow .sub,.mgoals .mrow .mp{flex:none}
+@media (hover:hover){.mgoals .mrow:hover{background:var(--latte-hover);border-color:var(--latte-line);box-shadow:0 3px 10px rgba(var(--esp-rgb),.07)}}
+.mgoals .mrow:active{background:var(--latte-hover)}
+@media (min-width:1200px){.mgoals.many .mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}}
 @media (max-width:760px){.mgoals{padding:12px 14px}.mgoals .mrow{flex-wrap:wrap;row-gap:0}.mgoals .mrow a{flex:1}.mgoals .mrow .grow{display:none}.mgoals .mrow .sub{order:5;flex-basis:100%;text-align:left}}
