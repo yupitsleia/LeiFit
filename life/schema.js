@@ -252,7 +252,7 @@ C.jots = { label: 'Notes', one: 'Note', title: 'title', titleFn: function (r) { 
   viewFns: { list: function (c, rows) {
     Promise.resolve().then(L.jotFit); // once the cards are on the page, before they are painted
     return '<div class="jots">' + rows.map(function (r) {
-      return '<div class="card jot" data-act="jot" data-id="' + esc(r.id) + '"><i class="jclip" aria-hidden="true"></i><div class="jpaper"><div class="dbody">' + L.jotHtml(r) + '</div><div class="jfoot"><small class="sub">' + j([r.pinned ? '📌 Pinned' : '', (r.tags || []).map(function (t) { return '#' + esc(t); }).join(' '), 'edited ' + L.fdate(String(r.updated || r.created || '').slice(0, 10))]) + '</small><button type="button" class="jmore" data-act="jmore" data-id="' + esc(r.id) + '" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div></div>';
+      return '<div class="card jot" data-act="jot" data-id="' + esc(r.id) + '"><div class="dbody">' + L.jotHtml(r) + '</div><div class="jfoot"><small class="sub">' + j([r.pinned ? '📌 Pinned' : '', (r.tags || []).map(function (t) { return '#' + esc(t); }).join(' '), 'edited ' + L.fdate(String(r.updated || r.created || '').slice(0, 10))]) + '</small><button type="button" class="jmore" data-act="jmore" data-id="' + esc(r.id) + '" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>';
     }).join('') + '</div>';
   } }
 };

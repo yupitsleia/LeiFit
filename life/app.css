@@ -1484,36 +1484,28 @@ a.snapc:hover{background:var(--hover)}
 @media (min-width:1200px){.mgoals.many .mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}}
 @media (max-width:760px){.mgoals{padding:12px 14px}.mgoals .mrow{flex-wrap:wrap;row-gap:0}.mgoals .mrow a{flex:1}.mgoals .mrow .grow{display:none}.mgoals .mrow .sub{order:5;flex-basis:100%;text-align:left}}
 
-/* 02/01 Notes as a clipped notepad sheet (Leia's reference picture, app colours): ruled paper with punched holes, margin line,
-   folded corner, cloud clip, butter + rose sheets behind. --jl = one ruled line; every text line must stay that tall. */
-.jots{--jl:28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:44px 32px;align-items:start;padding:28px 10px 24px}
-.card.jot{position:relative;isolation:isolate;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;cursor:pointer;transition:transform .18s ease}
-.card.jot::before,.card.jot::after{content:'';position:absolute;z-index:-1;inset:2px;box-shadow:2px 4px 8px rgba(var(--esp-rgb),.12);transition:transform .18s ease}
-.card.jot::before{background:var(--buttercream);transform:translateX(-4px) rotate(1.8deg)}
-.card.jot::after{background:var(--rosemist);transform:translateX(4px) rotate(-1.8deg)}
-.jpaper{position:relative;min-height:calc(var(--jl)*6);padding:calc(var(--jl) + 5px) 16px calc(var(--jl) - 5px) 46px;
-  background:linear-gradient(90deg,transparent 34px,var(--rosemist) 34px,var(--rosemist) 36px,transparent 36px),repeating-linear-gradient(transparent 0,transparent calc(var(--jl) - 1px),var(--sky-line) calc(var(--jl) - 1px),var(--sky-line) var(--jl)),var(--paper);
-  --jh:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='28'%3E%3Cpath fill-rule='evenodd' d='M0 0H24V28H0V16H10A5 5 0 1 0 10 12H0Z'/%3E%3C/svg%3E");
-  -webkit-mask:var(--jh) 0 0/24px 28px repeat-y,linear-gradient(#000,#000) 23.5px 0/100% 100% no-repeat;mask:var(--jh) 0 0/24px 28px repeat-y,linear-gradient(#000,#000) 23.5px 0/100% 100% no-repeat;
-  -webkit-clip-path:polygon(0 0,100% 0,100% calc(100% - 30px),calc(100% - 30px) 100%,0 100%);clip-path:polygon(0 0,100% 0,100% calc(100% - 30px),calc(100% - 30px) 100%,0 100%)}
-.jpaper::after{content:'';position:absolute;right:0;bottom:0;width:30px;height:30px;background:var(--cloudysky)}
-.jclip{position:absolute;z-index:1;top:-14px;left:50%;width:60px;height:22px;margin-left:-30px;border-radius:16px 16px 5px 5px;background:var(--cloudysky)}
-.jclip::before{content:'';position:absolute;left:50%;top:-14px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:inherit}
+/* 02/01 Notes as yellow ruled paper with tape, same family as the Week goals note (Leia dropped the clipped-sheet version the same evening).
+   --jl = one ruled line; every text line must stay that tall. */
+.jots{--jl:28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:34px 26px;align-items:start;padding:18px 6px 24px}
+.card.jot{position:relative;margin:0;padding:calc(var(--jl) + 5px) 22px calc(var(--jl)*.5 + 2px);border:0;border-radius:3px 3px 18px 3px;cursor:pointer;
+  background:repeating-linear-gradient(transparent 0,transparent calc(var(--jl) - 1px),var(--butter-line-2) calc(var(--jl) - 1px),var(--butter-line-2) var(--jl)) 22px var(--jl)/calc(100% - 44px) calc(100% - var(--jl)*1.5 - 7px) no-repeat,var(--butter-tint);
+  box-shadow:0 1px 1px rgba(var(--esp-rgb),.06),0 10px 22px -8px rgba(var(--esp-rgb),.22);transition:transform .18s ease,box-shadow .18s ease}
+.card.jot::before{content:"";position:absolute;top:-11px;left:50%;width:84px;height:24px;margin-left:-42px;background:rgba(205,223,248,.75);border-left:1px dashed rgba(var(--esp-rgb),.12);border-right:1px dashed rgba(var(--esp-rgb),.12);transform:rotate(2deg)}
 .card.jot .dbody{min-height:0;font-size:var(--fs-body);overflow-wrap:anywhere}
 .card.jot .dbody *,.jbox.dbody *{margin-top:0;margin-bottom:0;font-size:inherit;line-height:var(--jl)}
 .card.jot .dbody,.card.jot .sub,.jbox.dbody{line-height:var(--jl)}
 .card.jot .dbody img,.jbox.dbody img{margin:0 0 var(--jl)}
 .card.jot.cut .dbody{max-height:calc(var(--jl)*5);overflow:hidden;-webkit-mask:linear-gradient(#000 calc(100% - var(--jl)),rgba(0,0,0,.35));mask:linear-gradient(#000 calc(100% - var(--jl)),rgba(0,0,0,.35))}
-.jfoot{display:flex;align-items:center;height:var(--jl);gap:8px;padding-right:18px}
-.jmore{position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:var(--sky-tint);color:var(--esp);cursor:pointer;transition:background-color .15s ease}
+.jfoot{display:flex;align-items:center;height:var(--jl);gap:8px}
+.jmore{position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:var(--butter-line);color:var(--esp);cursor:pointer;transition:background-color .15s ease}
 .jmore[hidden]{display:none}.jmore::before{content:'';position:absolute;inset:-9px}
 .jmore svg{transition:transform .18s ease}.jot.open .jmore svg{transform:rotate(180deg)}
-@media (hover:hover){.jmore:hover{background:var(--cloudysky)}}
-.card.jot .sub{display:block;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-small);color:var(--mut)}
-@media (hover:hover){.card.jot:hover{transform:translateY(-3px)}.card.jot:hover::before{transform:translateX(-5px) rotate(2.8deg)}.card.jot:hover::after{transform:translateX(5px) rotate(-2.8deg)}}
-@media (prefers-reduced-motion:reduce){.card.jot,.card.jot::before,.card.jot::after{transition:none}.card.jot:hover{transform:none}}
+@media (hover:hover){.jmore:hover{background:var(--buttercream)}}
+.card.jot .sub{display:block;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-small);color:var(--butter-text-2)}
+@media (hover:hover){.card.jot:hover{transform:translateY(-3px);box-shadow:0 1px 1px rgba(var(--esp-rgb),.06),0 16px 26px -8px rgba(var(--esp-rgb),.28)}}
+@media (prefers-reduced-motion:reduce){.card.jot,.card.jot:hover{transform:none;transition:none}}
 /* the editor: same ruled paper, lines scroll with the text */
-.jbox.dbody{--jl:30px;min-height:calc(var(--jl)*7);max-height:60vh;overflow-y:auto;margin-top:12px;padding:5px 14px 5px 42px;border:1px solid var(--line2);border-radius:var(--r-sm);overflow-wrap:anywhere;
-  background:linear-gradient(90deg,transparent 30px,var(--rosemist) 30px,var(--rosemist) 32px,transparent 32px) local,repeating-linear-gradient(transparent 0,transparent calc(var(--jl) - 1px),var(--sky-line) calc(var(--jl) - 1px),var(--sky-line) var(--jl)) local,var(--paper)}
+.jbox.dbody{--jl:30px;min-height:calc(var(--jl)*7);max-height:60vh;overflow-y:auto;margin-top:12px;padding:5px 16px;border:1px solid var(--butter-line-2);border-radius:var(--r-sm);overflow-wrap:anywhere;
+  background:repeating-linear-gradient(transparent 0,transparent calc(var(--jl) - 1px),var(--butter-line-2) calc(var(--jl) - 1px),var(--butter-line-2) var(--jl)) local,var(--butter-tint)}
 .jbox:focus{border-color:var(--focus);box-shadow:0 0 0 3px var(--hover)}
 .jbox:empty::before{content:attr(data-ph);color:var(--mut)}
