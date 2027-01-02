@@ -396,7 +396,7 @@ function bind(c, id) {
 /* ---------- Notes: whole text on the card, one plain box to edit ---------- */
 // older notes kept a separate title: show it as the first line (bold only when there is text under it)
 L.jotHtml = function (r) { var b = L.docHtml(r.body), t = String(r.title || '').trim(); return (t ? '<p>' + (b ? '<b>' + esc(t) + '</b>' : esc(t)) + '</p>' : '') + b; };
-L.jotSave = function (text) { return L.save('jots', { title: '', body: textToHtml(text) }); };
+L.jotSave = function (text) { return L.save('jots', { title: '', body: text.split('\n').map(function (t) { return '<p>' + (esc(t) || '<br>') + '</p>'; }).join('') }); };
 L.acts.jot = function (el, e) { if (e.target.closest && e.target.closest('a[href]')) return; var r = L.get('jots', el.dataset.id); if (r) L.jotEdit(r); };
 L.jotEdit = function (r) {
   var id = r && r.id, pinned = !!(r && r.pinned), dirty = false, gone = false, timer = null;

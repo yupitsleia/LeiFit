@@ -1484,13 +1484,30 @@ a.snapc:hover{background:var(--hover)}
 @media (min-width:1200px){.mgoals.many .mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}}
 @media (max-width:760px){.mgoals{padding:12px 14px}.mgoals .mrow{flex-wrap:wrap;row-gap:0}.mgoals .mrow a{flex:1}.mgoals .mrow .grow{display:none}.mgoals .mrow .sub{order:5;flex-basis:100%;text-align:left}}
 
-/* 02/01 Notes: the card shows the whole note; the editor is one plain box */
-.jots{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;align-items:start}
-.card.jot{margin:0;padding:14px 16px;cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease}
-.card.jot .dbody{min-height:0;font-size:var(--fs-body);line-height:1.55;overflow-wrap:anywhere}.card.jot .dbody>:first-child,.jbox>:first-child{margin-top:0}
-.card.jot .sub{display:block;margin-top:2px;font-size:var(--fs-small);color:var(--mut)}
-@media (hover:hover){.card.jot:hover{border-color:var(--latte-line);box-shadow:0 3px 10px rgba(var(--esp-rgb),.1)}}
-.jbox{min-height:160px;max-height:60vh;overflow-y:auto;margin-top:12px;padding:12px 14px;border:1px solid var(--line2);border-radius:var(--r-md);overflow-wrap:anywhere}
+/* 02/01 Notes as a clipped notepad sheet (Leia's reference picture, app colours): ruled paper with punched holes, margin line,
+   folded corner, cloud clip, butter + rose sheets behind. --jl = one ruled line; every text line must stay that tall. */
+.jots{--jl:28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:44px 32px;align-items:start;padding:28px 10px 24px}
+.card.jot{position:relative;isolation:isolate;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;cursor:pointer;transition:transform .18s ease}
+.card.jot::before,.card.jot::after{content:'';position:absolute;z-index:-1;inset:2px;box-shadow:2px 4px 8px rgba(var(--esp-rgb),.12);transition:transform .18s ease}
+.card.jot::before{background:var(--buttercream);transform:translateX(-4px) rotate(1.8deg)}
+.card.jot::after{background:var(--rosemist);transform:translateX(4px) rotate(-1.8deg)}
+.jpaper{position:relative;min-height:calc(var(--jl)*6);padding:calc(var(--jl) + 5px) 16px calc(var(--jl) - 5px) 46px;
+  background:linear-gradient(90deg,transparent 34px,var(--rosemist) 34px,var(--rosemist) 36px,transparent 36px),repeating-linear-gradient(transparent 0,transparent calc(var(--jl) - 1px),var(--sky-line) calc(var(--jl) - 1px),var(--sky-line) var(--jl)),var(--paper);
+  --jh:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='28'%3E%3Cpath fill-rule='evenodd' d='M0 0H24V28H0V16H10A5 5 0 1 0 10 12H0Z'/%3E%3C/svg%3E");
+  -webkit-mask:var(--jh) 0 0/24px 28px repeat-y,linear-gradient(#000,#000) 23.5px 0/100% 100% no-repeat;mask:var(--jh) 0 0/24px 28px repeat-y,linear-gradient(#000,#000) 23.5px 0/100% 100% no-repeat;
+  -webkit-clip-path:polygon(0 0,100% 0,100% calc(100% - 30px),calc(100% - 30px) 100%,0 100%);clip-path:polygon(0 0,100% 0,100% calc(100% - 30px),calc(100% - 30px) 100%,0 100%)}
+.jpaper::after{content:'';position:absolute;right:0;bottom:0;width:30px;height:30px;background:var(--cloudysky)}
+.jclip{position:absolute;z-index:1;top:-14px;left:50%;width:60px;height:22px;margin-left:-30px;border-radius:16px 16px 5px 5px;background:var(--cloudysky)}
+.jclip::before{content:'';position:absolute;left:50%;top:-14px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:inherit}
+.card.jot .dbody{min-height:0;font-size:var(--fs-body);overflow-wrap:anywhere}
+.card.jot .dbody *,.jbox.dbody *{margin-top:0;margin-bottom:0;font-size:inherit;line-height:var(--jl)}
+.card.jot .dbody,.card.jot .sub,.jbox.dbody{line-height:var(--jl)}
+.card.jot .dbody img,.jbox.dbody img{margin:0 0 var(--jl)}
+.card.jot .sub{display:block;padding-right:20px;font-size:var(--fs-small);color:var(--mut)}
+@media (hover:hover){.card.jot:hover{transform:translateY(-3px)}.card.jot:hover::before{transform:translateX(-5px) rotate(2.8deg)}.card.jot:hover::after{transform:translateX(5px) rotate(-2.8deg)}}
+@media (prefers-reduced-motion:reduce){.card.jot,.card.jot::before,.card.jot::after{transition:none}.card.jot:hover{transform:none}}
+/* the editor: same ruled paper, lines scroll with the text */
+.jbox.dbody{--jl:30px;min-height:calc(var(--jl)*7);max-height:60vh;overflow-y:auto;margin-top:12px;padding:5px 14px 5px 42px;border:1px solid var(--line2);border-radius:var(--r-sm);overflow-wrap:anywhere;
+  background:linear-gradient(90deg,transparent 30px,var(--rosemist) 30px,var(--rosemist) 32px,transparent 32px) local,repeating-linear-gradient(transparent 0,transparent calc(var(--jl) - 1px),var(--sky-line) calc(var(--jl) - 1px),var(--sky-line) var(--jl)) local,var(--paper)}
 .jbox:focus{border-color:var(--focus);box-shadow:0 0 0 3px var(--hover)}
 .jbox:empty::before{content:attr(data-ph);color:var(--mut)}
-.card.jot .dbody p,.jbox p{margin-bottom:.35em}

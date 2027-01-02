@@ -251,7 +251,7 @@ C.jots = { label: 'Notes', one: 'Note', title: 'title', titleFn: function (r) { 
   sub: function (r) { return 'edited ' + L.fdate(String(r.updated || r.created || '').slice(0, 10)); },
   viewFns: { list: function (c, rows) {
     return '<div class="jots">' + rows.map(function (r) {
-      return '<div class="card jot" data-act="jot" data-id="' + esc(r.id) + '"><div class="dbody">' + L.jotHtml(r) + '</div><small class="sub">' + j([r.pinned ? '📌 Pinned' : '', (r.tags || []).map(function (t) { return '#' + esc(t); }).join(' '), 'edited ' + L.fdate(String(r.updated || r.created || '').slice(0, 10))]) + '</small></div>';
+      return '<div class="card jot" data-act="jot" data-id="' + esc(r.id) + '"><i class="jclip" aria-hidden="true"></i><div class="jpaper"><div class="dbody">' + L.jotHtml(r) + '</div><small class="sub">' + j([r.pinned ? '📌 Pinned' : '', (r.tags || []).map(function (t) { return '#' + esc(t); }).join(' '), 'edited ' + L.fdate(String(r.updated || r.created || '').slice(0, 10))]) + '</small></div></div>';
     }).join('') + '</div>';
   } }
 };
