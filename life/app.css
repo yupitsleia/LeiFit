@@ -1488,7 +1488,7 @@ a.snapc:hover{background:var(--hover)}
    --jl = one ruled line; every text line must stay that tall. */
 .jots{--jl:28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:34px 26px;align-items:start;padding:18px 6px 24px}
 .card.jot{position:relative;margin:0;padding:calc(var(--jl) + 5px) 22px calc(var(--jl)*.5 + 2px);border:0;border-radius:3px 3px 18px 3px;cursor:pointer;
-  background:repeating-linear-gradient(transparent 0,transparent calc(var(--jl) - 1px),var(--butter-line-2) calc(var(--jl) - 1px),var(--butter-line-2) var(--jl)) 22px var(--jl)/calc(100% - 44px) calc(100% - var(--jl)*1.5 - 7px) no-repeat,var(--butter-tint);
+  background:repeating-linear-gradient(transparent 0,transparent calc(var(--jl) - 2px),var(--butter-line-2) calc(var(--jl) - 2px),var(--butter-line-2) calc(var(--jl) - 1px),transparent calc(var(--jl) - 1px),transparent var(--jl)) 22px var(--jl)/calc(100% - 44px) calc(100% - var(--jl)*1.5 - 7px) no-repeat,var(--butter-tint);
   box-shadow:0 1px 1px rgba(var(--esp-rgb),.06),0 10px 22px -8px rgba(var(--esp-rgb),.22);transition:transform .18s ease,box-shadow .18s ease}
 .card.jot::before{content:"";position:absolute;top:-11px;left:50%;width:84px;height:24px;margin-left:-42px;background:rgba(205,223,248,.75);border-left:1px dashed rgba(var(--esp-rgb),.12);border-right:1px dashed rgba(var(--esp-rgb),.12);transform:rotate(2deg)}
 .card.jot .dbody{min-height:0;font-size:var(--fs-body);overflow-wrap:anywhere}
@@ -1506,6 +1506,6 @@ a.snapc:hover{background:var(--hover)}
 @media (prefers-reduced-motion:reduce){.card.jot,.card.jot:hover{transform:none;transition:none}}
 /* the editor: same ruled paper, lines scroll with the text */
 .jbox.dbody{--jl:30px;min-height:calc(var(--jl)*7);max-height:60vh;overflow-y:auto;margin-top:12px;padding:5px 16px;border:1px solid var(--butter-line-2);border-radius:var(--r-sm);overflow-wrap:anywhere;
-  background:repeating-linear-gradient(transparent 0,transparent calc(var(--jl) - 1px),var(--butter-line-2) calc(var(--jl) - 1px),var(--butter-line-2) var(--jl)) local,var(--butter-tint)}
+  background:repeating-linear-gradient(transparent 0,transparent calc(var(--jl) - 2px),var(--butter-line-2) calc(var(--jl) - 2px),var(--butter-line-2) calc(var(--jl) - 1px),transparent calc(var(--jl) - 1px),transparent var(--jl)) local,var(--butter-tint)}
 .jbox:focus{border-color:var(--focus);box-shadow:0 0 0 3px var(--hover)}
 .jbox:empty::before{content:attr(data-ph);color:var(--mut)}
