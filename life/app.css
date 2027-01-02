@@ -1483,3 +1483,14 @@ a.snapc:hover{background:var(--hover)}
 .mgoals .mrow:active{background:var(--latte-hover)}
 @media (min-width:1200px){.mgoals.many .mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}}
 @media (max-width:760px){.mgoals{padding:12px 14px}.mgoals .mrow{flex-wrap:wrap;row-gap:0}.mgoals .mrow a{flex:1}.mgoals .mrow .grow{display:none}.mgoals .mrow .sub{order:5;flex-basis:100%;text-align:left}}
+
+/* 02/01 Notes: the card shows the whole note; the editor is one plain box */
+.jots{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;align-items:start}
+.card.jot{margin:0;padding:14px 16px;cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease}
+.card.jot .dbody{min-height:0;font-size:var(--fs-body);line-height:1.55;overflow-wrap:anywhere}.card.jot .dbody>:first-child,.jbox>:first-child{margin-top:0}
+.card.jot .sub{display:block;margin-top:2px;font-size:var(--fs-small);color:var(--mut)}
+@media (hover:hover){.card.jot:hover{border-color:var(--latte-line);box-shadow:0 3px 10px rgba(var(--esp-rgb),.1)}}
+.jbox{min-height:160px;max-height:60vh;overflow-y:auto;margin-top:12px;padding:12px 14px;border:1px solid var(--line2);border-radius:var(--r-md);overflow-wrap:anywhere}
+.jbox:focus{border-color:var(--focus);box-shadow:0 0 0 3px var(--hover)}
+.jbox:empty::before{content:attr(data-ph);color:var(--mut)}
+.card.jot .dbody p,.jbox p{margin-bottom:.35em}

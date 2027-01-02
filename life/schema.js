@@ -242,12 +242,18 @@ C.dkb = { label: 'Design knowledge', one: 'Entry', title: 'title', views: ['coll
 };
 
 /* ---------- Notes (24/12 Leia: a place for random notes that are not journal; kept, unlike Inbox notes) ---------- */
-C.jots = { label: 'Notes', one: 'Note', title: 'title', titleFn: function (r) { return r.title || 'Untitled'; }, views: ['list', 'gallery'], filters: ['tags'],
+// 02/01 Leia: notes are short, so the card shows the whole text and a click opens one plain box (no Word-like page). All text lives in body; title = older notes only.
+C.jots = { label: 'Notes', one: 'Note', title: 'title', titleFn: function (r) { var t = L.docText(r.body).replace(/\s+/g, ' ').trim(); return t.length > 60 ? t.slice(0, 58) + '…' : t || 'Untitled'; }, views: ['list'], filters: ['tags'],
   doc: { key: 'jots', body: 'body', home: { h: '#/notes', m: 'notes', name: 'Notes' }, bodyPh: 'Write anything…', titlePh: function () { return 'Untitled'; } },
-  open: function (r) { L.docOpen('jots', r.id); }, create: function (pre) { L.docNew('jots', pre); },
+  open: function (r) { L.jotEdit(r); }, create: function () { L.jotEdit(null); },
   fields: [{ k: 'title', l: 'Title' }, { k: 'body', l: 'Note', t: 'long', hide: true }, { k: 'pinned', l: 'Pinned', t: 'check' }, { k: 'tags', l: 'Tags', t: 'tags' }],
   sort: function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.updated || b.created).localeCompare(a.updated || a.created); },
-  sub: function (r) { return j([r.pinned ? '📌' : '', (r.tags || []).map(function (t) { return '#' + esc(t); }).join(' '), 'edited ' + L.fdate(String(r.updated || r.created || '').slice(0, 10))]) + docSnip(r.body); }
+  sub: function (r) { return 'edited ' + L.fdate(String(r.updated || r.created || '').slice(0, 10)); },
+  viewFns: { list: function (c, rows) {
+    return '<div class="jots">' + rows.map(function (r) {
+      return '<div class="card jot" data-act="jot" data-id="' + esc(r.id) + '"><div class="dbody">' + L.jotHtml(r) + '</div><small class="sub">' + j([r.pinned ? '📌 Pinned' : '', (r.tags || []).map(function (t) { return '#' + esc(t); }).join(' '), 'edited ' + L.fdate(String(r.updated || r.created || '').slice(0, 10))]) + '</small></div>';
+    }).join('') + '</div>';
+  } }
 };
 
 /* ---------- Finance ---------- */
